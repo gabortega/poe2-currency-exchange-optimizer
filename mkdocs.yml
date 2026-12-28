@@ -1,0 +1,57 @@
+site_name: PoE2 Currency Exchange Optimizer
+site_description: Documentation for PoE2 Currency Exchange Optimizer
+repo_name: gabortega/poe2-currency-exchange-optimizer
+repo_url: https://github.com/gabortega/poe2-currency-exchange-optimizer
+# where GitHub Pages publishes it (.github/workflows/docs.yml); the built site also works offline
+site_url: https://gabortega.github.io/poe2-currency-exchange-optimizer/
+use_directory_urls: false
+
+docs_dir: docs
+site_dir: site
+# docs/ also holds the maintainers' notes and the diagram scripts: never published (anchored: an unanchored
+# diagrams/ would also drop docs/assets/diagrams/)
+exclude_docs: |
+  /AGENTS.md
+  /diagrams/
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.expand
+    - search.suggest
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Usage: usage.md
+  - Routes and rates: routes.md
+  - Item list and icons: content.md
+  - Settings and saved data: configuration.md
+  - Development: development.md
+
+markdown_extensions:
+  - tables
+  - fenced_code
+  - codehilite
+  - admonition
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+  - offline

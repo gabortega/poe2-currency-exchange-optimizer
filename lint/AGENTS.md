@@ -1,0 +1,79 @@
+# lint/ — Linting & Static Analysis
+
+The checks for every language in the repository, and why each is set as it is. The Python tool settings live in the
+root `pyproject.toml` (one file for the pins and the settings); this folder holds no configuration of its own, because
+AutoHotkey has no linter to configure.
+
+## Policy
+
+- **A finding fails the build or CI.** Style checks run before the code compiles, bug finders right after; linters run
+  in CI next to the tests. Nothing is advisory unless this file says so.
+- **Findings are fixed, not silenced.** A finding the code can't avoid is suppressed at its line, with the reason in a
+  comment above it (`@SuppressWarnings("rule")`, `# noqa: RULE`, `# NOSONAR`), and **only with the person's approval**:
+  ask first, saying why the rule is wrong there.
+- **Never turn a rule off or widen an exclusion list to make a finding go away.** A project-wide exclusion names
+  something the code style or the design does on purpose, with the reason next to it; a real bug is fixed.
+- **One list of exclusions for all tools.** Generated code, build output, virtual environments, vendored dependencies
+  and submodules are excluded the same way everywhere; one file holds the list and the others read it where they can.
+- **Pin every tool's version** in the build file or dependency group, so every machine and CI run the same checks; let a
+  dependency bot propose updates.
+- **Run every tool before reporting work as done**, in the order below; read each finding before fixing it.
+
+## AutoHotkey
+
+| Tool | Checks | When | Config |
+|---|---|---|---|
+| **`AutoHotkey64.exe /validate`** | every script loads: syntax, `#Include`s, duplicate or missing definitions found at load time | CI, before the tests; locally on Windows | none |
+| **`tests/Run.ahk`** | the behaviour of `src/Lib/Routing.ahk` | CI, after the load check | `tests/` |
+
+- **No linter, type checker, dead code finder or duplicate finder exists for AutoHotkey v2**, so the stack the template
+  asks for can't be built for it. The load check and the unit tests stand in; the review rules in the root `AGENTS.md`
+  ("Code Style") and the pitfalls in `src/Lib/AGENTS.md` cover the rest. When a v2 linter appears, add it here.
+- **`/validate` loads without running**, so it finds what breaks loading (a typo in a function name used at load
+  time, a missing `#Include`), not what breaks at run time (an unset variable inside a function that hasn't run).
+- The load check covers `src/PoE2-CX-Optimizer.ahk` (and through it every `src/Lib/` file),
+  `src/content/Build-Content.ahk` and `tests/Run.ahk`.
+
+```bat
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /validate src\PoE2-CX-Optimizer.ahk
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\Run.ahk | more
+```
+
+## Python
+
+The only Python is the documentation's diagram scripts (`docs/diagrams/`).
+
+| Tool | Checks | Config |
+|---|---|---|
+| **ruff** | PEP 8, pyflakes, bugbear, pyupgrade, simplify, import order, pathlib, naming, and more | `pyproject.toml` (`[tool.ruff]`) |
+| **deadcode** | code nothing uses | `[tool.deadcode]` |
+| **pylint** | **duplicate code only** (4+ similar lines in two files), which ruff doesn't have | `[tool.pylint]` |
+| **Pyrefly** | types | `[tool.pyrefly]` |
+
+- **Style:** PEP 8 at 120 columns; full-word names (never a single letter but loop indices, coordinates, a caught
+  exception and `_`); a docstring on every module, class and function; f-strings that stay valid before Python 3.12 (no
+  backslash, reused quote or line break inside a `{}` field); explicit imports, no `*`; `with` for files and processes;
+  `encoding='utf-8'` on every open and subprocess call; `newline='\n'` when writing generated files.
+- **ruff's `ignore` and `unfixable` lists are a mandatory baseline:** keep them as they are and add nothing else.
+  `unfixable` keeps an unused import or variable (`F401`, `F841`) from being deleted by `--fix`: remove it by hand.
+  Every other finding is fixed, not silenced.
+- **deadcode** names only the entry points it can't see called, never real dead code. None are named today.
+- **pylint** runs with every check disabled but `similarities`: shared code goes to one module rather than being copied.
+- **Types:** `graphviz.Digraph.subgraph()` has two overloads; used as a context manager its type is `None` to Pyrefly,
+  so clusters are built as their own `Digraph` and added with `graph.subgraph(cluster)`.
+- **No Python tests**, so no pytest or coverage: the diagram scripts are checked by running them (CI regenerates every
+  diagram and builds the site with `--strict`).
+
+```bash
+pip install --group lint                          # in the virtual environment (pip 25.1 or later)
+ruff check && deadcode . && pyrefly check && pylint .
+```
+
+Checked on 28 December 2026 on macOS: all four pass on `docs/diagrams/`.
+
+## Other files
+
+- **Markdown** (`README.md`, `docs/`, the `AGENTS.md` files): no linter; `mkdocs build --strict` catches broken links
+  and pages missing from `nav` in `docs/`.
+- **GitHub Actions** (`.github/workflows/tests.yml`): no linter is wired in. A YAML error shows as a failed workflow on
+  GitHub.

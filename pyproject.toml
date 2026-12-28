@@ -1,0 +1,72 @@
+# Python tooling only: the app itself is AutoHotkey (src/). The only Python in the repository is the documentation's diagram
+# scripts (docs/diagrams/). Each part's tools are a dependency group, pinned, installed into the virtual environment
+# (pip 25.1 or later):
+#   pip install --group docs               then  python docs/diagrams/generate_all.py && mkdocs build --strict
+#   pip install --group lint               then  ruff check && deadcode . && pyrefly check && pylint .
+# See docs/AGENTS.md and lint/AGENTS.md.
+
+[dependency-groups]
+docs = ["mkdocs==1.6.1", "mkdocs-material==9.8.3", "graphviz==0.21"]
+# pylint for its duplicate code checker only; the type checker resolves imports, so the lint group lists what the code imports
+lint = ["ruff==0.17.8", "deadcode==2.7.0", "pyrefly==1.5.3", "pylint==4.2.1", "graphviz==0.21"]
+
+# ruff: its default rule set (ruff check --show-settings lists it), plus the families below. E is every pycodestyle error: the
+# defaults leave out E501, so line-length alone enforces nothing
+[tool.ruff]
+line-length = 120
+extend-exclude = ["__pycache__", ".idea", "env", ".venv", "venv", "build", "*/build", "out", "*/out", "site"]
+
+[tool.ruff.lint]
+extend-select = [
+    "B",   # flake8-bugbear: likely bugs
+    "F",   # pyflakes
+    "W",   # pycodestyle warnings
+    "E",   # pycodestyle errors (E501: the 120 columns)
+    "I",   # import order
+    "UP",  # pyupgrade: newer syntax for the target Python
+    "C4",  # comprehensions
+    "FA",  # from __future__ import annotations
+    "ISC", # implicit string concatenation
+    "ICN", # import conventions
+    "RET", # return statements
+    "SIM", # simplifications
+    "TID", # tidy imports: absolute imports across packages
+    "TC",  # imports only types need, in a TYPE_CHECKING block
+    "PTH", # pathlib instead of os.path
+    "TD",  # TODO comments that say who and why
+    "COM", # trailing commas
+    "DTZ", # timezone-aware datetimes
+    "FBT", # boolean traps
+    "N",   # naming conventions
+    "EXE", # a script with a shebang is executable
+]
+# a mandatory baseline: keep these as they are and add nothing else; every other finding is fixed, not silenced
+ignore = [
+    "CPY001",  # missing copyright notice at the top of a file
+    "EM101",   # a literal string as an exception's message
+    "PLR0904", # too many public methods
+    "FBT001",  # a boolean positional parameter
+    "FBT002",  # a boolean positional parameter with a default
+    "FBT003",  # a boolean positional value in a call
+]
+# an unused import or variable is removed by hand, never by --fix
+unfixable = ["F401", "F841"]
+
+# pylint: here for its duplicate code checker only (4 or more similar lines in two files), which ruff doesn't have; ruff makes
+# every other pylint check
+[tool.pylint.main]
+recursive = true
+# not the repository's code: build output, virtual environments, the built site, the IDE's settings
+ignore-paths = ['^__pycache__/', '^\.idea/', '^\.venv/', '^venv/', '^env/', '^build/', '^[^/]+/build/', '^out/', '^[^/]+/out/', '^site/']
+disable = ["all"]
+enable = ["similarities"]
+
+# deadcode: code nothing uses. Name only the entry points it can't see called, never real dead code
+[tool.deadcode]
+exclude = ["__pycache__", ".idea", "env", ".venv", "venv", "build", "out", "site"]
+
+# Pyrefly: the types. search-path lists the folders scripts import each other from
+[tool.pyrefly]
+project-includes = ["**/*.py"]
+project-excludes = [".idea/**", "env/**", ".venv/**", "venv/**", "**/build/**", "**/out/**", "site/**"]
+search-path = ["."]
