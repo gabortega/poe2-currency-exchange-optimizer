@@ -18,8 +18,9 @@ Rates come from three sources:
     Screen reading currently supports only the controller (gamepad) layout of the Currency Exchange. The
     keyboard-and-mouse layout cannot be read yet; its rates can be typed in or fetched from GGG.
 
-The tool is offered in two versions: one with screen capture, and one without it, which has no **F6** hotkey and takes
-its rates from GGG and from typing only (see [Installation](installation.md#compiled-version)).
+The tool is offered in two versions: `PoE2-CX-Optimizer.exe` with screen capture, and
+`PoE2-CX-Optimizer-no-screen-capture.exe` without it, which has no **F6** hotkey and takes its rates from GGG and from
+typing only (see [Installation](installation.md#compiled-version)).
 
 ## Quick start
 

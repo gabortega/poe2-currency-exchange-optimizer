@@ -81,8 +81,8 @@ A dim sheet covers the game during calibration, so no click reaches the game. Th
 `Lib/ScreenReader.ahk` is optional. Without it, **F6**, **Calibrate** and **Show boxes** are disabled, the title of the
 window says so, and rates come from **Fetch Rates** or **Edit Rates > Create**.
 
-The tool is therefore offered in two versions. Each release holds the compiled tool with screen capture, and a
-`-no-screen-capture` build compiled without `Lib/ScreenReader.ahk`, which never reads the screen (see
+The tool is therefore offered in two versions. Each release holds `PoE2-CX-Optimizer.exe` with screen capture, and
+`PoE2-CX-Optimizer-no-screen-capture.exe`, compiled without `Lib/ScreenReader.ahk`, which never reads the screen (see
 [Installation](installation.md#compiled-version)). For the script version, deleting `Lib/ScreenReader.ahk` gives the
 same result.
 

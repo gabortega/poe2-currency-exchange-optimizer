@@ -45,19 +45,18 @@ jobs:
 
       # Ahk2Exe is a windowed program: /silent sends its messages to standard output instead of a dialog, and
       # Start-Process -Wait waits for it. The folder layout is the one the app expects next to its exe.
-      # Two builds: with the screen reader, and without it (ScreenReader.ahk is an optional #Include "*i ...",
-      # removed from the checkout before the second build). Build-Content.exe is the same in both.
+      # Two app exes in one folder: with the screen reader, and without it (ScreenReader.ahk is an optional
+      # #Include "*i ...", removed from the checkout before that build). Both use the same data files and content.
       - name: Compile
         timeout-minutes: 5
         run: |
           $out = Join-Path $env:RUNNER_TEMP "PoE2-CX-Optimizer"
-          $lite = Join-Path $env:RUNNER_TEMP "PoE2-CX-Optimizer-no-screen-capture"
-          New-Item -ItemType Directory -Force "$out\content", "$lite\content" | Out-Null
+          New-Item -ItemType Directory -Force "$out\content" | Out-Null
           $log = Join-Path $env:RUNNER_TEMP "ahk2exe.log"
           $jobs = @(
             @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer.exe"),
             @("src\content\Build-Content.ahk", "$out\content\Build-Content.exe"),
-            @("src\PoE2-CX-Optimizer.ahk", "$lite\PoE2-CX-Optimizer.exe", "src\Lib\ScreenReader.ahk")
+            @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer-no-screen-capture.exe", "src\Lib\ScreenReader.ahk")
           )
           foreach ($job in $jobs) {
             if ($job.Count -gt 2) { Remove-Item $job[2] }
@@ -71,23 +70,14 @@ jobs:
             }
             "$($job[1]): $((Get-Item $job[1]).Length) bytes"
           }
-          Copy-Item "$out\content\Build-Content.exe" "$lite\content\"
-          foreach ($folder in $out, $lite) {
-            Copy-Item "src\content\app.ico" "$folder\content\"
-            Copy-Item "LICENSE" "$folder\"
-            Get-ChildItem -Recurse $folder | Select-Object FullName, Length | Format-Table -AutoSize | Out-Host
-          }
+          Copy-Item "src\content\app.ico" "$out\content\"
+          Copy-Item "LICENSE" "$out\"
+          Get-ChildItem -Recurse $out | Select-Object FullName, Length | Format-Table -AutoSize | Out-Host
 
       - uses: actions/upload-artifact@v4
         with:
           name: PoE2-CX-Optimizer
           path: ${{ runner.temp }}/PoE2-CX-Optimizer
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PoE2-CX-Optimizer-no-screen-capture
-          path: ${{ runner.temp }}/PoE2-CX-Optimizer-no-screen-capture
           if-no-files-found: error
 
   release:
@@ -99,28 +89,21 @@ jobs:
     permissions:
       contents: write
     steps:
-      # Both zips hold a folder named PoE2-CX-Optimizer, so either one extracts to the same layout.
       - uses: actions/download-artifact@v4
         with:
           name: PoE2-CX-Optimizer
-          path: full/PoE2-CX-Optimizer
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: PoE2-CX-Optimizer-no-screen-capture
-          path: lite/PoE2-CX-Optimizer
+          path: PoE2-CX-Optimizer
 
       - name: Zip and publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd full && zip -r "../PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" PoE2-CX-Optimizer)
-          (cd lite && zip -r "../PoE2-CX-Optimizer-${GITHUB_REF_NAME}-no-screen-capture.zip" PoE2-CX-Optimizer)
-          zips=("PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" "PoE2-CX-Optimizer-${GITHUB_REF_NAME}-no-screen-capture.zip")
-          # A release made by hand on GitHub (which creates the tag) keeps its notes: the zips are only attached to it.
+          zip -r "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" PoE2-CX-Optimizer
+          # A release made by hand on GitHub (which creates the tag) keeps its notes: the zip is only attached to it.
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "${zips[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$GITHUB_REF_NAME" "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" \
+              --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "${zips[@]}" \
+            gh release create "$GITHUB_REF_NAME" "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" \
               --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
           fi

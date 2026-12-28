@@ -8,15 +8,17 @@ The tool only reads the screen, and only when the user presses **F6**: there is 
 sends a key or a click to the game. Screen reading currently supports only the controller (gamepad) layout of the
 Currency Exchange; the keyboard-and-mouse layout cannot be read yet.
 
-The tool is offered in two versions: with screen capture, and without it (`-no-screen-capture`), which takes its rates
-only from GGG's API and from rates typed by hand.
+The tool is offered in two versions: `PoE2-CX-Optimizer.exe` with screen capture, and
+`PoE2-CX-Optimizer-no-screen-capture.exe` without it, which takes its rates only from GGG's API and from rates typed by
+hand.
 
 > Note: this repository's code and documentation were written with the help of AI assistants.
 
 ## Quick start
 
-The compiled tool, which needs no AutoHotkey, is attached to each GitHub release, with screen capture or without it
-(`-no-screen-capture`): extract the zip and start `PoE2-CX-Optimizer.exe`. To run the scripts instead:
+The compiled tool, which needs no AutoHotkey, is attached to each GitHub release: extract the zip and start
+`PoE2-CX-Optimizer.exe`, or `PoE2-CX-Optimizer-no-screen-capture.exe` for the version without screen capture. To run
+the scripts instead:
 
 1. Install [AutoHotkey v2](https://www.autohotkey.com/) on Windows.
 2. Copy the `src/` folder to any location.

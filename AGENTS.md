@@ -322,8 +322,9 @@ and pull request: a Linux job for Python and the docs, a Windows job for AutoHot
 
 `.github/workflows/build.yml` compiles both scripts with Ahk2Exe (latest release of `AutoHotkey/Ahk2Exe`, on the
 latest AutoHotkey v2 as base) on pushes to `main`, pull requests and `v*` tags, and uploads the folder as the
-`PoE2-CX-Optimizer` artifact, plus a second build without `ScreenReader.ahk` as `PoE2-CX-Optimizer-no-screen-capture`;
-a `v*` tag also attaches both as release zips (to the release made on GitHub, or a new one). Locally, on Windows, with Ahk2Exe
+`PoE2-CX-Optimizer` artifact, with a second app exe built without `ScreenReader.ahk`
+(`PoE2-CX-Optimizer-no-screen-capture.exe`, same folder and data files); a `v*` tag also attaches the folder as a
+release zip (to the release made on GitHub, or a new one). Locally, on Windows, with Ahk2Exe
 installed:
 
 ```bat
