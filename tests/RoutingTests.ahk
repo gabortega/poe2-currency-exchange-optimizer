@@ -31,6 +31,7 @@ RoutingTests := [
     ["Max stock follows the amounts", Test_MaxStock],
     ["Max stock: unknown, or 0 if known stock is too small", Test_MaxStockUnknownOrZero],
     ["SplitByStock hides routes the stock cannot complete", Test_SplitByStock],
+    ["LimitGold hides routes over the gold limit, never the direct trade", Test_LimitGold],
     ["PickRoute: a route must beat the direct trade by MinEdge", Test_PickRouteEdge],
     ["PickRoute skips excluded and stale routes", Test_PickRouteSkips],
     ["PickRoute never picks a route with a fetched rate", Test_PickRouteApi],
@@ -268,6 +269,18 @@ Test_SplitByStock() {
     Expect(result.routes[2], unknown, "unknown stock is kept")
     Expect(result.hidden, 2, "hidden")
     Expect(result.blocked, blocked, "best hidden route that is not excluded")
+}
+
+Test_LimitGold() {
+    Reset()
+    direct := {path: ["A", "B"], gold: 900}
+    cheap := {path: ["A", "X", "B"], gold: 500}
+    limit := {path: ["A", "Y", "B"], gold: 600}
+    dear := {path: ["A", "Z", "B"], gold: 601}
+    unknown := {path: ["A", "W", "B"], gold: ""}
+    result := LimitGold([direct, cheap, limit, dear, unknown], 600)
+    Expect(Keys(result.routes), "A|B, A|X|B, A|Y|B, A|W|B", "kept, in order")
+    Expect(result.hidden, 1, "hidden: only the route over the limit")
 }
 
 ; ================================================================ judging routes

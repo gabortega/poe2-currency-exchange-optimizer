@@ -16,8 +16,13 @@
 
 BuildWindow() {
     global Layout := []
-    global Win, LV, DdlBuy, DdlSell, BtnSwap, TxtDirect, TxtBest, TxtMin, TxtWarn, TxtStatus
+    global Win, LV, DdlBuy, DdlSell, BtnSwap, BtnFetch, TxtDirect, TxtRoute, StepList, TxtMin, TxtWarn, TxtStatus
     global RoutePager := {}                         ; page buttons of the route table
+    ; Content width, wide enough for the row under the table: the three buttons (286), both tickboxes with their
+    ; fields (229 + 20 + 391) and the page buttons (286), 20 apart. The frames are 20 wider, the Buy and Sell lists
+    ; share what the labels leave.
+    static W := 1252
+    half := (W - 102) // 2
     Win := Gui("+Resize", Reader ? "PoE2 CX Optimizer" : "PoE2 CX Optimizer - screen capture and " KeyRead " hotkey disabled")
     Win.BackColor := "1B1B1F"
     Win.SetFont("s10 cE8E6E3", "Segoe UI")
@@ -26,11 +31,11 @@ BuildWindow() {
     ; ---- section 1: what to buy and sell, and the direct rate
 
     Win.AddText("xm ym+4", "Buy")
-    DdlBuy := Win.AddDropDownList("x+8 yp-4 w396 Background2A2A30" ComboStyle(), ItemLabels())
+    DdlBuy := Win.AddDropDownList("x+8 yp-4 w" half " Background2A2A30" ComboStyle(), ItemLabels())
     IconCombo(DdlBuy, ItemAt, 0x302A2A, 0xE3E6E8)
     DdlBuy.OnEvent("Change", (ctrl, *) => ChooseItem("buy", ctrl.Value))
     lblSell := Win.AddText("x+16 yp+4", "Sell")
-    DdlSell := Win.AddDropDownList("x+8 yp-4 w396 Background2A2A30" ComboStyle(), ItemLabels())
+    DdlSell := Win.AddDropDownList("x+8 yp-4 w" half " Background2A2A30" ComboStyle(), ItemLabels())
     IconCombo(DdlSell, ItemAt, 0x302A2A, 0xE3E6E8)
     DdlSell.OnEvent("Change", (ctrl, *) => ChooseItem("sell", ctrl.Value))
     SelectItems()
@@ -39,24 +44,34 @@ BuildWindow() {
     chkLoop := Win.AddCheckbox("x+12 yp+5 w400 " (LoopMode ? "Checked" : ""), "Loop: buy and sell the same item (uses the Buy list)")
     chkLoop.OnEvent("Click", ChangeLoop)
 
-    TxtDirect := Win.AddText("xm y+12 w894", "")
+    TxtDirect := Win.AddText("xm y+12 w" W, "")
 
-    ; ---- section 2: the routes
-    LV := Win.AddListView("xm y+24 w894 r8 NoSort Checked Background24242A cE8E6E3"
-        , ColumnTitles())
-    IconTable(LV, RouteCell, 1)
-    AddHeaderTick(LV)
-    LV.OnEvent("ItemCheck", (*) => UpdateExcluded())
+    ; ---- section 2: the routes. A click on a row shows that route in detail below.
+    LV := Win.AddListView("xm y+24 w" W " r8 NoSort Background24242A cE8E6E3", ColumnTitles())
+    IconTable(LV, RouteCell)
     for msg in [0x100, 0x201, 0x203]                ; key down, click, double-click
-        OnMessage(msg, TickInput)                   ; for this table and the one in Edit Rates
+        OnMessage(msg, TickInput)                   ; for the tickboxes in Edit Rates
     LV.OnEvent("ColClick", (ctrl, column) => SortBy(column))
-    btnFetch := Win.AddButton("xm y+8 w100", "Fetch Rates")
-    btnFetch.OnEvent("Click", (ctrl, *) => FetchRates(ctrl))
+    LV.OnEvent("ItemSelect", PickRow)
+    BtnFetch := Win.AddButton("xm y+8 w100", "Fetch Rates")  ; global: the start-up presses it too
+    BtnFetch.OnEvent("Click", (ctrl, *) => FetchRates(ctrl))
     btnRates := Win.AddButton("x+8 w100", "Edit Rates")
     btnRates.OnEvent("Click", (*) => ShowRates())
     btnClr := Win.AddButton("x+8 w70", "Clear")
     btnClr.OnEvent("Click", (*) => ConfirmClear())
-    RoutePager.first := Win.AddButton("x626 yp w36", "<<")
+    ; Both tickboxes in the middle of the row, x = 18 + (W - 640) / 2; they stay there when the window grows.
+    chkGold := Win.AddCheckbox("x" (18 + (W - 640) // 2) " yp+5 w150 " (GoldCapOn ? "Checked" : ""), "Max gold per trade:")
+    chkGold.OnEvent("Click", ChangeGoldCap)
+    edGold := Win.AddEdit("x+4 yp-4 w75 Limit9 Number Center Background2A2A30", GoldCap)
+    edGold.OnEvent("Change", (ctrl, *) => ChangeGoldLimit(ctrl.Value))
+    edGold.OnEvent("LoseFocus", (ctrl, *) => ctrl.Value := GoldCap)
+    chk := Win.AddCheckbox("x+20 yp+4 w170 " (UseAverage ? "Checked" : ""), "Average the rows within")
+    chk.OnEvent("Click", ChangeAverage)
+    EdGap := Win.AddEdit("x+4 yp-4 w48 Limit5 Center Background2A2A30", MaxRateGap)
+    EdGap.OnEvent("Change", (ctrl, *) => ChangeRateGap(ctrl.Value))
+    EdGap.OnEvent("LoseFocus", (ctrl, *) => ctrl.Value := MaxRateGap)
+    lblGap := Win.AddText("x+4 yp+4 w165", "% of the best row, by stock")
+    RoutePager.first := Win.AddButton("x" (18 + W - 286) " yp-5 w36", "<<")
     RoutePager.first.OnEvent("Click", (*) => TurnRoutes(1))
     RoutePager.back := Win.AddButton("x+8 w36", "<")
     RoutePager.back.OnEvent("Click", (*) => TurnRoutes(RoutePage - 1))
@@ -66,19 +81,25 @@ BuildWindow() {
     RoutePager.last := Win.AddButton("x+8 w36", ">>")
     RoutePager.last.OnEvent("Click", (*) => TurnRoutes(Shown.pages))
 
-    ; ---- section 3: the best route and how rates are averaged
-    TxtBest   := Win.AddText("xm y+24 w894 r3 cE8C46A", "")
-    TxtMin    := Win.AddText("xm y+4 w894 cA9A7A3", "")
-    TxtWarn   := Win.AddText("xm y+4 w894 r2 cFF6B6B", "")
-    chk := Win.AddCheckbox("xm y+8 " (UseAverage ? "Checked" : ""), "Average the rows within")
-    EdGap := Win.AddEdit("x+4 yp-4 w48 Limit5 Center Background2A2A30", MaxRateGap)
-    EdGap.OnEvent("Change", (ctrl, *) => ChangeRateGap(ctrl.Value))
-    EdGap.OnEvent("LoseFocus", (ctrl, *) => ctrl.Value := MaxRateGap)
-    lblGap := Win.AddText("x+4 yp+4", "% of the best row, by stock (off: best row only)")
-    chk.OnEvent("Click", ChangeAverage)
+    ; ---- section 3: the route picked in the table (or the top one), trade by trade, and where its stock runs short
+    ; The lines here are drawn by RichText (Icons.ahk), with each item's picture before its name: one row of pictures
+    ; high each (24), cut with "..." rather than wrapped. Colors are BGR there.
+    TxtRoute  := Win.AddText("xm y+24 w" W " h48 +0xD", "")
+    RichText(TxtRoute, 0x6AC4E8, 0x1F1B1B)
+    ; The trades of that route, one row each, in the order they are made: no sorting, the headers are not buttons.
+    ; Three rows of icons and the header fit in 104 (the rows are IconSize + 4 high).
+    StepList := Win.AddListView("xm y+6 w" W " h104 NoSort NoSortHdr -Multi Background24242A cE8E6E3"
+        , ["Trade", "Sell", "Buy", "Ratio, sell : buy", "In stock", "Gold", "Note"])
+    IconTable(StepList, StepCell)
+    for i, width in [50, 230, 230, 120, 250, 80]
+        StepList.ModifyCol(i, width)
+    TxtMin    := Win.AddText("xm y+4 w" W " h24 +0xD", "")
+    RichText(TxtMin, 0xA3A7A9, 0x1F1B1B)
+    TxtWarn   := Win.AddText("xm y+0 w" W " h24 +0xD", "")
+    RichText(TxtWarn, 0x6B6BFF, 0x1F1B1B)
 
     ; ---- section 4: messages
-    TxtStatus := Win.AddText("xm y+27 w894 r2 cA9A7A3", "")
+    TxtStatus := Win.AddText("xm y+27 w" W " r2 cA9A7A3", "")
 
     ; ---- below the sections, in line with the left edge of the frames
     btnCal := Win.AddButton("x8 y+18 w90", "Calibrate")
@@ -87,6 +108,8 @@ BuildWindow() {
     btnBox.OnEvent("Click", (*) => UseReader("showBoxes"))
     btnHist := Win.AddButton("x+8 w110", "Open history")
     btnHist.OnEvent("Click", (*) => OpenHistory())
+    btnHelp := Win.AddButton("x+8 w70", "Help")
+    btnHelp.OnEvent("Click", (*) => OpenHelp())
     btnCal.Enabled := btnBox.Enabled := Reader ? true : false
     DdlSell.Enabled := !LoopMode, BtnSwap.Enabled := !LoopMode
 
@@ -96,15 +119,17 @@ BuildWindow() {
     rules := [
         [DdlBuy, 0, 0, 0.5, 0], [lblSell, 0.5, 0, 0, 0], [DdlSell, 0.5, 0, 0.5, 0], [BtnSwap, 0, 0, 0, 0],
         [TxtDirect, 0, 0, 1, 0], [LV, 0, 0, 1, 1],
-        [TxtBest, 0, 1, 1, 0], [TxtMin, 0, 1, 1, 0], [TxtWarn, 0, 1, 1, 0], [TxtStatus, 0, 1, 1, 0],
-        [btnCal, 0, 1, 0, 0], [btnClr, 0, 1, 0, 0], [btnRates, 0, 1, 0, 0], [btnFetch, 0, 1, 0, 0], [btnBox, 0, 1, 0, 0], [chk, 0, 1, 0, 0], [EdGap, 0, 1, 0, 0], [lblGap, 0, 1, 0, 0],
-        [chkLoop, 0, 0, 0, 0], [btnHist, 0, 1, 0, 0]
+        [TxtRoute, 0, 1, 1, 0], [TxtMin, 0, 1, 1, 0], [TxtWarn, 0, 1, 1, 0], [TxtStatus, 0, 1, 1, 0],
+        [StepList, 0, 1, 1, 0],
+        [btnCal, 0, 1, 0, 0], [btnClr, 0, 1, 0, 0], [btnRates, 0, 1, 0, 0], [BtnFetch, 0, 1, 0, 0], [btnBox, 0, 1, 0, 0],
+        [chkLoop, 0, 0, 0, 0], [btnHist, 0, 1, 0, 0], [btnHelp, 0, 1, 0, 0], [chkGold, 0.5, 1, 0, 0], [edGold, 0.5, 1, 0, 0],
+        [chk, 0.5, 1, 0, 0], [EdGap, 0.5, 1, 0, 0], [lblGap, 0.5, 1, 0, 0]
     ]
     for name, ctrl in RoutePager.OwnProps()
         rules.Push([ctrl, 1, 1, 0, 0])
     ; First and last control of each section, whether it moves down, and whether it grows.
-    for part in [[DdlBuy, TxtDirect, 0, 0], [LV, btnFetch, 0, 1], [TxtBest, EdGap, 1, 0], [TxtStatus, TxtStatus, 1, 0]]
-        rules.Push(AddFrame(Win, 914, part*)*)
+    for part in [[DdlBuy, TxtDirect, 0, 0], [LV, BtnFetch, 0, 1], [TxtRoute, TxtWarn, 1, 0], [TxtStatus, TxtStatus, 1, 0]]
+        rules.Push(AddFrame(Win, W + 20, part*)*)
     Win.MarginX := 8, Win.MarginY := 8              ; from the frames to the edge of the window
     Win.Show("Hide AutoSize")
     Win.GetClientPos(, , &baseW, &baseH)
@@ -118,7 +143,7 @@ BuildWindow() {
     ; Default spot: over the equipment panel, clear of the exchange and inventory grid.
     x := Round(A_ScreenWidth * 0.594), y := Round(A_ScreenHeight * 0.145), w := baseW, h := baseH
     x := Max(0, Min(x, A_ScreenWidth - w - 16))
-    saved := StrSplit(IniRead(IniPath, "window", "pos", ""), ",")
+    saved := StrSplit(IniRead(IniPath, "Window", "Pos", ""), ",")
     for value in saved
         if !IsInteger(value)
             saved := []
@@ -167,12 +192,11 @@ StartText() {
     toggle := " " KeyToggle " shows or hides this window."
     if !Reader {
         why := FileExist(A_ScriptDir "\Lib\ScreenReader.ahk") ? "the ScreenReader.ahk in the Lib folder is not the one for this script"
-            : FileExist(A_ScriptDir "\Lib\OCR.ahk") ? "Lib\OCR.ahk is now called ScreenReader.ahk, get the new file"
             : "Lib\ScreenReader.ahk not found"
         return "Screen capture is disabled, and so is the " KeyRead " hotkey: " why ". Add rates with Fetch Rates, or with Edit Rates > Create." toggle
     }
     if (RateBook.Count || ApiBook.Count)
-        return "Choose what to buy and sell to compare routes. Press " KeyRead " in the game to read the pair on screen. Tick Exclude? to stop a route from being recommended." toggle
+        return "Choose what to buy and sell to compare routes. Press " KeyRead " in the game to read the pair on screen. Click a route to see its trades in detail." toggle
     return "No rates yet. Open the Currency Exchange in the game and press " KeyRead ", or use Fetch Rates." toggle
 }
 
@@ -187,12 +211,47 @@ ToggleWindow() {
     Win.Show()
 }
 
+; A hotkey in [Settings] that AutoHotkey doesn't know (err from Hotkey). True: put back the default keys.
+; OK, the window's close button and Escape mean: close the app, so the file can be corrected.
+AskDefaultKeys(err) {
+    answer := false
+    dlg := Gui("+AlwaysOnTop -MinimizeBox -MaximizeBox", "PoE2 CX Optimizer - hotkeys not valid")
+    dlg.SetFont("s10", "Segoe UI")
+    dlg.AddText("w420", 'The hotkeys set in PoE2-CX-Optimizer.ini are not valid: "' (err.Extra != "" ? err.Extra : err.Message)
+        . '" is not a key name the app knows.`n`nUnder [Settings], KeyRead=' KeyRead " and KeyToggle=" KeyToggle
+        . ". Key names such as F6, F7, Numpad5 or PgUp work.`n`nOK closes the app, so the file can be corrected. "
+        . "Use default keys sets both hotkeys back to their defaults and starts the app again.")
+    btnOk := dlg.AddButton("x" (dlg.MarginX + 420 - 248) " w90 Default", "OK")  ; both buttons at the right of the text
+    btnOk.OnEvent("Click", (*) => dlg.Destroy())
+    btnDefault := dlg.AddButton("x+8 w150", "Use default keys")
+    btnDefault.OnEvent("Click", UseDefaults)
+    dlg.OnEvent("Close", (*) => dlg.Destroy())
+    dlg.OnEvent("Escape", (*) => dlg.Destroy())
+    dlg.Show()
+    WinWaitClose dlg.Hwnd
+    return answer
+
+    UseDefaults(*) {
+        answer := true
+        dlg.Destroy()
+    }
+}
+
+; Button "Help": the documentation site, in the default browser.
+OpenHelp() {
+    static url := "https://gabortega.github.io/poe2-currency-exchange-optimizer/"
+    try
+        Run(url)
+    catch
+        SetStatus("Could not open the documentation. It is at " url)
+}
+
 SavePosition(*) {
     try {
         if (DllCall("IsWindowVisible", "ptr", Win.Hwnd) && WinGetMinMax(Win.Hwnd) = 0) {
             Win.GetPos(&x, &y)
             Win.GetClientPos(, , &w, &h)
-            IniWrite(x "," y "," w "," h, IniPath, "window", "pos")
+            IniWrite(x "," y "," w "," h, IniPath, "Window", "Pos")
         }
     }
 }
@@ -217,10 +276,13 @@ RenderTable() {
         : IsClosed(SellName, BuyName) ? "nobody is offering " buy " for " sell " at the moment."
         : "not read yet. Open Buying " buy ", Selling " sell ", then " HowToRead() ".")
 
-    ; Routes that cannot deliver even one item are left out; the direct trade is always shown.
+    ; Routes that cannot deliver even one item are left out, and with "Max gold per trade" those that cost more; the
+    ; direct trade is always shown. What is left out cannot be recommended either.
     found := SplitByStock(FindRoutes(LoopMode ? BuyName : SellName, BuyName))
-    routes := found.routes
-    global Shown := {rows: [], pages: 1, sorted: SortRoutes(routes), routes: routes, direct: direct, hidden: found.hidden, blocked: found.blocked}
+    capped := GoldCapOn ? LimitGold(found.routes, GoldCap) : {routes: found.routes, hidden: 0}
+    routes := capped.routes
+    global Shown := {rows: [], pages: 1, sorted: SortRoutes(routes), routes: routes, direct: direct, hidden: found.hidden
+        , overGold: capped.hidden, blocked: found.blocked}
     global NextSwitch := FindNextSwitch()
     FillRoutes()
     ShowSummary()
@@ -234,6 +296,7 @@ TurnRoutes(page) {
     Critical
     global RoutePage := page
     FillRoutes()
+    ShowSummary()                                   ; the top route of the new page, unless the picked one is on it
 }
 
 ; Fills the route table with the current page of the sorted routes.
@@ -251,12 +314,14 @@ FillRoutes() {
         route := Shown.sorted[skip + A_Index]
         Shown.rows.Push(route)
         edge := direct && route.path.Length > 2 ? Format("{:+.1f}%", (route.v / direct.v - 1) * 100) : "-"
-        LV.Add(IsExcluded(route) ? "Check" : "", "", RouteName(route), Ratio(LoopMode ? 1 / route.v : route.v) (route.sure ? "" : " ?"), route.path.Length = 2 ? "direct" : edge, GoldText(route.gold), route.min, StockText(route.most), TradesText(route), ShowAge(route), RouteSources(route))
+        LV.Add(RouteKey(route) == PickedRoute ? "Select Focus" : "", RouteName(route), Ratio(LoopMode ? 1 / route.v : route.v) (route.sure ? "" : " ?"), route.path.Length = 2 ? "direct" : edge, GoldText(route.gold), route.min, StockText(route.most), TradesText(route), ShowAge(route), RouteSources(route))
     }
     for i, title in ColumnTitles()
         LV.ModifyCol(i, , title)
     SizeColumns()
     LV.Opt("+Redraw")
+    if (at := LV.GetNext(0))
+        LV.Modify(at, "Vis")                        ; the picked route stays in sight
     RoutePager.text.Value := "Page " RoutePage " of " Shown.pages
     RoutePager.first.Enabled := RoutePager.back.Enabled := RoutePage > 1
     RoutePager.next.Enabled := RoutePager.last.Enabled := RoutePage < Shown.pages
@@ -280,8 +345,8 @@ RefreshAges() {
     changed := false
     for i, route in Shown.rows {
         age := ShowAge(route)
-        if (LV.GetText(i, 9) != age) {
-            LV.Modify(i, "Col9", age)
+        if (LV.GetText(i, 8) != age) {
+            LV.Modify(i, "Col8", age)
             changed := true
         }
     }
@@ -290,31 +355,30 @@ RefreshAges() {
 }
 
 ColumnTitles() {
-    titles := ["Exclude?", "Route", LoopMode ? "Start : end" : "Buy : sell", LoopMode ? "Profit" : "vs direct", "Gold per trade", "Min stock", "Max stock", "Trades, sell : buy", "Age", "Source"]
+    titles := ["Route", LoopMode ? "Start : end" : "Buy : sell", LoopMode ? "Profit" : "vs direct", "Gold per trade", "Min stock", "Max stock", "Trades, sell : buy", "Age", "Source"]
     titles[SortColumn] .= SortDown ? " " Chr(0x25BC) : " " Chr(0x25B2)
     return titles
 }
 
-; The short columns keep their width. A wider table gives its space to Route and Each trade.
+; The short columns keep their width. A wider table gives its space to Route and Trades.
 SizeColumns() {
     LV.GetPos(, , &listW)
-    widths := [94, 202, 76, 60, 80, 72, 72, 120, 44, 60], extra := listW - 14
+    widths := [202, 76, 84, 100, 72, 72, 120, 44, 60], extra := listW - 14
     for width in widths
         extra -= width
     if (extra > 0) {
-        widths[2] += Round(extra * 0.5)
-        widths[8] += Round(extra * 0.5)
+        widths[1] += Round(extra * 0.5)
+        widths[7] += Round(extra * 0.5)
     }
     for i, width in widths
         LV.ModifyCol(i, width)
-    ShowHeaderTick(LV)
 }
 
 ; Items whose pictures belong in a cell of the route table, 0 for the other columns.
 RouteCell(row, column) {
-    if (row > Shown.rows.Length || (column != 2 && column != 8))
+    if (row > Shown.rows.Length || (column != 1 && column != 7))
         return 0
-    if (column = 2)
+    if (column = 1)
         return Shown.rows[row].path
     pieces := []
     for part in TradeParts(Shown.rows[row])
@@ -335,9 +399,9 @@ ItemAt(line, text) => line <= Items.Length ? Items[line] : text
 ; First click on a header puts the most useful end on top; clicking again reverses it.
 SortBy(column) {
     global SortColumn, SortDown
-    if (column < 2 || column > 10)
+    if (column < 1 || column > 9)
         return
-    SortDown := column = SortColumn ? !SortDown : (column = 3 || column = 4 || column = 7 || column = 8)
+    SortDown := column = SortColumn ? !SortDown : (column = 2 || column = 3 || column = 6 || column = 7)
     SortColumn := column
     global RoutePage := 1
     RenderTable()
@@ -348,14 +412,14 @@ SortBy(column) {
 SortRoutes(routes) => SortList(routes, GoesBefore)
 
 GoesBefore(a, b) {
-    if (SortColumn = 2) {
+    if (SortColumn = 1) {
         order := StrCompare(RouteName(a), RouteName(b))
         return SortDown ? order > 0 : order < 0
     }
     x := SortKey(a), y := SortKey(b)
     if (x = "" || y = "")
         return x != "" && y = ""
-    if (SortColumn = 10) {
+    if (SortColumn = 9) {
         order := StrCompare(x, y)
         return SortDown ? order > 0 : order < 0
     }
@@ -364,107 +428,121 @@ GoesBefore(a, b) {
 
 SortKey(route) {
     switch SortColumn {
-        case 5: return route.gold
-        case 6: return route.min
-        case 7: return route.most
-        case 8: return route.steps[1].v
-        case 9: return -route.t                     ; age: larger means older
-        case 10: return RouteSources(route)
+        case 4: return route.gold
+        case 5: return route.min
+        case 6: return route.most
+        case 7: return route.steps[1].v
+        case 8: return -route.t                     ; age: larger means older
+        case 9: return RouteSources(route)
         default: return route.v                     ; ratio and vs direct share one order
     }
 }
 
-; Compares the ticks in the table with what is saved. The table itself is not redrawn.
-UpdateExcluded() {
-    Critical
+; A click on a row (or the arrow keys): that route is shown in detail, also after the table is filled again.
+PickRow(list, row, selected) {
+    global PickedRoute
     if Rendering
         return
-    changed := false
-    for i, route in Shown.rows {
-        key := RouteKey(route)
-        ticked := LV.GetNext(i - 1, "Checked") = i
-        if (ticked = Excluded.Has(key))
-            continue
-        changed := true
-        if ticked {
-            Excluded[key] := true
-            IniWrite(1, IniPath, "excluded", key)
-        } else {
-            Excluded.Delete(key)
-            try IniDelete(IniPath, "excluded", key)
-        }
-    }
-    if changed
-        ShowSummary()
-    ShowHeaderTick(LV)
+    at := list.GetNext(0)
+    PickedRoute := at && at <= Shown.rows.Length ? RouteKey(Shown.rows[at]) : ""
+    ShowSummary()
 }
 
-; ================================================================ best route and max stock lines
+; ================================================================ the route in detail
 
-; The yellow line and the max stock line below it.
+; The route clicked in the table, or the top one: what it gives, each trade with its stock and gold, the stock it
+; needs and allows, and the trade that runs short. The table's order decides which route is on top.
 ShowSummary() {
-    sell := ShortName(SellName), buy := ShortName(BuyName)
-    best := LoopMode ? LoopText(Shown.routes, buy, &pick) : BestText(Shown.routes, Shown.direct, buy, sell, &pick)
-    check := PickToCheck(Shown.routes, LoopMode ? 1 : Shown.direct ? Shown.direct.v : 0)
-    if check
-        best .= "  To check with in-game rates: " RouteName(check) ", "
-            . Format("{:+.1f}%", (check.v / (LoopMode ? 1 : Shown.direct.v) - 1) * 100) " at last hour's average prices."
+    route := 0
+    for row in Shown.rows
+        if (RouteKey(row) == PickedRoute)
+            route := row
+    if (!route && Shown.rows.Length)
+        route := Shown.rows[1]
+    head := route ? RouteHead(route) : LoopMode ? "No loop from " Named(BuyName) " yet. It needs three linked pairs, such as "
+        . Named(BuyName) " with two other items, and those two with each other."
+        : "No route from " Named(SellName) " to " Named(BuyName) " yet. Read more pairs that involve either of them."
     if Shown.hidden
-        best .= "  (" Shown.hidden " left out: too little stock)"
-    limit := pick ? pick : check ? check : Shown.blocked
-    warning := OutputText(limit), least := StartNeeded(limit)
-    if (TxtMin.Value != least)
-        TxtMin.Value := least
-    if (TxtBest.Value != best)
-        TxtBest.Value := best
-    if (TxtWarn.Value != warning) {
-        ; Red when stock limits the route, grey when there is plenty.
-        TxtWarn.SetFont(limit && limit.most != "" && limit.most >= OutputCap ? "cA9A7A3" : "cFF6B6B")
-        TxtWarn.Value := warning
-    }
+        head .= "  (" Shown.hidden " left out: too little stock)"
+    if Shown.overGold
+        head .= "  (" Shown.overGold " left out: over " GoldCap " gold per trade)"
+    SetRich(TxtRoute, head)
+    SetRich(TxtMin, StartNeeded(route))
+    FillSteps(route ? StepRows(route) : [])
+    ; Red when stock limits the route, grey when there is plenty.
+    SetRich(TxtWarn, OutputText(route), route && route.most != "" && route.most >= OutputCap ? 0xA3A7A9 : 0x6B6BFF)
 }
 
-; Names the most profitable loop, or says that none pays.
-LoopText(routes, item, &pick) {
-    pick := 0
-    if !routes.Length
-        return "No loop from " item " yet. It needs three linked pairs, such as " item " with two other items, and those two with each other."
-    pick := PickLoop(routes)
-    if !pick
-        return "No loop left to recommend. For old or ? pairs, " HowToRead() " again, or untick Exclude."
-    profit := (pick.v - 1) * 100
-    text := profit > 0 ? "Best loop: " : "No loop makes a profit. Closest: "
-    text .= RouteName(pick) ", " Format("{:+.1f}%", profit)
-    if (pick.gold != "")
-        text .= " before " GoldText(pick.gold) " gold per trade"
-    return text "." (pick = routes[1] ? "" : " Higher loops that are excluded, fetched, marked ?, old or with unknown stock are skipped.")
+; First line: the route and what it gives; second line: what to check before trading on it.
+RouteHead(route) {
+    direct := Shown.direct, buy := Named(BuyName), sell := Named(SellName)
+    text := RouteNamed(route) ":  "
+    if LoopMode
+        text .= Format("{:+.1f}%", (route.v - 1) * 100) " (start : end " Ratio(1 / route.v) ")"  ; as the table's column
+    else {
+        text .= Ratio(route.v) " (" buy " : " sell ")"
+        text .= route.path.Length = 2 ? ", the direct trade"
+            : direct ? ", " Format("{:+.1f}%", (route.v / direct.v - 1) * 100) " against the direct trade" : ", direct rate unknown"
+    }
+    if (route.gold != "")
+        text .= ", " GoldText(route.gold) " gold per trade"
+    notes := ""
+    if UsesApi(route)
+        notes .= "  Prices from GGG are last hour's averages, not offers: " HowToRead() " for these pairs in the game before trading."
+    if !route.sure
+        notes .= "  A rate marked ? was read with doubts: " HowToRead() " again."
+    if !IsFresh(route)
+        notes .= "  A rate is old: " HowToRead() " again."
+    for step in route.steps
+        if step.est {
+            notes .= "  ~ marks a rate estimated from the opposite trade, without stock."
+            break
+        }
+    return text "." (notes = "" ? "" : "`n" Trim(notes))
 }
 
-; Names the route that gets the most of the bought item for the sold one.
-BestText(routes, direct, buy, sell, &pick) {
-    pick := 0
-    if !routes.Length
-        return "No route from " sell " to " buy " yet. Read more pairs that involve either of them."
-    pick := PickRoute(routes, direct)
-    if !pick
-        return "No route left to recommend. For old or ? pairs, " HowToRead() " again, or untick Exclude."
-    skipped := Usable(routes[1]) ? "" : " Higher routes that are excluded, fetched, marked ?, old or with unknown stock are skipped."
-    if (pick.path.Length = 2)
-        return "Best: buy " buy " directly at " Ratio(pick.v) ". No route is at least " MinEdge "% better." skipped
-
-    known := direct && Trusted(direct)
-    text := "Best: " RouteName(pick) " at " Ratio(pick.v)
-    if known {
-        edge := (pick.v / direct.v - 1) * 100
-        text .= ", " Format("{:.1f}", Abs(edge)) "% " (edge < 0 ? "less " : "more ") buy " than direct"
-    } else
-        text .= " (direct rate unknown)"
-    if (pick.gold != "") {
-        text .= ", " GoldText(pick.gold) " gold per trade"
-        if (known && GoldCosts.Has(BuyName))
-            text .= " (direct " GoldText(GoldCosts[BuyName] * EndAmount(pick.steps, pick.min)) " for as many " buy ")"
+; One row per trade of a route, starting with the min stock: what to sell and buy (with the items, for the icons), the
+; ratio (sold : bought), the stock of the item received, the gold. The trade whose stock limits Max stock is marked.
+StepRows(route) {
+    limiter := route.most != "" && route.most < OutputCap ? LimitingStep(route) : 0
+    rows := []
+    for i, part in TradeParts(route) {
+        step := route.steps[i], getting := route.path[i + 1]
+        rows.Push({give: part.item, get: getting, cells: [i, part.count "x " ShortName(part.item)
+            , part.bought "x " ShortName(getting), part.ratio
+            , step.cap = "" ? "unknown" : CountText(step.cap * step.v) "x " ShortName(getting)
+            , GoldCosts.Has(getting) ? GoldText(part.bought * GoldCosts[getting]) : "?"
+            , i = limiter ? "runs short first: limits Max stock" : ""]})
     }
-    return text "." (pick = routes[1] ? "" : skipped)
+    return rows
+}
+
+; Fills the table of trades, unless it already shows these rows (RefreshAges calls ShowSummary every 15 s).
+FillSteps(rows) {
+    static shown := ""
+    global StepRowsShown := rows
+    text := ""
+    for row in rows
+        for cell in row.cells
+            text .= cell "`t"
+    if (text == shown)
+        return
+    shown := text
+    StepList.Opt("-Redraw")
+    StepList.Delete()
+    for row in rows
+        StepList.Add("", row.cells*)
+    StepList.ModifyCol(7, "AutoHdr")                ; the note takes the rest of the width
+    StepList.Opt("+Redraw")
+}
+
+; Icons in the table of trades: the item given and the item received, after their amount.
+StepCell(row, column) {
+    if (row > StepRowsShown.Length || (column != 2 && column != 3 && column != 5) || StepRowsShown[row].cells[column] = "unknown")
+        return 0
+    item := column = 2 ? StepRowsShown[row].give : StepRowsShown[row].get   ; Get and In stock: the item received
+    amount := StrSplit(StepRowsShown[row].cells[column], " ")[1]
+    return [{before: amount "  ", item: item, after: ItemIcon(item) ? ShortName(item) : ""}]
 }
 
 ; How many items to have before starting a route, so that every trade can be completed.
@@ -472,9 +550,8 @@ BestText(routes, direct, buy, sell, &pick) {
 StartNeeded(route) {
     if !route
         return ""
-    item := ShortName(route.path[1])
-    text := "Min stock: have at least " route.min " " item " to complete every trade, which gives "
-        . EndAmount(route.steps, route.min) " " ShortName(route.path[route.path.Length])
+    text := "Min stock: have at least " route.min "x " Named(route.path[1]) " to complete every trade, which gives "
+        . EndAmount(route.steps, route.min) "x " Named(route.path[route.path.Length])
     text .= route.gold = "" ? "." : " for " GoldText(route.gold) " gold in total."
     if (LoopMode && route.v > 1) {
         profit := MinForProfit(route)
@@ -488,16 +565,24 @@ StartNeeded(route) {
 OutputText(route) {
     if !route
         return ""
-    final := ShortName(route.path[route.path.Length])
+    final := Named(route.path[route.path.Length])
     if (route.most = "")
         return "Max stock: unknown, because the stock of some pairs is missing. To add it, " HowToRead() " again."
     if (route.most >= OutputCap)
-        return "Max stock: " StockText(route.most) " " final
+        return "Max stock: " Times(StockText(route.most)) " " final
     limiter := LimitingStep(route)
     step := route.steps[limiter]
-    getting := ShortName(route.path[limiter + 1])
-    return "Max stock: " StockText(route.most) " " final " via " RouteName(route) ". Limited by " ShortName(route.path[limiter])
-        . " > " getting ", with " CountText(step.cap * step.v) " " getting " in stock."
+    getting := Named(route.path[limiter + 1])
+    return "Max stock: " Times(StockText(route.most)) " " final ". Limited by " Named(route.path[limiter])  ; the route is named above
+        . " > " getting ", with " CountText(step.cap * step.v) "x " getting " in stock."
+}
+
+; RouteName with each item's picture, for the route details (Named, Icons.ahk).
+RouteNamed(route) {
+    text := ""
+    for item in route.path
+        text .= (text = "" ? "" : " > ") Named(item)
+    return text
 }
 
 ; ================================================================ Buy and Sell lists, tickboxes
@@ -600,16 +685,35 @@ ChangeRateGap(text) {
 
 ChangeLoop(ctrl, *) {
     global LoopMode := ctrl.Value = 1
-    IniWrite(LoopMode ? "1" : "0", IniPath, "options", "loop")
+    IniWrite(LoopMode ? "1" : "0", IniPath, "Options", "Loop")
     DdlSell.Enabled := !LoopMode, BtnSwap.Enabled := !LoopMode
     global RoutePage := 1
     RenderTable()
 }
 
+; Tickbox "Max gold per trade": routes costing more for one round of trades leave the table.
+ChangeGoldCap(ctrl, *) {
+    global GoldCapOn := ctrl.Value = 1
+    IniWrite(GoldCapOn ? "1" : "0", IniPath, "Options", "MaxGoldOn")
+    global RoutePage := 1
+    RenderTable()
+}
+
+; Its number field: a whole number of gold, above 0. Anything else waits for a usable number.
+ChangeGoldLimit(text) {
+    global GoldCap
+    if (!IsInteger(text) || text <= 0 || text = GoldCap)
+        return
+    GoldCap := Integer(text)
+    IniWrite(GoldCap, IniPath, "Options", "MaxGold")
+    if GoldCapOn
+        RenderTable()
+}
+
 ; Switches between the averaged price and the single best row. No new read is needed.
 ChangeAverage(ctrl, *) {
     global UseAverage := ctrl.Value = 1
-    IniWrite(UseAverage ? "1" : "0", IniPath, "options", "average")
+    IniWrite(UseAverage ? "1" : "0", IniPath, "Options", "Average")
     RenderTable()
 }
 
@@ -632,7 +736,7 @@ ShowRates() {
     view := {dlg: dlg, rows: [], key: "", column: 2, down: false, editing: false, loaded: "", pending: Map()
         , ticks: ExcludedRates.Clone(), found: "", matches: [], filling: false
         , page: 1, pages: 1, searchIn: LoadSearchIn()
-        , hideApi: IniRead(IniPath, "options", "hide api rates", "0") = "1"}
+        , hideApi: IniRead(IniPath, "Options", "HideApiRates", "0") = "1"}
 
     ; ---- section 1: search, table and what can be done with it
     dlg.AddText("xm ym+4", "Search")
@@ -842,9 +946,7 @@ GroupOf(name) => ItemGroups.Has(name) ? ItemGroups[name] : {group: "", search: "
 PlaceNames() => ["Buying", "Selling", "Group (buy)", "Group (sell)"]
 
 LoadSearchIn() {
-    saved := IniRead(IniPath, "options", "search in", "Buying,Selling")
-    saved := RegExReplace(saved, "Group$", "Group (buy)")  ; the name in an earlier version
-    saved := StrReplace(StrReplace(saved, "(buyer)", "(buy)"), "(seller)", "(sell)")
+    saved := IniRead(IniPath, "Options", "SearchIn", "Buying,Selling")
     places := Map(), any := false
     for place in PlaceNames() {
         places[place] := InStr("," saved ",", "," place ",") > 0
@@ -892,7 +994,7 @@ ToggleSearchIn(place) {
         TellRates("The search needs at least one ticked place.")
         return
     }
-    IniWrite(SearchPlaces(RatesUi.searchIn, ","), IniPath, "options", "search in")
+    IniWrite(SearchPlaces(RatesUi.searchIn, ","), IniPath, "Options", "SearchIn")
     ShowSearchHint(RatesUi)
     TellRates("The search now looks in: " SearchPlaces(RatesUi.searchIn) ".")
     TurnPage(1)
@@ -973,9 +1075,7 @@ TickRates() {
 ; whole page. Everything else is left to Windows.
 TickInput(wParam, lParam, msg, hwnd) {
     parent := DllCall("GetParent", "ptr", hwnd, "ptr")  ; the table, if this is its header
-    if ((hwnd = LV.Hwnd || parent = LV.Hwnd) && !Rendering)
-        list := LV
-    else if (RatesUi && (hwnd = RatesUi.list.Hwnd || parent = RatesUi.list.Hwnd) && !RatesUi.filling)
+    if (RatesUi && (hwnd = RatesUi.list.Hwnd || parent = RatesUi.list.Hwnd) && !RatesUi.filling)
         list := RatesUi.list
     else
         return
@@ -1078,32 +1178,10 @@ OnHeaderTick(head, lParam) {
     return x >= right - Scaled(28) && x < right - Scaled(5)  ; the edge itself resizes the column
 }
 
-; Changes the selected rows, or with "whole" every row of the page.
-TickRows(list, exclude, whole := false) {
-    if (list = LV)
-        TickRoutes(exclude, whole)
-    else
-        TickSelected(exclude, whole)
-}
+; Changes the selected rows, or with "whole" every row of the page. Only Edit Rates has tickboxes now.
+TickRows(list, exclude, whole := false) => TickSelected(exclude, whole)
 
 NextRow(list, at, whole) => !whole ? list.GetNext(at) : at < list.GetCount() ? at + 1 : 0
-
-; Excludes or includes routes of the main table, at once.
-TickRoutes(exclude, whole) {
-    global Rendering
-    Critical
-    changed := 0, at := 0
-    Rendering := true                               ; UpdateExcluded runs once, at the end
-    while (at := NextRow(LV, at, whole)) {
-        if (IsTicked(LV, at) = exclude)
-            continue
-        changed += 1
-        LV.Modify(at, exclude ? "Check" : "-Check")
-    }
-    Rendering := false
-    UpdateExcluded()
-    SetStatus((changed = 1 ? "1 route " : changed " routes ") (exclude ? "excluded." : "included again."))
-}
 
 ; The same for rates in Edit Rates, where OK or Apply is still needed.
 TickSelected(exclude, whole) {
@@ -1135,7 +1213,7 @@ HideApiRates(ctrl, *) {
         return
     }
     RatesUi.hideApi := ctrl.Value = 1
-    IniWrite(RatesUi.hideApi ? "1" : "0", IniPath, "options", "hide api rates")
+    IniWrite(RatesUi.hideApi ? "1" : "0", IniPath, "Options", "HideApiRates")
     LoadRate(0)                                     ; the selected pair may show another rate now
     TurnPage(1)
 }
@@ -1588,7 +1666,7 @@ TradeParts(route) {
     for i, step in route.steps {
         bought := Floor(have * step.v + 0.0001)     ; whole items, as in MinStart
         price := step.v >= 1 ? "1:" Short(step.v) : Short(1 / step.v) ":1"
-        parts.Push({count: Ceil(bought / step.v - 0.0001), item: route.path[i]
+        parts.Push({count: Ceil(bought / step.v - 0.0001), item: route.path[i], bought: bought
             , ratio: (step.est ? "~" : "") price (step.sure ? "" : "?")})
         have := bought
     }
@@ -1618,6 +1696,9 @@ ShowAge(route) {
 GoldText(gold) => gold = "" ? "?" : Format(gold < 10 ? "{:.1f}" : "{:.0f}", gold)
 
 StockText(most) => most = "" ? "?" : most >= OutputCap ? OutputCap "+" : Floor(most + 0.0001)
+
+; An amount of an item, as in the Trades column: 20x, and 1000x+ for 1000+.
+Times(amount) => RegExReplace(amount, "^[\d.]+", "$0x")
 
 CountText(v) => v < 10 ? Format("{:.1f}", v) : Format("{:.0f}", v)
 

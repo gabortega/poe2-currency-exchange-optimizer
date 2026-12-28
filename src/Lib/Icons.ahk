@@ -5,7 +5,7 @@
 ; They are loaded when first needed and scaled to IconSize. RequireContent makes sure
 ; they and items.jsonl are there before the window opens.
 ;
-; Called by UI.ahk: ComboStyle, IconCombo, IconTable, ItemIcon.
+; Called by UI.ahk: ComboStyle, IconCombo, IconTable, ItemIcon, Named, RichText, SetRich.
 ; Called by the main script: RequireContent.
 
 #Requires AutoHotkey v2.0
@@ -14,6 +14,7 @@ global IconFolder := A_ScriptDir "\content\icon"
 global UseIcons   := FileExist(IconFolder "\*.png") != ""
 global IconSize   := Round(20 * A_ScreenDPI / 96)   ; pixels, follows the Windows scaling
 global IconCombos := Map()                          ; lists drawn here, by window handle
+global RichTexts  := Map()                          ; text lines with pictures drawn here, by window handle
 
 ; ---- download
 
@@ -248,6 +249,74 @@ DrawTick(dc, list, row, right, top, bottom) {
     DllCall("comctl32\ImageList_GetIconSize", "ptr", boxes, "int*", &w, "int*", &h)
     DllCall("comctl32\ImageList_Draw", "ptr", boxes, "int", list.GetNext(row - 1, "Checked") = row ? 1 : 0
         , "ptr", dc, "int", right - w - 6, "int", top + (bottom - top - h) // 2, "uint", 1)
+}
+
+; ---- text lines with pictures: an item's picture before its name, inside a line of text
+
+; Marks an item in a text: a rich line draws its picture and short name, PlainText gives the short name alone.
+Named(item) => Chr(1) item Chr(2)
+
+PlainText(markup) {
+    text := ""
+    for i, part in StrSplit(markup, Chr(1)) {
+        at := InStr(part, Chr(2))
+        text .= i = 1 || !at ? part : ShortName(SubStr(part, 1, at - 1)) SubStr(part, at + 1)
+    }
+    return text
+}
+
+; A Text control added with +0xD (owner-drawn) that draws its lines here; colors are BGR. Lines are `n apart, each
+; as high as a picture, and are cut with "..." instead of wrapping.
+RichText(ctrl, ink, back) {
+    if !RichTexts.Count
+        OnMessage(0x2B, DrawRichText)              ; WM_DRAWITEM, as for the lists
+    RichTexts[ctrl.Hwnd] := {markup: "", ink: ink, back: back}
+}
+
+; New text (with Named items) and, if given, a new ink. The control's own text is the plain one, so what reads the
+; window (the UI tests, a screen reader of Windows) gets the same words.
+SetRich(ctrl, markup, ink := "") {
+    look := RichTexts[ctrl.Hwnd]
+    if (markup == look.markup && (ink = "" || ink = look.ink))
+        return
+    look.markup := markup
+    if (ink != "")
+        look.ink := ink
+    ctrl.Value := PlainText(markup)
+    DllCall("InvalidateRect", "ptr", ctrl.Hwnd, "ptr", 0, "int", true)
+}
+
+DrawRichText(wParam, lParam, msg, hwnd) {
+    Critical
+    at := A_PtrSize = 8 ? 24 : 20                   ; where the handles start
+    ctrlHwnd := NumGet(lParam, at, "ptr")
+    if (NumGet(lParam, 0, "uint") != 5 || !RichTexts.Has(ctrlHwnd))
+        return                                      ; not one of these texts (5: a static control)
+    look := RichTexts[ctrlHwnd]
+    dc := NumGet(lParam, at + A_PtrSize, "ptr"), box := at + 2 * A_PtrSize
+    left := NumGet(lParam, box, "int"), top := NumGet(lParam, box + 4, "int")
+    right := NumGet(lParam, box + 8, "int"), bottom := NumGet(lParam, box + 12, "int")
+    FillBox(dc, left, top, right, bottom, look.back)
+    font := DllCall("gdi32\SelectObject", "ptr", dc, "ptr", Tell(ctrlHwnd, 0x31, 0, 0), "ptr")  ; WM_GETFONT
+    SetInk(dc, look.ink)
+    high := IconSize + 4, y := top
+    Loop Parse, look.markup, "`n" {
+        x := left
+        for i, part in StrSplit(A_LoopField, Chr(1)) {
+            end := InStr(part, Chr(2))
+            if (i = 1 || !end) {
+                DrawPiece(dc, part, &x, right, y, y + high)
+                continue
+            }
+            item := SubStr(part, 1, end - 1)
+            if ItemIcon(item)
+                DrawPicture(dc, item, &x, right, y, y + high)
+            DrawPiece(dc, ShortName(item) SubStr(part, end + 1), &x, right, y, y + high)
+        }
+        y += high
+    }
+    DllCall("gdi32\SelectObject", "ptr", dc, "ptr", font)
+    return true
 }
 
 ; ---- drawing. x moves on to where the next piece goes.

@@ -16,7 +16,9 @@ global Fetching := false                         ; a fetch is running
 ; history. The button says Stop while the history is being filled.
 ; The work runs on a timer of its own: AutoHotkey ignores clicks on a button while the
 ; function started by its last click is still running, so Stop would never arrive.
-FetchRates(button) {
+; manual: false at start-up, which loads the last hour only, quietly: no history, and the
+; status line keeps the start text.
+FetchRates(button, manual := true) {
     global StopHistory, Fetching
     if Fetching {
         StopHistory := true
@@ -26,21 +28,25 @@ FetchRates(button) {
     }
     Fetching := true, StopHistory := false
     button.Enabled := false
-    SetStatus("Fetching rates from GGG...")
-    SetTimer(() => RunFetch(button), -1)
+    if manual
+        SetStatus("Fetching rates from GGG...")
+    SetTimer(() => RunFetch(button, manual), -1)
 }
 
-RunFetch(button) {
+RunFetch(button, manual) {
     global Fetching
     try {
         result := DoFetch()
-        SetStatus(result)
-        if ApiHour {
+        if manual
+            SetStatus(result)
+        if (ApiHour && manual) {
             button.Text := "Stop", button.Enabled := true
             SetStatus(result " " FillHistory(ApiLeagueName, ApiHour))
         }
-    } catch as err
-        SetStatus(StopHistory ? "Stopped. Press Fetch Rates to carry on." : "Could not fetch rates: " err.Message)
+    } catch as err {
+        if manual
+            SetStatus(StopHistory ? "Stopped. Press Fetch Rates to carry on." : "Could not fetch rates: " err.Message)
+    }
     Fetching := false
     button.Text := "Fetch Rates", button.Enabled := true
 }
@@ -107,13 +113,13 @@ NewLeague() {
     }
     if (current = "")
         return ""
-    known := IniRead(IniPath, "content", "league", "")
+    known := IniRead(IniPath, "Content", "League", "")
     if (known = "")
         MarkLeague(current)
     return known != "" && known != current ? current : ""
 }
 
-MarkLeague(league) => IniWrite(league, IniPath, "content", "league")
+MarkLeague(league) => IniWrite(league, IniPath, "Content", "League")
 
 ApiUrl(hour) => "https://web.poecdn.com/api/currency-exchange/poe2/" hour
 
@@ -123,7 +129,7 @@ ApiUrl(hour) => "https://web.poecdn.com/api/currency-exchange/poe2/" hour
 ; timeout: milliseconds to wait for an answer.
 HttpGet(url, timeout := 60000) {
     static nextRequest := 0
-    left := Integer(IniRead(IniPath, "options", "api wait until", "0")) - UnixNow()
+    left := Integer(IniRead(IniPath, "Options", "ApiWaitUntil", "0")) - UnixNow()
     if (left > 0)
         throw Error("GGG asked for a pause. Try again in " left " seconds")
     while (A_TickCount < nextRequest) {
@@ -153,7 +159,7 @@ HttpGet(url, timeout := 60000) {
     if (status = 429 || status = 403) {          ; too many requests, or refused: stop at once
         wait := Header(http, "Retry-After")
         wait := IsInteger(wait) && wait > 0 ? Integer(wait) : 600
-        IniWrite(UnixNow() + wait, IniPath, "options", "api wait until")
+        IniWrite(UnixNow() + wait, IniPath, "Options", "ApiWaitUntil")
         throw Error("GGG asked for a pause. Try again in " wait " seconds")
     }
     nextRequest := Max(nextRequest, A_TickCount + LimitPause(http))
@@ -218,14 +224,14 @@ ReadMarkets(text, &unknown, only := "") {
     return leagues
 }
 
-; League to fetch, from "league" under [options] in the .ini. Adds an empty line there
+; League to fetch, from League under [Settings] in the .ini. Adds an empty line there
 ; the first time, so it is easy to find.
 LoadLeague() {
     missing := "`n"                              ; cannot be a real value
-    league := IniRead(IniPath, "options", "league", missing)
+    league := IniRead(IniPath, "Settings", "League", missing)
     if (league != missing)
         return Trim(league)
-    IniWrite("", IniPath, "options", "league")
+    IniWrite("", IniPath, "Settings", "League")
     return ""
 }
 

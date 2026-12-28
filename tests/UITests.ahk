@@ -1,0 +1,334 @@
+; UITests.ahk  -  UI tests: start-up, the .ini settings and their migration, the hotkey dialog, the windows
+; Not a program of its own: tests\RunUI.ahk includes it. Local only, not on CI: every test starts the real app from a
+; copy of src\ in a folder of its own under %TEMP% (code, item list and icons; never the user's data) and drives its
+; windows through their own controls. The copy gets a fetched hour for the current hour (ApiFixture), so the start-up
+; fetch makes no request; the league check at start-up still asks GGG for the league list, a few hundred bytes.
+
+#Requires AutoHotkey v2.0
+
+global UiRoot   := A_Temp "\PoE2-CX-Optimizer-UITests"
+global AppTitle := "PoE2 CX Optimizer"
+global KeyTitle := "PoE2 CX Optimizer - hotkeys not valid"
+
+UITests := [
+    UiTest("Start-up: the window, Help after Open history, the start text kept", Test_StartUp),
+    UiTest("A new .ini gets every setting with its default", Test_SettingsWritten),
+    UiTest("OutputCap changes Max stock in the table", Test_OutputCap),
+    UiTest("MaxTrades limits the routes; an unusable value falls back to the default", Test_MaxTrades),
+    UiTest("Invalid hotkey: Use default keys resets them and restarts", Test_KeysDefault),
+    UiTest("Invalid hotkey: OK closes the app", Test_KeysOk),
+    UiTest("Without ScreenReader.ahk: the title says so, Calibrate and Show boxes are off", Test_NoReader),
+    UiTest("Edit Rates and Create Rate open and close", Test_EditRates),
+    UiTest("Max gold per trade: centred with Average, hides dearer routes, keeps the direct trade, is remembered", Test_MaxGold),
+    UiTest("No Exclude column; the picked route in detail, its trades lined up, the trade that runs short", Test_RouteDetails)
+]
+
+; ================================================================ helpers
+
+; A test that stops every app it started, whether it passed or not.
+UiTest(name, test) => [name, () => Isolated(test)]
+
+Isolated(test) {
+    try
+        test()
+    finally
+        StopApps()
+}
+
+; A copy of src\ to run: code and content, never the user's data. ini: the .ini to start with, "" for none.
+NewApp(ini := "", reader := true) {
+    static count := 0
+    dir := UiRoot "\" (++count)
+    if DirExist(dir)
+        DirDelete(dir, true)
+    DirCreate(dir)
+    source := A_ScriptDir "\..\src"
+    FileCopy(source "\PoE2-CX-Optimizer.ahk", dir)
+    DirCopy(source "\Lib", dir "\Lib")
+    DirCopy(source "\content", dir "\content")
+    if !reader
+        FileDelete(dir "\Lib\ScreenReader.ahk")
+    ApiFixture(dir)
+    if (ini != "")
+        WriteIni(dir, ini)
+    return dir
+}
+
+; Three fetched rates for the current hour, so the start-up fetch finds the latest hour loaded and asks nothing:
+; Chaos to Exalted directly at 17.5, or through Divine at 0.05 x 400 = 20 (14 % better). Stock 100000 each, except
+; divines: the Divine to Exalted trade, in Divine Orbs given.
+ApiFixture(dir, divines := 100000) {
+    hour := DateDiff(A_NowUTC, "19700101", "Seconds") // 3600 * 3600 - 3600
+    handle := FileOpen(dir "\PoE2-CX-Optimizer-api.txt", "w", "UTF-8")
+    handle.Write("Test League`t" hour "`nChaos Orb|Exalted Orb`t17.5`t100000`nChaos Orb|Divine Orb`t0.05`t100000`n"
+        . "Divine Orb|Exalted Orb`t400`t" divines "`n")
+    handle.Close()
+}
+
+; The .ini as the app writes it (UTF-16), from lines separated by `n.
+WriteIni(dir, text) {
+    handle := FileOpen(dir "\PoE2-CX-Optimizer.ini", "w", "UTF-16")
+    handle.Write(StrReplace(text, "`n", "`r`n"))
+    handle.Close()
+}
+
+IniText(dir) => FileRead(dir "\PoE2-CX-Optimizer.ini")
+IniValue(dir, section, key) => IniRead(dir "\PoE2-CX-Optimizer.ini", section, key, "<missing>")
+
+Start(dir) {
+    Run('"' A_AhkPath '" "' dir '\PoE2-CX-Optimizer.ahk"', dir, , &pid)
+    return pid
+}
+
+; The window with this exact title of an app started from dir. The start-up waits for GGG's league list (10 s at most).
+WaitWindow(title, dir, seconds := 30) {
+    stop := A_TickCount + seconds * 1000
+    while (A_TickCount < stop) {
+        for hwnd in WinGetList(title)
+            if FromFolder(WinGetPID(hwnd), dir)
+                return hwnd
+        Sleep 250
+    }
+    throw Error('no window "' title '" within ' seconds " s")
+}
+
+FromFolder(pid, dir) {
+    for process in ComObjGet("winmgmts:").ExecQuery("Select CommandLine from Win32_Process where ProcessId=" pid)
+        return InStr(process.CommandLine, dir "\") > 0
+    return false
+}
+
+; Every app started from a test folder.
+StopApps() {
+    for process in ComObjGet("winmgmts:").ExecQuery("Select ProcessId, CommandLine from Win32_Process where Name like 'AutoHotkey%'")
+        if InStr(process.CommandLine, UiRoot "\")
+            try ProcessClose(process.ProcessId)
+}
+
+; A button by its exact text: matching by part of the text could hit a label that contains the same words.
+Button(hwnd, text) {
+    for control in WinGetControlsHwnd(hwnd)
+        if (WinGetClass(control) = "Button" && ControlGetText(control) == text)
+            return control
+    throw Error('no button "' text '"')
+}
+
+; Posted, not sent: a button that opens a dialog would otherwise keep the test waiting.
+Press(hwnd, text) => PostMessage(0xF5, 0, 0, Button(hwnd, text))   ; BM_CLICK
+
+HasText(hwnd, pattern) {
+    for control in WinGetControlsHwnd(hwnd)
+        if RegExMatch(ControlGetText(control), pattern)
+            return true
+    return false
+}
+
+WaitGone(hwnd, seconds := 10) {
+    if !WinWaitClose(hwnd, , seconds)
+        throw Error("the window is still open after " seconds " s")
+}
+
+; The route table: the number of rows, or one column's text.
+RouteRows(hwnd) => ListViewGetContent("Count", "SysListView321", hwnd)
+RouteColumn(hwnd, column) => ListViewGetContent("Col" column, "SysListView321", hwnd)
+
+; ================================================================ tests
+
+Test_StartUp() {
+    dir := NewApp()
+    Start(dir)
+    win := WaitWindow(AppTitle, dir)
+    Sleep 1500                                      ; the quiet start-up fetch runs on a timer
+    ExpectTrue(HasText(win, "^Choose what to buy and sell"), "start text still in the status line")
+    ExpectFalse(HasText(win, "already have the latest hour|^Fetched |^Fetching"), "no fetch message")
+    names := ["Calibrate", "Show boxes", "Open history", "Help"]
+    ControlGetPos(&lastX, &rowY, , , Button(win, names[1]))
+    for name in names {
+        if (A_Index = 1)
+            continue
+        ControlGetPos(&x, &y, , , Button(win, name))
+        ExpectTrue(x > lastX, name " to the right of " names[A_Index - 1])
+        Expect(y, rowY, name " in the same row")
+        lastX := x
+    }
+    Expect(ControlGetText(Button(win, "Fetch Rates")), "Fetch Rates", "the fetch button is not left on Stop")
+}
+
+Test_SettingsWritten() {
+    dir := NewApp()
+    Start(dir)
+    WaitWindow(AppTitle, dir)
+    defaults := [["League", ""], ["OwnRatesExpiryInMinutes", "10"], ["KeyRead", "F6"], ["KeyToggle", "F7"]
+        , ["MaxTrades", "3"], ["StaleTyped", "60"], ["StaleApi", "120"], ["KeepDays", "7"]
+        , ["OutputCap", "1000"], ["PresetItems", "Chaos Orb, Divine Orb, Exalted Orb"], ["DefaultBuy", "Exalted Orb"]
+        , ["DefaultSell", "Chaos Orb"]]
+    for setting in defaults
+        Expect(IniValue(dir, "Settings", setting[1]), setting[2], setting[1])
+    ; MinEdge left [Settings] with the recommendation it decided: the table's order picks the route now.
+    Expect(IniValue(dir, "Settings", "MinEdge"), "<missing>", "MinEdge is no longer a setting")
+    ExpectTrue(InStr(IniText(dir), "[Settings]", true), "section spelled [Settings]")
+}
+
+Test_OutputCap() {
+    dir := NewApp()
+    Start(dir)
+    win := WaitWindow(AppTitle, dir)
+    ExpectTrue(InStr(RouteColumn(win, 6), "1000+"), "default: 1000+")
+    StopApps()
+    dir := NewApp("[Settings]`nOutputCap=500`n")
+    Start(dir)
+    win := WaitWindow(AppTitle, dir)
+    column := RouteColumn(win, 6)
+    ExpectTrue(InStr(column, "500+") && !InStr(column, "1000+"), "OutputCap=500: 500+, got " column)
+}
+
+; The fixture has the direct trade and one route through Divine: MaxTrades=1 leaves the direct trade alone.
+Test_MaxTrades() {
+    counts := Map()
+    for value in ["", "1", "abc"] {
+        dir := NewApp(value = "" ? "" : "[Settings]`nMaxTrades=" value "`n")
+        Start(dir)
+        counts[value] := RouteRows(WaitWindow(AppTitle, dir))
+        StopApps()
+    }
+    ExpectTrue(counts[""] >= 2, "default: the direct trade and the route through Divine")
+    Expect(counts["1"], 1, "MaxTrades=1: the direct trade only")
+    Expect(counts["abc"], counts[""], "MaxTrades=abc: as the default")
+}
+
+Test_KeysDefault() {
+    dir := NewApp("[Settings]`nKeyRead=F66`nKeyToggle=F7`n")
+    first := Start(dir)
+    dlg := WaitWindow(KeyTitle, dir)
+    ExpectTrue(HasText(dlg, '"F66" is not a key name'), "names the wrong key")
+    ControlGetPos(&okX, , &okW, , Button(dlg, "OK"))
+    ControlGetPos(&defaultX, , , , Button(dlg, "Use default keys"))
+    ExpectTrue(okX > 100 && defaultX > okX + okW, "buttons at the right, OK first")
+    Press(dlg, "Use default keys")
+    ; The first app's main window exists already, behind the dialog: wait for that app to end before looking.
+    ExpectTrue(ProcessWaitClose(first, 10) = 0 && !ProcessExist(first), "the first app has ended")
+    win := WaitWindow(AppTitle, dir)
+    ExpectTrue(WinGetPID(win) != first, "started again")
+    Expect(IniValue(dir, "Settings", "KeyRead"), "F6", "KeyRead back to the default")
+    Expect(IniValue(dir, "Settings", "KeyToggle"), "F7", "KeyToggle back to the default")
+}
+
+Test_KeysOk() {
+    dir := NewApp("[Settings]`nKeyRead=F6`nKeyToggle=Foo`n")
+    pid := Start(dir)
+    dlg := WaitWindow(KeyTitle, dir)
+    Press(dlg, "OK")
+    ExpectTrue(ProcessWaitClose(pid, 10) = 0 && !ProcessExist(pid), "the app has closed")
+    Expect(IniValue(dir, "Settings", "KeyToggle"), "Foo", "the file is left to correct")
+}
+
+Test_NoReader() {
+    dir := NewApp(, false)
+    Start(dir)
+    win := WaitWindow(AppTitle " - screen capture and F6 hotkey disabled", dir)
+    ExpectFalse(ControlGetEnabled(Button(win, "Calibrate")), "Calibrate off")
+    ExpectFalse(ControlGetEnabled(Button(win, "Show boxes")), "Show boxes off")
+    ExpectTrue(ControlGetEnabled(Button(win, "Help")), "Help on")
+    ExpectTrue(HasText(win, "^Screen capture is disabled"), "the status line says why")
+}
+
+; The route through Divine costs gold (items.jsonl), so a limit of 1 leaves the direct trade alone.
+Test_MaxGold() {
+    dir := NewApp()
+    Start(dir)
+    win := WaitWindow(AppTitle, dir)
+    tick := Button(win, "Max gold per trade:")
+    ExpectFalse(ControlGetChecked(tick), "off at first")
+    ExpectTrue(RouteRows(win) >= 2, "off: the direct trade and the route through Divine")
+    ; Max gold, then Average the rows with its field and label: together in the middle, under the table.
+    ControlGetPos(&tickX, &tickY, , , tick)
+    field := ControlGetHwnd("Edit" GoldField(win), win)
+    ControlGetPos(&fieldX, , &fieldW, , field)
+    ControlGetPos(&averageX, &averageY, , , Button(win, "Average the rows within"))
+    ControlGetPos(&labelX, , &labelW, , FindControl(win, "% of the best row, by stock"))
+    ControlGetPos(&tableX, , &tableW, , "SysListView321", win)
+    ExpectTrue(averageX > fieldX + fieldW && averageY = tickY, "Average the rows to the right, in the same row")
+    ExpectTrue(Abs((tickX + labelX + labelW) / 2 - (tableX + tableW / 2)) <= 3, "both centred under the table")
+    ControlSetText("1", field)
+    Press(win, "Max gold per trade:")
+    Sleep 1000
+    Expect(RouteRows(win), 1, "on, limit 1: the direct trade only")
+    ExpectTrue(HasText(win, "left out: over 1 gold per trade"), "the summary says why")
+    Expect(IniValue(dir, "Options", "MaxGoldOn"), "1", "tick remembered")
+    Expect(IniValue(dir, "Options", "MaxGold"), "1", "limit remembered")
+}
+
+; The fixture's top route goes through Divine (+14 % against the direct trade). With 2 Divine Orbs for sale to Exalted
+; (800 Exalted in stock, under OutputCap), that second trade is the one that runs short.
+Test_RouteDetails() {
+    dir := NewApp()
+    ApiFixture(dir, 2)
+    Start(dir)
+    win := WaitWindow(AppTitle, dir)
+    Expect(ListViewGetContent("Count Col", "SysListView321", win), 9, "nine columns, no Exclude?")
+    ExpectTrue(HasText(win, "^Chaos > Divine > Exalted:  20\.00 : 1 \(Exalted : Chaos\), \+14\.3% against the direct trade"),
+        "the top route, in detail")
+    ; The table of trades, under the route table: one row per trade, columns Trade, Sell, Buy, Ratio, In stock, Gold, Note.
+    ; Amounts carry an x, as in the Trades column of the route table (asked for by the user): 5000x Divine.
+    steps := StrSplit(ListViewGetContent("", "SysListView322", win), "`n")
+    Expect(steps.Length, 2, "one row per trade")
+    Expect(ListViewGetContent("Count Col", "SysListView322", win), 7, "seven columns")
+    first := StrSplit(steps[1], "`t"), second := StrSplit(steps[2], "`t")
+    ExpectTrue(RegExMatch(first[2], "^\d+x Chaos$") && RegExMatch(first[3], "^\d+x Divine$"), "sell and buy, trade 1")
+    ExpectTrue(RegExMatch(second[2], "^\d+x Divine$") && RegExMatch(second[3], "^\d+x Exalted$"), "sell and buy, trade 2")
+    Expect(first[5], "5000x Divine", "stock in the item received: 100000 Chaos x 0.05")
+    Expect(second[5], "800x Exalted", "stock in the item received: 2 Divine x 400")
+    Expect(first[7], "", "trade 1 is not short")
+    Expect(second[7], "runs short first: limits Max stock", "trade 2 is marked")
+    ExpectTrue(HasText(win, "Limited by Divine > Exalted, with 800x Exalted in stock"), "and named on the Max stock line")
+    ; The summary lines draw each item's picture before its name (owner-drawn, SS_OWNERDRAW 0xD); their text, which
+    ; the checks above read, is the plain one, without the marks around the items (Chr(1), Chr(2)).
+    for pattern in ["^Chaos > Divine > Exalted:", "^Min stock:", "^Max stock:"] {
+        line := FindControl(win, pattern)
+        Expect(ControlGetStyle(line) & 0x1F, 0xD, pattern " is owner-drawn")
+        ExpectFalse(InStr(ControlGetText(line), Chr(1)), pattern " has no marks left in its text")
+    }
+    ; Its headers are not buttons: a click on one does not sort (LVS_NOSORTHEADER, 0x8000).
+    ExpectTrue(ControlGetStyle("SysListView322", win) & 0x8000, "columns cannot be sorted")
+    ControlFocus("SysListView321", win)
+    ControlSend("{Home}{Down}", "SysListView321", win)  ; the second row: the direct trade
+    Sleep 500
+    ExpectTrue(HasText(win, "^Chaos > Exalted:  17\.50 : 1 \(Exalted : Chaos\), the direct trade"), "a picked row is shown")
+}
+
+; A control by a pattern for its text (a regular expression), as for HasText.
+FindControl(hwnd, pattern) {
+    for control in WinGetControlsHwnd(hwnd)
+        if RegExMatch(ControlGetText(control), pattern)
+            return control
+    throw Error('no control with text "' pattern '"')
+}
+
+; The number of the Edit control right after the tickbox (Edit1 is in the Buy list), found by position.
+GoldField(win) {
+    ControlGetPos(&tickX, &tickY, &tickW, , Button(win, "Max gold per trade:"))
+    Loop 20 {
+        try ControlGetPos(&x, &y, , , "Edit" A_Index, win)
+        catch
+            break
+        if (x > tickX + tickW - 10 && x < tickX + tickW + 20 && Abs(y - tickY) < 10)
+            return A_Index
+    }
+    throw Error("no number field after the tickbox")
+}
+
+Test_EditRates() {
+    dir := NewApp()
+    Start(dir)
+    win := WaitWindow(AppTitle, dir)
+    Press(win, "Edit Rates")
+    rates := WaitWindow("Edit Rates", dir)
+    ExpectTrue(HasText(rates, "^3 of 3 rates$"), "the three fetched rates are listed")
+    Press(rates, "Create")
+    create := WaitWindow("Create Rate", dir)
+    Press(create, "Close")
+    WaitGone(create)
+    Press(rates, "Cancel")
+    WaitGone(rates)
+    ExpectTrue(WinExist(win), "the main window stays")
+}

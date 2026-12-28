@@ -22,31 +22,31 @@ the scripts instead:
 
 1. Install [AutoHotkey v2](https://www.autohotkey.com/) on Windows.
 2. Copy the `src/` folder to any location.
-3. Start `PoE2-CX-Optimizer.ahk`. The first start downloads the item list and the item icons.
-4. In the game (Windowed Fullscreen), open the Currency Exchange, pick a pair and press **F6**.
+3. Start `PoE2-CX-Optimizer.ahk`. The first start downloads the item list and the item icons, and every start fetches
+   GGG's rates for every pair: the baseline every comparison starts from.
+4. In the game (Windowed Fullscreen), open the Currency Exchange, pick a pair and press **F6** to check it against
+   live prices.
 
-## Documentation
+## See it in action
 
-The full documentation is in `docs/`, as a MkDocs Material site for offline reading:
+**Stop leaving currency on the table.** Pick what to buy and what to sell, and the app ranks every route of up
+to three trades against the direct one, with the gain, the gold cost, the stock needed and each trade to make. Sort
+by what matters, click a route, and its trades are spelled out one by one, down to the trade whose stock runs short.
+Here, going from Chaos to Exalted through Origin Spark and Divine returns 2.6 % more than the direct trade.
 
-```bash
-pip install --group docs
-mkdocs build
-```
+![Main window: routes from Chaos to Exalted, ranked against the direct trade](docs/assets/screenshots/main-window.png)
 
-The site is also published at <https://gabortega.github.io/poe2-currency-exchange-optimizer/>. Built locally,
-`site/index.html` opens in any browser. The pages can also be read as Markdown in `docs/`, starting with
-`docs/index.md`.
+**Every rate in one place.** The app keeps each rate read, typed or fetched, with its age, stock and source. Search
+it, correct it, or exclude a doubtful rate from every route with one tick.
 
-## Repository layout
+![Edit Rates: the stored rates, filtered to Divine Orb pairs](docs/assets/screenshots/edit-rates.png)
 
-| Path | Content |
-|---|---|
-| `src/` | The tool: `PoE2-CX-Optimizer.ahk`, `Lib/`, `content/` |
-| `tests/` | Unit tests for the route logic |
-| `docs/`, `mkdocs.yml` | The documentation site |
-| `lint/`, `pyproject.toml` | Linting notes, and the pinned Python tools for the docs |
-| `AGENTS.md` | Notes for maintainers and coding agents |
+> The rates shown were fetched from GGG's public exchange API. Every window is described in the [documentation](https://gabortega.github.io/poe2-currency-exchange-optimizer/usage.html).
+
+## Contributing
+
+The repository layout, the documentation build, CI and how to contribute are described in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits and license
 

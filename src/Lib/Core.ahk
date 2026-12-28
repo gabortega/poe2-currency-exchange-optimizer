@@ -48,7 +48,7 @@ StoreRead(want, have, avail, comp, sure, noAvail := false, noComp := false, type
         SetRate(want, have, {rows: [], offers: true, t: A_TickCount, sure: true, none: true, typed: typed})
     else if (!typed && RateBook.Has(want "|" have)) {
         RateBook.Delete(want "|" have)              ; unreadable: an old value would mislead
-        try IniDelete(IniPath, "rates", want "|" have)
+        try IniDelete(IniPath, "Rates", want "|" have)
     }
 
     if noAvail
@@ -67,7 +67,7 @@ DeleteRate(key) {
     if !RateBook.Has(key)
         return
     RateBook.Delete(key)
-    try IniDelete(IniPath, "rates", key)
+    try IniDelete(IniPath, "Rates", key)
 }
 
 SetRate(give, get, rate) {
@@ -77,7 +77,7 @@ SetRate(give, get, rate) {
 }
 
 ; Works out price and stock from the rows of a rate, using the current percentage.
-; Rates saved by older versions have no rows and keep the values they came with.
+; A rate without rows keeps the values it came with.
 Recount(rate) {
     if rate.none {
         rate.best := 0, rate.avg := 0, rate.cap := ""
@@ -98,7 +98,7 @@ SetRateGap(text) {
     if (!IsNumber(text) || text < 0 || text > 100)
         return false
     MaxRateGap := Number(text)
-    IniWrite(MaxRateGap, IniPath, "options", "gap")
+    IniWrite(MaxRateGap, IniPath, "Options", "Gap")
     for key, rate in RateBook
         Recount(rate)
     return true
@@ -106,16 +106,22 @@ SetRateGap(text) {
 
 LoadOwnMinutes() {
     global OwnFirst
-    saved := StrReplace(Trim(IniRead(IniPath, "options", "own rate minutes", "")), ",", ".")
+    saved := StrReplace(Trim(IniRead(IniPath, "Settings", "OwnRatesExpiryInMinutes", "")), ",", ".")
     if (saved = "")                              ; put it in the file, so that it can be found there
-        IniWrite(OwnFirst, IniPath, "options", "own rate minutes")
+        IniWrite(OwnFirst, IniPath, "Settings", "OwnRatesExpiryInMinutes")
     else if (IsNumber(saved) && saved >= 1 && saved <= 1440)
         OwnFirst := Number(saved)
 }
 
+; The limit typed in "Max gold per trade", or the default.
+LoadGoldCap() {
+    saved := IniRead(IniPath, "Options", "MaxGold", "")
+    return IsInteger(saved) && saved > 0 ? Integer(saved) : DefaultGoldCap
+}
+
 LoadRateGap() {
     global MaxRateGap
-    saved := IniRead(IniPath, "options", "gap", "")
+    saved := IniRead(IniPath, "Options", "Gap", "")
     if (IsNumber(saved) && saved >= 0 && saved <= 100)
         MaxRateGap := Number(saved)
 }
@@ -152,7 +158,7 @@ StoreGold(item, amount, gold) {
     if (GoldCosts.Has(item) && GoldCosts[item] = each)
         return
     GoldCosts[item] := each
-    IniWrite(each, IniPath, "gold", item)
+    IniWrite(each, IniPath, "Gold", item)
 }
 
 ; Fills KnownNames and GoldCosts from items.jsonl. Without the file only the preset items
@@ -182,7 +188,7 @@ LoadItems() {
 }
 
 LoadGoldCosts() {
-    Loop Parse, IniRead(IniPath, "gold", , ""), "`n" {
+    Loop Parse, IniRead(IniPath, "Gold", , ""), "`n" {
         at := InStr(A_LoopField, "=")
         if (at && IsInteger(SubStr(A_LoopField, at + 1)))
             GoldCosts[SubStr(A_LoopField, 1, at - 1)] := Integer(SubStr(A_LoopField, at + 1))
@@ -196,42 +202,39 @@ SaveRate(key) {
     for r in rate.rows
         rows .= (rows = "" ? "" : ";") r.a ":" r.b ":" r.s
     IniWrite((rate.none ? "none" : rate.best) "," rate.avg "," (rate.sure ? 1 : 0) "," A_NowUTC "," rate.cap
-        . "," (rate.typed ? "typed" : "read") "," (rate.offers ? "offers" : "bids") "," rows, IniPath, "rates", key)
+        . "," (rate.typed ? "typed" : "read") "," (rate.offers ? "offers" : "bids") "," rows, IniPath, "Rates", key)
 }
 
 ; Restores saved rates with their real age, then the last Buy and Sell choice.
 LoadRates() {
     global BuyName, SellName
-    Loop Parse, IniRead(IniPath, "rates", , ""), "`n" {
+    Loop Parse, IniRead(IniPath, "Rates", , ""), "`n" {
         at := InStr(A_LoopField, "=")
         key := SubStr(A_LoopField, 1, at - 1), names := StrSplit(key, "|")
         parts := StrSplit(SubStr(A_LoopField, at + 1), ",")
-        if (!at || names.Length != 2 || parts.Length < 4 || (parts[1] != "none" && !IsNumber(parts[1])) || !IsNumber(parts[2]) || !IsTime(parts[4]))
+        ; best, avg, sure, saved at (UTC), stock, typed or read, offers or bids, rows (as SaveRate writes them)
+        if (!at || names.Length != 2 || parts.Length != 8 || (parts[1] != "none" && !IsNumber(parts[1])) || !IsNumber(parts[2]) || !IsTime(parts[4]))
             continue
         age := DateDiff(A_NowUTC, parts[4], "Seconds")
         none := parts[1] = "none"
         if ((!none && (parts[1] <= 0 || parts[2] <= 0)) || age > KeepDays * 86400) {
-            try IniDelete(IniPath, "rates", key)
+            try IniDelete(IniPath, "Rates", key)
             continue
         }
-        ; Older versions saved no stock, or counted it differently: unknown until read again.
-        typed := parts.Length >= 6 && parts[6] = "typed"
-        current := parts.Length = 5 || parts.Length = 8 || typed
         rows := []
-        if (parts.Length = 8)
-            for piece in StrSplit(parts[8], ";") {
-                p := StrSplit(piece, ":")
-                if (p.Length = 3 && IsNumber(p[1]) && IsNumber(p[2]) && IsNumber(p[3]) && p[1] > 0 && p[2] > 0)
-                    rows.Push({n: rows.Length + 1, a: Number(p[1]), b: Number(p[2]), s: Number(p[3])})
-            }
-        cap := current && IsNumber(parts[5]) ? Number(parts[5]) : ""
-        RateBook[key] := {cap: cap, best: none ? 0 : Number(parts[1]), avg: none ? 0 : Number(parts[current ? 2 : 1]), t: A_TickCount - Max(0, age) * 1000, sure: parts[3] = "1", none: none, typed: typed
-            , rows: rows, offers: parts.Length < 8 || parts[7] = "offers"}
+        for piece in StrSplit(parts[8], ";") {
+            p := StrSplit(piece, ":")
+            if (p.Length = 3 && IsNumber(p[1]) && IsNumber(p[2]) && IsNumber(p[3]) && p[1] > 0 && p[2] > 0)
+                rows.Push({n: rows.Length + 1, a: Number(p[1]), b: Number(p[2]), s: Number(p[3])})
+        }
+        RateBook[key] := {cap: IsNumber(parts[5]) ? Number(parts[5]) : "", best: none ? 0 : Number(parts[1])
+            , avg: none ? 0 : Number(parts[2]), t: A_TickCount - Max(0, age) * 1000, sure: parts[3] = "1", none: none
+            , typed: parts[6] = "typed", rows: rows, offers: parts[7] = "offers"}
         Recount(RateBook[key])
         AddItem(names[1])
         AddItem(names[2])
     }
-    buy := IniRead(IniPath, "options", "buy", ""), sell := IniRead(IniPath, "options", "sell", "")
+    buy := IniRead(IniPath, "Options", "Buy", ""), sell := IniRead(IniPath, "Options", "Sell", "")
     if (buy != sell && InList(Items, buy) && InList(Items, sell)) {
         BuyName := buy, SellName := sell
         SelectItems()
@@ -239,24 +242,16 @@ LoadRates() {
 }
 
 SaveChoice() {
-    IniWrite(BuyName, IniPath, "options", "buy")
-    IniWrite(SellName, IniPath, "options", "sell")
+    IniWrite(BuyName, IniPath, "Options", "Buy")
+    IniWrite(SellName, IniPath, "Options", "Sell")
 }
 
-LoadExcluded() {
-    Loop Parse, IniRead(IniPath, "excluded", , ""), "`n" {
-        at := InStr(A_LoopField, "=")
-        if at
-            Excluded[SubStr(A_LoopField, 1, at - 1)] := true
-    }
-}
-
-; Excluded rates, one "give|get" per line. The version before kept them in the .ini.
+; Excluded rates, one "give|get" per line.
 LoadExcludedRates() {
     try
         content := FileRead(ExcludedPath, "UTF-8")
     catch
-        content := StrReplace(IniRead(IniPath, "excluded rates", , ""), "=1")
+        return
     Loop Parse, content, "`n", "`r"
         if InStr(A_LoopField, "|")
             ExcludedRates[A_LoopField] := true
@@ -272,7 +267,6 @@ SaveExcludedRates(ticks) {
         file := FileOpen(ExcludedPath, "w", "UTF-8")
         file.Write(lines)
         file.Close()
-        try IniDelete(IniPath, "excluded rates")
     } catch as err
         SetStatus("Could not save the excluded rates: " err.Message)
 }
@@ -280,7 +274,7 @@ SaveExcludedRates(ticks) {
 ClearRates(message) {
     RateBook.Clear()
     ClearApi()
-    try IniDelete(IniPath, "rates")                     ; the history file is kept
+    try IniDelete(IniPath, "Rates")                     ; the history file is kept
     ResetItems()
     RenderTable()
     SetStatus(message)
@@ -331,31 +325,34 @@ OpenHistory() {
         SetStatus("Could not open " ArchiveDir)
 }
 
-; The app used to be called PoE2-Rates, and so were its files. Gives them the new name,
-; never overwriting a file that already has it. Runs before anything reads the .ini.
-RenameOldFiles() {
-    old := A_ScriptDir "\PoE2-Rates"
-    for from, to in Map(old ".ini", IniPath, old "-api.txt", ApiPath, old "-excluded.txt", ExcludedPath)
-        if (FileExist(from) && !FileExist(to))
-            try FileMove(from, to)
-    Loop Files, ArchiveDir "\PoE2-Rates-history*.csv" {
-        target := ArchiveDir "\" StrReplace(A_LoopFileName, "PoE2-Rates", "PoE2-CX-Optimizer", , , 1)
-        if !FileExist(target)
-            try FileMove(A_LoopFilePath, target)
-    }
-}
-
-; Earlier versions kept the history next to the script. Moves those files to the archive
-; folder without overwriting anything. A file open in Excel is moved at the next start.
-MoveOldHistory() {
-    try DirCreate(ArchiveDir)
-    for prefix in ["PoE2-Rates", "PoE2-CX-Optimizer"]
-        Loop Files, A_ScriptDir "\" prefix "-history*.csv" {
-            target := ArchiveDir "\" StrReplace(A_LoopFileName, "PoE2-Rates", "PoE2-CX-Optimizer", , , 1)
-            if FileExist(target)
-                target := StrReplace(target, ".csv", "-moved-" A_Now ".csv")
-            try FileMove(A_LoopFilePath, target)
+; A setting meant for editing by hand, from [Settings] in the .ini. A missing one is written there with its default,
+; so the file lists them all; an unusable value falls back to the default. A list is comma-separated.
+Setting(name, default, lowest := 0) {
+    missing := "`n"
+    saved := IniRead(IniPath, "Settings", name, missing)
+    if (saved = missing) {
+        text := default
+        if (default is Array) {
+            text := ""
+            for entry in default
+                text .= (text = "" ? "" : ", ") entry
         }
+        try IniWrite(text, IniPath, "Settings", name)
+        return default
+    }
+    saved := Trim(saved)
+    if (default is Array) {
+        list := []
+        for entry in StrSplit(saved, ",")
+            if (Trim(entry) != "")
+                list.Push(Trim(entry))
+        return list.Length ? list : default
+    }
+    if IsNumber(default) {
+        saved := StrReplace(saved, ",", ".")
+        return IsNumber(saved) && saved >= lowest ? Number(saved) : default
+    }
+    return saved = "" ? default : saved
 }
 
 ; ================================================================ item names and numbers

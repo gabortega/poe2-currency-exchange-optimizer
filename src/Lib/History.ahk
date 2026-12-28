@@ -112,7 +112,7 @@ LeagueFolder(league) {
 ; week by week until the league is gone, then narrows it down to the hour. Leagues that
 ; never end, such as Standard, are cut off at MaxHistoryDays.
 LeagueStart(league, latest, have) {
-    saved := IniRead(IniPath, "league start", league, "")
+    saved := IniRead(IniPath, "LeagueStart", league, "")
     if IsInteger(saved)
         return Max(Integer(saved), latest - MaxHistoryDays * 86400)
     SetStatus("Looking for the start of " league "...")
@@ -136,7 +136,7 @@ LeagueStart(league, latest, have) {
         else
             without := middle
     }
-    IniWrite(with, IniPath, "league start", league)
+    IniWrite(with, IniPath, "LeagueStart", league)
     return with
 }
 

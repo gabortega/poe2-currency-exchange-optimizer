@@ -332,6 +332,18 @@ SplitByStock(all) {
     return result
 }
 
+; The routes whose Gold per trade is at most cap, and how many were left out. The direct trade
+; is always kept, and so is a route whose gold is unknown: it cannot be judged.
+LimitGold(all, cap) {
+    result := {routes: [], hidden: 0}
+    for route in all
+        if (route.path.Length > 2 && route.gold != "" && route.gold > cap)
+            result.hidden += 1
+        else
+            result.routes.Push(route)
+    return result
+}
+
 ; The loop to recommend: the best-rated usable one, or 0.
 PickLoop(routes) {
     for route in routes

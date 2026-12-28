@@ -24,31 +24,49 @@ inside `src/` changes the user's folder too.
 
 **Start-up order** (each step needs the one before):
 
-1. Global settings and paths; `RenameOldFiles()` right after `IniPath`, **before** any global initialiser reads the
-   `.ini` (`LoadLeague`, `LoopMode`, `UseAverage`).
+1. Internal settings and paths (`IniPath` before any global initialiser reads the `.ini`); then the user settings
+   from `[Settings]` (`Setting`, `Lib/Core.ahk`), then the state (`LoadLeague`, `LoopMode`, `UseAverage`).
 2. `LoadItems()`, then `RequireContent()`: builds a missing item list or icons, and offers an update in a new league.
-3. The saved settings (`LoadRateGap`, `LoadOwnMinutes`, `LoadGoldCosts`, exclusions), `MoveOldHistory`, the window,
+3. The saved settings (`LoadRateGap`, `LoadOwnMinutes`, `LoadGoldCosts`, excluded rates), the window,
    `LoadApi`, `LoadRates`.
-4. The hotkeys (F6 only when `Reader` exists, and only while the game is active), `RefreshAges` every 15 s, the first
-   table and status.
+4. The hotkeys (F6 only when `Reader` exists, and only while the game is active), in a `try`: a key name AutoHotkey
+   doesn't know opens `AskDefaultKeys` (`Lib/UI.ahk`); OK exits, Use default keys deletes `KeyRead`/`KeyToggle` from
+   `[Settings]` and `Reload`s, so `Setting` writes the defaults again. Then `RefreshAges` every 15 s, the first table and
+   status.
+5. `FetchRates(BtnFetch, false)`: GGG's last hour as the baseline, last so the saved rates and the window exist. Quiet
+   (`manual` false): no history download and no status message, so the start text stays; on its own timer, and no
+   request when the latest hour is already loaded. A press of the button (`manual` true) also fills the history.
 
 ### Settings
+
+**User settings** are in the `.ini`, `[Settings]`, read by `Setting(name, default, lowest)` (`Lib/Core.ahk`): a missing
+key is written with its default (so the file lists them all), an unusable value falls back to the default, a list is
+comma-separated. The defaults are in the main script, one line each; the docs list them in `docs/configuration.md`.
+
+| `.ini` key (global) | Default | Meaning |
+|---|---|---|
+| `League` (`ApiLeague`, via `LoadLeague`) | empty | league to fetch; empty: the busiest |
+| `OwnRatesExpiryInMinutes` (`OwnFirst`, via `LoadOwnMinutes`) | 10 | minutes an own rate counts before a fetched one (1 to 1440) |
+| `KeyRead` / `KeyToggle` | `F6` / `F7` | read the screen / show or hide the window |
+| `MaxTrades` | 3 | longest route considered (at least 1) |
+| `StaleTyped` / `StaleApi` | 60 / 120 | minutes until a typed / fetched rate is old |
+| `KeepDays` | 7 | saved rates older than this are dropped at start |
+| `OutputCap` | 1000 | Max stock from here up shows as `1000+` |
+| `PresetItems` | Chaos, Divine, Exalted Orb | always in the Buy and Sell lists |
+| `DefaultBuy` / `DefaultSell` | Exalted / Chaos Orb | the items chosen at start-up and after a reset |
+
+**Internal settings** stay at the top of the main script (not for users: they follow the game or protect GGG's API):
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `GameTitle` | `Path of Exile 2` | exact window title |
-| `KeyRead` / `KeyToggle` | `F6` / `F7` | read the screen / show or hide the window |
-| `StaleTyped` | 60 | minutes until a typed rate is old |
-| `OwnFirst` | 10 | minutes an own rate counts before a fetched one; the `.ini`'s `own rate minutes` replaces it |
-| `StaleApi` | 120 | minutes until a fetched rate is old |
 | `ApiPause` | 1000 | ms between two requests to GGG |
 | `MaxHistoryDays` | 150 | history limit for leagues without an end (Standard) |
 | `ApiMinUnits` / `ApiMaxGap` | 10 / 10 | fetched pairs: least units traded of both items / % from the items' usual price |
-| `MinEdge` | 1.0 | % a route must beat the direct trade by to be named best |
-| `KeepDays` | 7 | saved rates older than this are dropped at start |
 | `RowsUsed` | 5 | rows read from each trade list |
-| `DefaultRateGap` | 5 | % worse than the best row that still counts (changeable in the window) |
-| `OutputCap` | 1000 | Max stock from here up shows as `1000+` |
+| `DefaultRateGap` | 5 | % worse than the best row that still counts (changeable in the window, saved as `[Options] Gap`) |
+| `MinEdge` | 1.0 | % a route must beat the direct trade by for `PickRoute`; no longer used by the window, so no longer in `[Settings]` (a `MinEdge` line left there is ignored) |
+| `DefaultGoldCap` | 100000 | "Max gold per trade" until another number is typed (saved as `[Options] MaxGold`, the tick as `MaxGoldOn`) |
 | `PresetItems` | Chaos, Divine, Exalted | always in the Buy and Sell lists |
 | `DefaultBuy` / `DefaultSell` | Exalted / Chaos | the items chosen at start-up and after a reset |
 | `MaxTrades` | 3 | longest route considered |
@@ -57,7 +75,7 @@ inside `src/` changes the user's folder too.
 
 `RateBook` and `ApiBook` (`"give|get"` → rate, see `Lib/AGENTS.md`, "Routing.ahk"), `GoldCosts`, `ItemIds`,
 `KnownNames`, `ItemGroups`, `LearnedNames`, `Items`, `BuyName`/`SellName`, `Shown` (what the table shows),
-`Excluded` (routes), `ExcludedRates`, `Reader` (0 without the screen reader).
+`Excluded` (routes: always empty now), `ExcludedRates`, `Reader` (0 without the screen reader).
 
 ## Saved Data
 
@@ -65,18 +83,17 @@ Written next to the main script; git-ignored under `/src/` in `.gitignore`.
 
 | File | Content |
 |---|---|
-| `PoE2-CX-Optimizer.ini` | own rates, options, window position, excluded routes, calibration per window size, gold costs read from the game, `[content] league` |
+| `PoE2-CX-Optimizer.ini` | `[Settings]` (by hand), `[Options]` (remembered choices), `[Window] Pos`, `[Content] League`, `[Rates]` (8 fields each, as `SaveRate` writes them; other lines are skipped), `[Gold]`, `[Names]`, `[LeagueStart]`, calibration per window size (`[1920x1080]` …); PascalCase names |
 | `PoE2-CX-Optimizer-excluded.txt` | excluded rates, one `give\|get` per line (too many for the `.ini`) |
 | `PoE2-CX-Optimizer-api.txt` | the last fetched hour |
 | `PoE2-CX-Optimizer-debug.png` | the last capture that could not be read |
 | `archived/PoE2-CX-Optimizer-history.csv` | one line for every read or typed pair |
 | `archived/api/<league>/` | one CSV per day, and `hours.txt` with the hours already stored |
 
-Options the user edits by hand: `league` (empty means the busiest) and `own rate minutes`, both under `[options]`.
-
-Until 28 December 2026 the app was called PoE2-Rates. `RenameOldFiles` (`Lib/Core.ahk`) renames the old `PoE2-Rates*`
-files at start-up and never overwrites a file that already has the new name; `MoveOldHistory` renames history files
-from still older versions while moving them into `archived/`.
+The user edits `[Settings]` only (see "Settings" above). Section and key names are PascalCase; the `.ini` ignores case
+when reading. The app reads only its current file names and formats: there is no migration from older versions (the
+user removed it, 28 December 2026). `archived/` is created by whatever writes into it (`LogRead`, `OpenHistory`,
+`LeagueFolder`).
 
 ## Dependencies
 

@@ -1,5 +1,5 @@
 ; ScreenReader.ahk  -  optional screen reader for PoE2-CX-Optimizer.ahk
-; Written for this script. Earlier versions called it OCR.ahk, but it is not the general OCR library.
+; Written for this script; it is not the general OCR library.
 ; Not a program of its own: PoE2-CX-Optimizer.ahk includes it if it is in the "Lib" folder.
 ; Delete or rename this file to work without it. The read hotkey, Calibrate and Show
 ; boxes are then switched off, and rates are typed in with Edit Rates > Create.
@@ -253,7 +253,7 @@ ReadName(frame, box, side, ch) {
 LearnPrint(print, name, ch) {
     print.name := name
     NamePrints.Push(print)
-    IniWrite(name "," print.width "," print.grid, IniPath, "names", ch "-" print.width "-" A_Now A_MSec)
+    IniWrite(name "," print.width "," print.grid, IniPath, "Names", ch "-" print.width "-" A_Now A_MSec)
     return name
 }
 
@@ -376,7 +376,7 @@ LearnGold(frame, boxes, item, k) {
 }
 
 LoadNamePrints() {
-    Loop Parse, IniRead(IniPath, "names", , ""), "`n" {
+    Loop Parse, IniRead(IniPath, "Names", , ""), "`n" {
         parts := StrSplit(SubStr(A_LoopField, InStr(A_LoopField, "=") + 1), ",")
         if (parts.Length = 3 && IsInteger(parts[2]) && StrLen(parts[3]) = 704)
             NamePrints.Push({name: parts[1], width: Integer(parts[2]), grid: parts[3]})
@@ -785,8 +785,8 @@ Calibrate() {
     ToolTip
     sheet.Destroy()
     if (picked.Count = BoxNames.Length) {
-        for name, box in picked
-            IniWrite(box.x "," box.y "," box.w "," box.h, IniPath, cw "x" ch, name)
+        for name, box in picked                     ; PascalCase in the .ini, which ignores case when reading
+            IniWrite(box.x "," box.y "," box.w "," box.h, IniPath, cw "x" ch, StrUpper(SubStr(name, 1, 1)) SubStr(name, 2))
         SetStatus("Calibrated for " cw "x" ch ". Press " KeyRead " to read this pair.")
     } else
         SetStatus("Calibration cancelled.")

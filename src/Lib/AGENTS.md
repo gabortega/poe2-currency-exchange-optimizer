@@ -22,10 +22,10 @@ it did not resolve, and `tests/RoutingTests.ahk`, whose own local library would 
 
 | File | Lines | Role | Entry points |
 |---|---:|---|---|
-| `Core.ahk` | ~430 | checks, stores and saves rates; item names; saved choices; file migration | `StoreRead`, `LoadItems`, `LoadRates`, `ClearRates`, `ResolveName`, `RenameOldFiles`, `MoveOldHistory` |
-| `Routing.ahk` | ~390 | which rate counts, routes, loops, stock, gold, the recommendation; **no screen, window or file** | `FindRoutes`, `SplitByStock`, `PickRoute`, `PickLoop`, `PickToCheck`, `LimitingStep` |
-| `UI.ahk` | ~1620 | main window, Edit Rates, Create Rate, the name prompt, **all wording** | `BuildWindow`, `RenderTable`, `RefreshAges`, `SetStatus`, `ShowRates`, `ManualEntry`, `AskName` |
-| `Icons.ahk` | ~290 | content check at start-up, item icons, the custom-drawn tables and lists | `RequireContent`, `IconsMissing`, `ItemIcon`, `IconTable`, `IconCombo`, `DrawCell` |
+| `Core.ahk` | ~430 | checks, stores and saves rates; item names; saved choices; the user settings | `StoreRead`, `LoadItems`, `LoadRates`, `ClearRates`, `ResolveName`, `Setting` |
+| `Routing.ahk` | ~390 | which rate counts, routes, loops, stock, gold, the recommendation (no longer shown); **no screen, window or file** | `FindRoutes`, `SplitByStock`, `LimitGold`, `PickRoute`, `PickLoop`, `PickToCheck`, `LimitingStep` |
+| `UI.ahk` | ~1620 | main window, Edit Rates, Create Rate, the name prompt, **all wording** | `BuildWindow`, `RenderTable`, `RefreshAges`, `SetStatus`, `ShowRates`, `ManualEntry`, `AskName`, `AskDefaultKeys`, `OpenHelp` |
+| `Icons.ahk` | ~350 | content check at start-up, item icons, the custom-drawn tables, lists and text lines | `RequireContent`, `IconsMissing`, `ItemIcon`, `IconTable`, `IconCombo`, `DrawCell`, `Named`, `RichText`, `SetRich` |
 | `Api.ahk` | ~340 | GGG's exchange API, the league check, polite HTTP | `FetchRates`, `NewLeague`, `HttpGet`, `LoadApi`, `ClearApi` |
 | `History.ahk` | ~155 | the hourly history since the league started, on disk | `FillHistory` |
 | `ScreenReader.ahk` | ~820 | **optional** screen reader: capture, glyph matching, calibration | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
@@ -38,7 +38,8 @@ it did not resolve, and `tests/RoutingTests.ahk`, whose own local library would 
 - **`LoadItems()`** — fills `KnownNames`, `ItemIds`, `ItemGroups`, `GoldCosts` from `content/items.jsonl`; clears them
   first, so it can run again after an update. Without the file only the preset items are known.
 - **`ResolveName(raw)`** / **`ClosestName`** — exact name first, then similarity (0.82) against the known names.
-- **`RenameOldFiles()`** — `PoE2-Rates*` → `PoE2-CX-Optimizer*`, before the first `IniRead`; never overwrites.
+- **`Setting(name, default, lowest)`** — a user setting from `[Settings]`; a missing one is written with its default,
+  an unusable one falls back to it.
 
 ### `Routing.ahk`
 
@@ -59,11 +60,26 @@ Works on globals only: `RateBook`, `ApiBook`, `GoldCosts`, `ExcludedRates`, `Exc
 
 ### `UI.ahk`
 
-- **Wording lives here**, in one place per message (`StartText`, `BestText`, `LoopText`, `OutputText`, ...).
+- **Wording lives here**, in one place per message (`StartText`, `RouteHead`, `StepRows`, `OutputText`, ...).
 - **Columns are hard-coded by number**: titles (`ColumnTitles`), widths (`SizeColumns`), sort keys (`SortKey`), the Age
   column in `RefreshAges`, and `RouteCell`/`RateCell`. Change them together.
-- **Window widths belong together:** the content width, the frame width (content + 20) and the x of the page buttons.
-- **Tickboxes at the right** of the Exclude? column are drawn by `DrawCell` (Icons.ahk); `TickInput` and
+- **Window widths belong together:** one constant, `W` in `BuildWindow` (1252, set by the row under the table:
+  three buttons, both tickboxes with their fields, the page buttons); the frames are `W + 20`, the page buttons at
+  `18 + W - 286`, the tickboxes centred at `18 + (W - 640) / 2`, the Buy and Sell lists `(W - 102) / 2` each.
+- **The main table has 9 columns** (Route first) since its Exclude? column went; Edit Rates still has its own.
+- **Route details** (section 3): `ShowSummary` describes `PickedRoute` (set by `PickRow` on a click or arrow key,
+  kept across refills by `RouteKey`) or the top row: `RouteHead` (result, then what to check: fetched, `?`, old, `~`)
+  and the table of trades (`StepList`, a second ListView: `NoSort NoSortHdr`, so the trades keep their order and the
+  headers are not buttons; 7 columns Trade, Sell, Buy, Ratio, In stock, Gold, Note). `StepRows` builds the rows,
+  `FillSteps` fills them only when they change (`RefreshAges` calls `ShowSummary` every 15 s), `StepCell` draws the
+  icons of Sell, Buy and In stock.
+- **Every item in the route details has its picture before its name** (a user rule). The lines `TxtRoute`, `TxtMin`,
+  `TxtWarn` are owner-drawn (`+0xD`, `RichText`/`SetRich`/`DrawRichText` in Icons.ahk): their wording marks each item
+  with `Named(item)` (`RouteNamed` for a route), and the control's own text is `PlainText` of it, so the UI tests and
+  anything else reading the window see plain words. Lines are one picture high (24) and cut with "...", never wrapped.
+  Every amount of an item there carries an x, as in the Trades column: `20x Chaos`, and `Times` turns `1000+` into
+  `1000x+` (a user rule).
+- **Tickboxes at the right** of Edit Rates' Exclude? column are drawn by `DrawCell` (Icons.ahk); `TickInput` and
   `ShowHeaderTick` handle the clicks and the header, since Windows only supports tickboxes at the left.
 
 ### `Icons.ahk`
@@ -79,10 +95,12 @@ Works on globals only: `RateBook`, `ApiBook`, `GoldCosts`, `ExcludedRates`, `Exc
 
 - **Source:** `https://web.poecdn.com/api/currency-exchange/poe2/<hour>`, public, completed hours only; the answer
   holds `{"league":"..."}` markets per league.
+- **`FetchRates(button, manual := true)`** — the button: the last completed hour, then `FillHistory`, with status
+  messages. The start-up calls it with `manual` false: the last hour only, no history, no status message.
 - **`HttpGet(url, timeout := 60000)`** — every request to GGG goes through it: `ApiPause` between requests,
-  `Retry-After` on 429/403 stored as `[options] api wait until`, rate-limit headers via `LimitPause`.
+  `Retry-After` on 429/403 stored as `[Options] ApiWaitUntil`, rate-limit headers via `LimitPause`.
 - **`NewLeague()`** — reads `https://www.pathofexile.com/api/trade2/data/leagues` (10 s timeout); the challenge league is
-  the first id that isn't Standard, Hardcore, `HC …`, SSF or Ruthless; stored under `[content] league`. The first start
+  the first id that isn't Standard, Hardcore, `HC …`, SSF or Ruthless; stored under `[Content] League`. The first start
   only stores it; offline it returns "".
 - **`KeepSoundPairs`** — drops pairs with fewer than `ApiMinUnits` traded or more than `ApiMaxGap` % from the items'
   usual price, which would create false profits.
@@ -95,7 +113,7 @@ Works on globals only: `RateBook`, `ApiBook`, `GoldCosts`, `ExcludedRates`, `Exc
 
 ### `ScreenReader.ahk`
 
-Written for this app. It used to be called `OCR.ahk`, but it is **not** Descolada's OCR library, which was tried first
+Written for this app. It is **not** Descolada's OCR library, which was tried first
 and returned nothing for the game's text.
 
 - **One capture per F6** (`DoRead`), read through boxes measured at 1920x1080 (`RefBoxes`, scaled for 16:9) or
@@ -115,12 +133,13 @@ and returned nothing for the game's text.
 
 **Which rate counts** (`InUse`)
 
-1. The user's own rate (typed or screen), while younger than `own rate minutes` (10 by default).
+1. The user's own rate (typed or screen), while younger than `OwnRatesExpiryInMinutes` under `[Settings]` (10 by default).
 2. After that the fetched rate, if it is under 2 hours old. If it is older, the newer of the two.
 3. If only one of them exists, that one.
 
-- A route that uses a fetched rate is never named best. It can only be suggested "to check with in-game rates", because
-  fetched averages produce false profits.
+- The window names no best route: the table's order and the row clicked decide. A route that uses a fetched rate says
+  so in its details (read those pairs in the game first), because fetched averages produce false profits. `PickRoute`,
+  `PickLoop` and `PickToCheck` stay in `Routing.ahk`, tested, but the window no longer calls them.
 - Fetched rates can't be edited, deleted or refreshed. They can be excluded.
 - Refreshing a rate resets its age and never changes its source.
 - Excluding works per direction, and an excluded rate isn't estimated from the opposite one either.
@@ -142,7 +161,8 @@ and returned nothing for the game's text.
 - The app must also work without `ScreenReader.ahk`. It then says explicitly that screen capture and the F6 hotkey are
   disabled. Other files reach it only through `Reader`: a direct call to one of its functions loads without error but
   fails when it runs; CI (`tests.yml`) loads the app without the file under `#Warn VarUnset` to catch that.
-- Changes in Edit Rates wait for OK or Apply. In the main table, Exclude? takes effect at once.
+- Changes in Edit Rates wait for OK or Apply. Routes can no longer be excluded (the main table's Exclude? column was
+  removed at the user's request): `Excluded` stays empty, and an old `[Excluded]` section in the `.ini` is ignored.
 - Dark theme, with thin frames around sections. The bottom buttons (Calibrate and so on, OK/Cancel/Apply, Save/Close)
   are outside the frames.
 
@@ -150,7 +170,8 @@ and returned nothing for the game's text.
 
 - Search-as-you-type in the Create Rate lists (clunky). Names are validated strictly instead.
 - Typing rates in the main window instead of the Create Rate pop-up.
-- An option for the route with the lowest gold cost.
+- An option for the route with the lowest gold cost. (**Max gold per trade** is something else, and was asked for: a
+  limit that hides dearer routes, `LimitGold`; the direct trade and unknown gold always stay.)
 - An always-on-top window.
 - The Available and Competing lines in the main window.
 
@@ -167,7 +188,7 @@ and returned nothing for the game's text.
   their own files. Excluded **routes** are still in the `.ini`.
 - **A line that starts with `(`** may be taken as a continuation section.
 - **Global initialisers run in order**, at the place they appear: a function they call may only use globals declared
-  above it (why `RenameOldFiles` sits right after `IniPath`).
+  above it (why the `Setting(...)` lines come after `IniPath`).
 
 ## Dependencies
 

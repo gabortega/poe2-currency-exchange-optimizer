@@ -19,7 +19,7 @@ import boundaries.
   - **`src/Lib/`** — the app's code, `#Include`d by the main script (see `src/Lib/AGENTS.md`).
   - **`src/content/`** — `Build-Content.ahk`, which builds the item list and icons, and the app icon (see
     `src/content/AGENTS.md`).
-- **`tests/`** — unit tests for `src/Lib/Routing.ahk` (see `tests/AGENTS.md`).
+- **`tests/`** — unit tests for `src/Lib/Routing.ahk`, and a local UI suite that runs the app (see `tests/AGENTS.md`).
 - **`docs/`** — the user documentation site (see `docs/AGENTS.md`); `mkdocs.yml` at the root.
 - **`lint/`** — the linting notes (see `lint/AGENTS.md`); the Python tool settings are in `pyproject.toml`.
 
@@ -29,8 +29,8 @@ import boundaries.
 
 ### Key Files
 
-- **`src/PoE2-CX-Optimizer.ahk`** — settings and shared globals, start-up order (`RenameOldFiles` first, then
-  `LoadItems`, `RequireContent`, the window, the saved rates, the hotkeys).
+- **`src/PoE2-CX-Optimizer.ahk`** — settings and shared globals, start-up order (the user settings first, then
+  `LoadItems`, `RequireContent`, the window, the saved rates, the hotkeys, then a first `FetchRates`).
 - **`src/Lib/`** — `Core.ahk` (rates in and out, saving), `Routing.ahk` (route logic), `UI.ahk` (windows and wording),
   `Icons.ahk` (content check, icons, custom drawing), `Api.ahk` (GGG API, league check), `History.ahk` (hourly
   history), `ScreenReader.ahk` (optional screen reader).
@@ -41,8 +41,8 @@ import boundaries.
 - **`src/content/items.jsonl`** and **`src/content/icon/`** — built on the user's machine by `Build-Content.ahk`;
   git-ignored, never committed (PoE2DB data is CC BY-NC-SA 3.0, the artwork is GGG's).
 - **`src/content/app.ico`** — the app icon (Exalted > Vaal > Divine).
-- **`PoE2-CX-Optimizer.ini`** — written next to the main script; two options are for the user to edit, `[options]`
-  `league` and `own rate minutes` (see `src/AGENTS.md`, "Saved data").
+- **`PoE2-CX-Optimizer.ini`** — written next to the main script; the user edits its `[Settings]` section (`League`,
+  `OwnRatesExpiryInMinutes`, the hotkeys, `MaxTrades` and the rest; see `src/AGENTS.md`, "Settings").
 
 ## Start Here: What to Read for Your Task
 
@@ -148,7 +148,7 @@ import boundaries.
   words. AutoHotkey names ignore case: a new local must not share its name with a global, a function or a keyword
   (`loop`), whatever the case.
 - **Comments explain why, briefly**, one or two lines above a function or at the end of a line, as the files do now.
-- **One fact, one place.** Settings live at the top of the main script and are referenced, not copied; wording lives
+- **One fact, one place.** User settings live in the `.ini`'s `[Settings]`, with their defaults at the top of the main script (`Setting`), and are referenced, not copied; wording lives
   in `UI.ahk`.
 - **Keep it condensed:** match the surrounding code's density and naming; no restructuring nobody asked for.
 - **AutoHotkey specifics:** 4-space indentation; `global` declarations at file top for shared state; `try` around file
@@ -211,8 +211,9 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
 
 - **When a source code change affects behaviour** (an option, a column, a default, a file), the nearest `AGENTS.md`,
   `README.md` when it is affected, and the corresponding documentation page(s) **must be updated in the same change**.
-- **Documentation language must be formal and impersonal.** No second-person pronouns, no contractions, no casual
-  phrasing. The `AGENTS.md` files keep a terse working register.
+- **Documentation language is informal but impersonal**, for a junior in computer science and in finance: plain words,
+  contractions allowed, concepts explained where they first matter, never "you" (`docs/AGENTS.md`, "Language & Tone").
+  `CONTRIBUTING.md` is impersonal without contractions. The `AGENTS.md` files keep a terse working register.
 - **Do not restructure, reorder, or reorganise documentation** unless the user explicitly requests it.
 - **One fact, one place; cite the code** (file and function). Indexes go stale; the code wins.
 
@@ -231,12 +232,15 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
 - **External programs and sites are not called** in tests; CI needs no logins, keys or network beyond downloading
   AutoHotkey.
 - Run the tests, then the full check, before reporting work as done; report failures as they are.
-- Only `Routing.ahk` is unit-tested; the other files need a window, the screen, files or the network. Parsing in
+- Only `Routing.ahk` is unit-tested; the other files need a window, the screen, files or the network. The UI suite
+  (`tests/RunUI.ahk`, local only) runs the real app from a copy and drives its windows: run it after a change to the
+  start-up, the `.ini`, a window or a dialog. Parsing in
   `Build-Content.ahk` could be tested against saved pages once its functions move to an includable file.
 
 ### Package-Specific Notes
 
 - **`tests/`** — `RoutingTests.ahk` is the safety net for `Routing.ahk`. Always run it before and after a change there.
+  `UITests.ahk` (through `RunUI.ahk`) is the one for the start-up, the `.ini` and the windows, on Windows only.
 
 ## Software Requirements
 
@@ -296,6 +300,12 @@ Copy `src/` to a folder of its own and start `PoE2-CX-Optimizer.ahk` there (doub
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\Run.ahk | more
 ```
 
+The UI tests (local only, about a minute; windows appear, so leave mouse and keyboard alone):
+
+```bat
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUI.ahk | more
+```
+
 ### Run a single test
 
 The runner has no filter: comment out the other entries of the `RoutingTests` list in `tests/RoutingTests.ahk` for the
@@ -342,6 +352,7 @@ Compiled, `A_ScriptDir` is the exe's folder and `A_AhkPath` may be empty: code t
 poe2-currency-exchange-optimizer/
 ├── AGENTS.md                         ← THIS FILE (repo-level)
 ├── README.md                         ← Short entry point, links to the docs site
+├── CONTRIBUTING.md                   ← Roles, trunk-based workflow, repository layout, outside sources, build, docs, CI
 ├── .gitattributes                    ← LF line endings everywhere
 ├── pyproject.toml                    ← Python tool pins and settings (docs and lint groups)
 ├── mkdocs.yml                        ← Documentation site config (docs_dir: docs)
@@ -353,7 +364,7 @@ poe2-currency-exchange-optimizer/
 ├── docs/
 │   └── AGENTS.md                     ← Documentation guidelines
 ├── tests/
-│   └── AGENTS.md                     ← Tests for src/Lib/Routing.ahk
+│   └── AGENTS.md                     ← Tests for src/Lib/Routing.ahk, and the local UI suite
 └── src/
     ├── AGENTS.md                     ← The app folder: main script, settings, saved data
     ├── Lib/
@@ -370,14 +381,14 @@ for:
 
 1. The fix for the error when paging quickly through Edit Rates.
 2. The Stop button during the history download.
-3. Tickboxes at the right: a click on a row's box, on the rest of the cell, and on the header box.
+3. Tickboxes at the right of Edit Rates: a click on a row's box, on the rest of the cell, and on the header box.
 4. Space, Ctrl+A and multiple selection in both tables.
 5. The Trades column with icons, and Gold per trade.
 6. The dark Create Rate window, especially the background of the two item fields.
 7. The first-start download (rename `src\content\icon` or `src\content\items.jsonl` for a moment to test it).
 8. The layout after the Available and Competing lines were removed.
 9. Hide API rates, and the search filter menu.
-10. The new-league check: set `[content] league` in the `.ini` to an old name, then start the app. Also try it offline.
+10. The new-league check: set `[Content] League` in the `.ini` to an old name, then start the app. Also try it offline.
 11. `Build-Content.ahk` itself, which merged the tested `Download-Icons.ahk` with the untested `Build-Items.ahk`.
 12. The unit tests and the CI workflow, which haven't run yet (see `tests/AGENTS.md`).
 13. The build workflow and the compiled exe: the Ahk2Exe command line, the first-start download through
@@ -387,8 +398,7 @@ for:
 ## Known Limits
 
 - Without internet at the first start, the app can't open, because the item list and icons are mandatory.
-- Excluded **routes** are still stored in the `.ini`, so a very long list could be cut off there.
-- `[options] search in` and other remembered choices are written by the app; there is no settings window.
+- `[Options] SearchIn` and other remembered choices are written by the app; there is no settings window (`[Settings]` is edited in Notepad).
 - Twice, `UI.ahk` turned out to contain a small change that Claude had not knowingly made (button order and pending
   edits in Edit Rates; the split Group filter). Both were reviewed and kept. The cause is unknown.
 

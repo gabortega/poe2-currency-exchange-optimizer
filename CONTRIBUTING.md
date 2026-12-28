@@ -1,0 +1,168 @@
+# Contributing to PoE2 Currency Exchange Optimizer
+
+How to contribute, who does what, and how the repository is maintained: the trunk-based workflow, the repository
+layout, the outside sources the tool depends on, what the build does beyond the commands in `AGENTS.md` ("How to Build
+& Run"), the documentation, and CI. Using the tool does not require this file: the starting points are `README.md` and
+the [documentation site](https://gabortega.github.io/poe2-currency-exchange-optimizer/).
+
+## Roles and responsibilities
+
+The PoE2 Currency Exchange Optimizer is built by people working with AI assistants, and most of its code, tests and
+documentation are agent-written. The two have different roles. The person decides, approves and answers for the
+repository; the assistant does the work it is asked to, within the rules in `AGENTS.md`, and reports what it found.
+
+> **Each contributor is responsible for everything their assistant produces.** Every contribution (a code change, a
+> test, documentation, a screenshot, an issue report, a pull request, a review comment) is the contributor's own work,
+> whoever or whatever wrote it. "The AI did it", "the assistant wrote that" or "it was the AI's fault" is never accepted
+> as an explanation or an excuse, for a bug, a wrong number, a broken build, a security problem or a misleading report.
+> Before anything is submitted, the contributor reads it, understands it, runs it and stands behind it, as for code
+> typed by hand. A change that the contributor cannot explain, or a reviewer's question about it that the contributor
+> cannot answer, means it is not ready to submit.
+
+In practice, as in any open-source project, the contributor answers for:
+
+- **Code changes:** what the change does, that it was tested (the unit tests and the load check, then the full check in
+  `AGENTS.md`, "Run the full check"), and that it stays within what was meant; reverting or fixing it if it breaks
+  something.
+- **Issue reports:** that the problem is real and reproduced, with the rates, the screenshot or the GGG answer that
+  shows it; an assistant's draft is checked, not forwarded unread.
+- **Pull requests:** their description, their scope, and every line in them; answering review comments in person.
+- **Numbers:** that a route, a gain, a stock or a gold figure stated anywhere comes from running the code
+  (`tests/RoutingTests.ahk` holds the verified ones), not from arithmetic alone.
+- **What the assistant was allowed to do:** the permissions it was given, the commands it ran, and anything it sent
+  outside the machine.
+
+| Area | The person | The AI assistant |
+|---|---|---|
+| Goals | Decides what to build and which trade-offs to accept | Follows the request; asks when a decision is the person's to make; states trade-offs |
+| Numbers and claims | Judges results and reviews reports | Takes every number from a run of the code or from the outside source (PoE2DB, RePoE, GGG's API), never from memory; traces anything unexpected to the source and cites it (`AGENTS.md`, Core Principles); never fits a test to a result |
+| Code flaws | Reviews the reports, decides what gets fixed and in what order | Records each flaw it spots once (`issues/`) and goes back to the task; confirms a reported bug by running the code before changing it; fixes it with a regression test that fails without the fix |
+| Commits, pushes, pull requests | Asks for commits and pushes, opens and merges pull requests | Commits or pushes only when asked; never commits secrets, build output, `venv/` or the app's data files |
+| Scope | Asks for features and refactors | Keeps changes minimal and in scope, one file where possible; does not refactor, reorganise or add features nobody asked for |
+| Shared resources | Decides when the tool may contact GGG, PoE2DB or RePoE | Never sends input to the game; reads the screen only on **F6**; keeps every request to GGG behind `HttpGet`, with its pauses and rate limits |
+| Secrets and accounts | Holds the logins and tokens, decides the repository's visibility | Uses what the environment gives it; never echoes, stores or commits a secret, and never sends the person's details to an outside service |
+| What CI cannot show | Checks on Windows, with the game open, what CI cannot: screen reading, calibration, how the windows look | Says when something can only be checked with the game, instead of claiming it works |
+
+When the two disagree, the person decides; the assistant says what the code, the tests and the source show. Either way
+the result is the person's.
+
+## Contributing: the trunk-based workflow
+
+The repository uses trunk-based development: `main` is the trunk and its only long-lived branch. Every change reaches
+it in small steps, and `main` is kept releasable at all times.
+
+1. Start from an up-to-date `main` (`git pull --rebase`).
+2. Make one small, complete change: code with its test, and the documentation it affects ("Documentation" below). A
+   larger piece of work is split into steps that each leave `main` working.
+3. Run the unit tests and the load check, then the full check (`AGENTS.md`, "Run the full check").
+4. Commit to `main` and push, or, for a change that needs review, push a short-lived branch and open a pull request
+   into `main`. Such a branch lives for a day or two at most, is rebased on `main` before it is merged, and is deleted
+   after.
+5. CI checks every push and pull request. A red `main` is fixed or reverted at once, before any other change lands.
+
+Unfinished work is never kept on a branch for long: it lands on `main` in pieces that are complete in themselves.
+
+| Workflow | Runs on |
+|---|---|
+| `tests.yml` | every push and pull request, and by hand; the AutoHotkey checks on Windows, the Python linters and a strict build of the site on Linux |
+| `build.yml` | pushes to `main`, pull requests, `v*` tags, and by hand; compiles both exes and uploads them as the `PoE2-CX-Optimizer` artifact. A `v*` tag also attaches the zip to the release of that name, creating it when it does not exist |
+| `docs.yml` | pushes to `main`, and by hand; builds the site and publishes it on GitHub Pages (Settings > Pages > Source: GitHub Actions, once) |
+
+A release is made by a maintainer: publish a release on GitHub with a new `v*` tag on `main` (or push the tag), and
+`build.yml` attaches `PoE2-CX-Optimizer-<tag>.zip` a few minutes later. A draft creates no tag, so it starts no build.
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `src/` | The tool: `PoE2-CX-Optimizer.ahk`, `Lib/`, `content/`. Its layout is the layout of the folder the tool runs from |
+| `tests/` | Unit tests for the route logic (`src/Lib/Routing.ahk`) |
+| `docs/`, `mkdocs.yml` | The documentation site |
+| `lint/`, `pyproject.toml` | Linting notes, and the pinned Python tools for the docs and the linters |
+| `.github/workflows/` | CI, the exe build and the release, the site |
+| `AGENTS.md` | Notes for maintainers and coding agents, with one `AGENTS.md` per folder |
+
+## Ground rules
+
+- **Upgrading a dependency:** follow `AGENTS.md`, "Dependency Upgrades": change it, update every place it is written,
+  run the full check, and trace every failure to the changed source.
+- **Data and build output are never committed:** the item list and icons (`src/content/items.jsonl`,
+  `src/content/icon/`), the app's own files (`PoE2-CX-Optimizer*.ini`, `archived/`, and the other data files listed in
+  `src/AGENTS.md`, "Saved Data"), the exes and zips, `venv/` and `site/`.
+- **The tool works without the screen reader:** `src/Lib/ScreenReader.ahk` is optional, and no other file calls it
+  except through the global `Reader`. CI checks this on every push.
+- **Workflow:** small changes straight to `main`, or through short-lived branches and pull requests into it
+  ("Contributing: the trunk-based workflow" above). Releases are tagged from `main`.
+
+## Outside sources
+
+None of them is in the repository. The tool and CI fetch them when they need them.
+
+| Source | Used for | Notes |
+|---|---|---|
+| [AutoHotkey v2](https://github.com/AutoHotkey/AutoHotkey/releases) | Runs the tool and the tests | CI downloads the latest stable v2 from GitHub: autohotkey.com answers runners with a Cloudflare challenge |
+| [Ahk2Exe](https://github.com/AutoHotkey/Ahk2Exe/releases) | Compiles the exes | `build.yml` downloads the latest release |
+| [PoE2DB](https://poe2db.tw/us/Currency_Exchange) | The item list | Read by `src/content/Build-Content.ahk` on the user's computer, never committed (CC BY-NC-SA 3.0) |
+| [RePoE](https://repoe-fork.github.io/poe2) | Item identifiers and icons | `base_items.min.json` and the item art, downloaded on the user's computer; the artwork belongs to Grinding Gear Games |
+| GGG's public exchange API | Hourly rates and history | Formats in `src/Lib/AGENTS.md` ("Api.ahk"); every request goes through `HttpGet` |
+
+- **Never patch around a changed source.** When PoE2DB, RePoE or the API changes its format, compare it with the
+  patterns in `src/content/AGENTS.md` or `src/Lib/AGENTS.md`, update the parser, and check it against a saved answer
+  before the code changes (`AGENTS.md`, "Dependency Upgrades").
+- **Screen reading depends on the game:** its font and the controller (gamepad) layout of the Currency Exchange. A
+  game update that changes either needs new glyph data in `src/Lib/ScreenReader.ahk`, checked with the game open.
+
+## Build details
+
+Nothing is built to run the scripts: AutoHotkey runs them as they are. `build.yml` compiles three programs with
+Ahk2Exe, on the latest AutoHotkey v2 as base, with `src/content/app.ico` as their icon:
+
+| Exe | From |
+|---|---|
+| `PoE2-CX-Optimizer.exe` | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/` |
+| `PoE2-CX-Optimizer-no-screen-capture.exe` | the same, after `src/Lib/ScreenReader.ahk` is removed from the CI checkout: the screen reader's code is not in it at all |
+| `content/Build-Content.exe` | `src/content/Build-Content.ahk` |
+
+Both app exes sit in one folder and share its data files, item list and icons, since the file names are fixed in the
+main script, not taken from the exe's name. Compiled, `A_ScriptDir` is the exe's folder and `A_AhkPath` may be empty:
+code that starts another script checks `A_IsCompiled` (see `RequireContent` in `src/Lib/Icons.ahk`). The local
+compile command is in `AGENTS.md`, "Compile to .exe".
+
+## Documentation
+
+Three layers, kept in step: a change that affects behaviour updates all three in the same change.
+
+- **`AGENTS.md` files** (agents): the [root guide](AGENTS.md) links to one per folder (`src/`, `src/Lib/`,
+  `src/content/`, `tests/`, `docs/`, `lint/`). When a file, an option, a saved file or a window is added, renamed or
+  removed, update the nearest `AGENTS.md`.
+- **`README.md`** (people): what the tool does, how to start it, and a look at it; screenshots are in
+  `docs/assets/screenshots/`.
+- **The documentation site** (`docs/`, MkDocs Material, readable offline): rules, page index and diagram conventions are
+  in `docs/AGENTS.md`. It is published at <https://gabortega.github.io/poe2-currency-exchange-optimizer/>; built
+  locally, `site/index.html` opens in any browser, and the pages can also be read as Markdown in `docs/`, starting with
+  `docs/index.md`. Rebuild after a change:
+
+  ```sh
+  source venv/bin/activate               # python3 -m venv venv && pip install --group docs, once (Windows: venv/Scripts/activate)
+  python docs/diagrams/generate_all.py   # Graphviz `dot` on the PATH (sudo apt install graphviz; macOS: brew install graphviz; Windows: winget install Graphviz.Graphviz)
+  mkdocs build --strict                  # no warnings allowed; open site/index.html
+  ```
+
+  The diagram PNGs and the screenshots are committed; the built site is not.
+- **Every OS:** the tool is Windows-only, but the repository is also worked on from macOS and Linux, where the docs,
+  the diagrams and the Python linters run. A change to a documented command keeps working on all of them (root
+  `AGENTS.md`, "Cross-platform"). A contributor says in the pull request which OS they ran the checks on, and whether
+  the AutoHotkey tests ran (they need Windows).
+
+## CI
+
+`tests.yml` has two jobs. The `autohotkey` job, on `windows-latest`, downloads AutoHotkey v2, checks that every script
+loads (`/validate`), checks that the tool loads with and without `src/Lib/ScreenReader.ahk` under `#Warn VarUnset` (a
+call into the missing file is reported there, though AutoHotkey would only fail when the line runs), and runs the unit
+tests (`tests/Run.ahk`). The `python-and-docs` job, on `ubuntu-latest`, installs Graphviz and the pinned tools, runs
+ruff, deadcode, Pyrefly and pylint (its duplicate code checker only; `pyproject.toml`'s settings), generates the
+diagrams and builds the site with `--strict`.
+
+`build.yml` compiles the exes on `windows-latest` and uploads the folder as the `PoE2-CX-Optimizer` artifact; on a `v*`
+tag, its `release` job zips the folder on `ubuntu-latest` and attaches it to the release, keeping the notes of a
+release made by hand. `docs.yml` builds the site as `tests.yml` does and publishes it from `main`.
