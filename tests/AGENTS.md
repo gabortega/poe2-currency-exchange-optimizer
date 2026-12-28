@@ -20,8 +20,8 @@ Two suites: **`Run.ahk`** runs the unit tests of `Routing.ahk`, `Core.ahk` (name
 - No mocks: `Routing.ahk` works on globals, so each test sets them (`Reset`) and builds real rates.
 
 The Routing tests were written without AutoHotkey (expected values checked against a Python port of `Routing.ahk`, not
-kept) and have since run on Windows. Last run: 147 passed, 0 failed (26 Routing, 7 Core,
-114 ScreenReader); the UI suite: 10 passed, 0 failed.
+kept) and have since run on Windows. Last run: 151 passed, 0 failed (26 Routing, 7 Core,
+118 ScreenReader); the UI suite: 10 passed, 0 failed.
 
 ## Fixtures
 
@@ -84,25 +84,26 @@ speed: 4 readings against 728 made-up names (`SpeedNames`; the item list is git-
 the limit, with a note, if CI is that slow. Declares the main script's globals `Core.ahk` names with harmless
 values, and stubs its `UI.ahk`/`Api.ahk` calls with `NotInTests`.
 
-### `ScreenReaderTests.ahk` (~395 lines) and `fixtures/exchange/gamepad/`
+### `ScreenReaderTests.ahk` (~420 lines) and `fixtures/exchange/gamepad/`
 
-Tests `ScreenReader.ahk` on 112 pictures of the Currency Exchange (controller layout, hence `gamepad/`; a keyboard-and-mouse
+Tests `ScreenReader.ahk` on 115 pictures of the Currency Exchange (controller layout, hence `gamepad/`; a keyboard-and-mouse
 set would get its own folder), 606x578 cut at x 140, y 330 (the area the reader looks at, with both lines of a two-line name) from
 1920x1080 screenshots the user took. The PNG files hold the picture only: no metadata (copied pixel
-by pixel into a new image; only the `IHDR`, `IDAT`, `IEND` chunks kept; neutral file names). 53 MB in all. The user's local `tests/fixtures/Crop-Screenshot.ps1` (git-excluded) makes them.
+by pixel into a new image; only the `IHDR`, `IDAT`, `IEND` chunks kept; neutral file names). 54 MB in all. The user's local `tests/fixtures/Crop-Screenshot.ps1` (git-excluded) makes them.
 
 - **What is tested:** the reader's own recognition, on the boxes it uses (`RefBoxes`, `RowBox`, moved by the cut):
   `ReadNumbers` on Market Ratio, the amount, the gold and every row of both lists (ratio and stock), `IsBlank` on the
   empty rows that end a list, and `ReadLetters` on both item names; `NameFromLetters` (what `ReadName` does with a
   reading of a name not seen before) on typed readings: a clear name is named, a level or a name one letter from another
-  is asked about (seen failing without the check). `ReadRows`, `ReadRatio` and `ReadName` itself are not called: they
-  need a capture and the learned name prints from the `.ini`.
+  is asked about (seen failing without the check). `ReadName` itself on the three "Item Not Set" pictures: no name, the
+  side reported as not set, nothing learned or asked (seen failing without the check; the `.ini` of the tests doesn't
+  exist, so only the built-in name prints are known). `ReadRows` and `ReadRatio` are not called: they need a capture.
 - **Expected values** (`Screens`) are typed from the screenshots, never from a run of the reader.
 - **Stubs:** `Core.ahk` is included (the real functions, tested by `CoreTests.ahk`); `SetStatus` throws if called, so
   no test passes on a stand-in. `AskName` is a recording fake (`Asked`): it answers "" as if the New item window were
   closed, so nothing is learned or written.
-- **114 tests:** one per picture for the numbers and both lists, one for all 224 names, which lists every misread, and
-  one for `NameFromLetters`.
+- **118 tests:** one per picture for the numbers and both lists, one for all 230 names, which lists every misread, one
+  for `NameFromLetters`, and one for "Item Not Set" (`Test_ItemNotSet`).
 - **Regressions caught:** "Perfect" read as "FERFECT" (a second P, checked on four other names); with the
   second set, 21 names and 2 ratios (shapes for Q, Z, a few digits, brackets and the smaller font, apostrophe and
   hyphen marks, touching digits, the fewest-spaces rule); with the fourth set, J, the other

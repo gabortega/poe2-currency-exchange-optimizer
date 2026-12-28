@@ -119,6 +119,8 @@ press of **F6**:
 
 Some readings change nothing or are refused:
 
+- **No item chosen yet:** a side of the exchange that shows *Item Not Set* has nothing to read. The status line says
+  which side to choose (Buying, Selling or both), and nothing is stored. *Item Not Set* is never taken for an item.
 - **Both lists empty:** nothing is stored, since the lists may still have been loading.
 - **No ratio at all, or an unknown pair:** nothing is stored, and the picture is saved as `PoE2-CX-Optimizer-debug.png`
   next to the tool, to show what the reader saw.
@@ -134,7 +136,7 @@ list; a fraction means a misread, and the old cost stays.
 
 ## How the reader is tested
 
-The tests read 112 pictures of the Currency Exchange, cut from screenshots taken at 1920×1080 with the controller
+The tests read 115 pictures of the Currency Exchange, cut from screenshots taken at 1920×1080 with the controller
 layout (`tests/fixtures/exchange/gamepad/`). For each picture, they check every number the reader takes from it, that
 the empty rows read as empty, and both item names; the expected values are typed from the screenshots, never copied
 from a run of the reader. Every misreading found so far became a new letter or digit shape, a rule above, or both, with

@@ -12,7 +12,7 @@ The unit tests cover three files:
   makes it easy to test.
 - `src/Lib/Core.ahk`, its name matching: how a name read from the screen is matched with the item list, and when it's
   unclear.
-- `src/Lib/ScreenReader.ahk`, its recognition, on 112 saved pictures of the Currency Exchange (see
+- `src/Lib/ScreenReader.ahk`, its recognition, on 115 saved pictures of the Currency Exchange (see
   [How the reader is tested](screen-reader.md#how-the-reader-is-tested)). Taking the picture and calibrating need the
   game, so they aren't tested.
 

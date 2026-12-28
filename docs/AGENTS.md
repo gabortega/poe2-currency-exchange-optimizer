@@ -26,9 +26,9 @@ poe2-currency-exchange-optimizer/
     ├── usage.md
     ├── routes.md
     ├── content.md
-    ├── screen-reader.md
     ├── configuration.md
     ├── development.md
+    ├── screen-reader.md
     ├── diagrams/                      ← Graphviz Python scripts (one per diagram), not published
     │   ├── generate_all.py            ← Runner: regenerates all diagrams at once
     │   └── rate_flow.py               ← Sources to the route table and details (routes.md)
@@ -47,28 +47,31 @@ Update this table when pages are added, removed, or significantly changed.
 
 | File | Lines | What It Covers |
 |---|---:|---|
-| `index.md` | 73 | What the tool does and why routes beat direct trades, key terms, the three rate sources, the two versions, quick start, contents, credits and license |
+| `index.md` | 78 | What the tool does and why routes beat direct trades, key terms, the three rate sources, the two versions, quick start, contents (with the note that the last two pages are for developers), credits and license |
 | `installation.md` | 56 | Requirements (what AutoHotkey is, why Windowed Fullscreen), compiled version, folder layout, first start |
 | `usage.md` | 208 | Reading rates, the in-game Currency Exchange and its order book, the main window and averaging, Edit Rates, Create Rate, New item, calibration, working without the reader |
 | `routes.md` | 89 | The rate flow diagram, how a route is worked out, the route table (rounding, gold, liquidity), the Vaal example, the rate that counts, choosing a route (what the details flag) |
 | `content.md` | 58 | Item list and icons: sources (PoE2DB, RePoE), when they are built, safety, the `items.jsonl` format (JSON Lines) |
-| `screen-reader.md` | 150 | How F6 reads the exchange (`src/Lib/ScreenReader.ahk`): why not OCR, the steps from key press to rates, numbers, names and the New item window, the checks on a reading, gold costs, how it is tested, limits |
 | `configuration.md` | 77 | The `[Settings]` section of the `.ini` (every setting, defaults, bad values), the rest of the file, the files the tool writes (CSV history) |
 | `development.md` | 117 | Unit tests (Routing, Core, ScreenReader), exit codes, UI tests, load check, CI and linters, the compiled version and tags, building this site |
+| `screen-reader.md` | 152 | How F6 reads the exchange (`src/Lib/ScreenReader.ahk`): why not OCR, the steps from key press to rates, numbers, names and the New item window, the checks on a reading (Item Not Set among them), gold costs, how it is tested, limits |
 
 ## Navigation Order
 
 Defined in `mkdocs.yml` under `nav:`. The order is intentional — it follows a user's path: install, use, understand
-the numbers, then reference material, with development last:
+the numbers, then reference material, with the pages for developers last:
 
 1. **Home** → `index.md`
 2. **Installation** → `installation.md`
 3. **Usage** → `usage.md`
 4. **Routes and rates** → `routes.md`
 5. **Item list and icons** → `content.md`
-6. **Screen reading** → `screen-reader.md`
-7. **Settings and saved data** → `configuration.md`
-8. **Development** → `development.md`
+6. **Settings and saved data** → `configuration.md`
+7. **Development** → `development.md`
+8. **Screen reading** → `screen-reader.md`
+
+The last two are for developers and the curious, not for everyday use; `index.md` says so in a note under its contents
+table. Keep technical detail there rather than in the user pages.
 
 ## Diagrams
 

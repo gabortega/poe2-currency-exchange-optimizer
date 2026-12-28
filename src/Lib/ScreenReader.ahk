@@ -265,8 +265,14 @@ DoRead() {
             SaveDebug(frame)
             return
         }
-        want := ReadName(frame, boxes["want"], "Buying", ch)
-        have := (want = "") ? "" : ReadName(frame, boxes["have"], "Selling", ch)
+        wantUnset := haveUnset := false
+        want := ReadName(frame, boxes["want"], "Buying", ch, &wantUnset)
+        have := (want = "" && !wantUnset) ? "" : ReadName(frame, boxes["have"], "Selling", ch, &haveUnset)
+        if (wantUnset || haveUnset) {               ; "Item Not Set": nothing to read yet, and not an item
+            SetStatus("Choose the item under " (wantUnset && haveUnset ? "Buying and Selling" : wantUnset ? "Buying" : "Selling")
+                . " in the Currency Exchange first, then press " KeyRead " again.")
+            return
+        }
         if (want != "")
             LearnGold(frame, boxes, want, ch / 1080)
         if (want = "" || have = "" || want = have) {
@@ -290,15 +296,20 @@ DoRead() {
 }
 
 ; Known picture first, then letter by letter. You are asked only if that is unclear.
-ReadName(frame, box, side, ch) {
+; notSet: the box shows "Item Not Set" (no item chosen on that side); the name is then "".
+ReadName(frame, box, side, ch, &notSet := false) {
+    notSet := false
     print := NamePrint(frame, box, ch / 1080)
     if !print
         return ""                                   ; nothing bright in the box
     name := MatchName(print)
     if (name != "")
         return name
-    ; Not seen before: read it letter by letter.
-    return NameFromLetters(ReadLetters(frame, box, ch / 1080), side, print, ch)
+    ; Not seen before: read it letter by letter. "Item Not Set" reads clearly and would pass as a new item.
+    seen := ReadLetters(frame, box, ch / 1080)
+    if (notSet := FuzzyMatcher(seen.text, ["Item Not Set"], 0.82) != "")
+        return ""
+    return NameFromLetters(seen, side, print, ch)
 }
 
 ; What a letter-by-letter reading {text, average, worst} names: a known item, an unlisted one read clearly, or what the

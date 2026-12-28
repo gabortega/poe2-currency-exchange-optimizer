@@ -60,9 +60,14 @@ requirements and the first start in detail.
 | [Usage](usage.md) | Reading rates, the main window, Edit Rates, calibration |
 | [Routes and rates](routes.md) | The route table, the route details, the rate that counts |
 | [Item list and icons](content.md) | How the item list and the icons are built, new leagues |
-| [Screen reading](screen-reader.md) | How **F6** reads the Currency Exchange, the checks on a reading, the limits |
 | [Settings and saved data](configuration.md) | Settings, options in the `.ini` file, the files the tool writes |
 | [Development](development.md) | Tests, continuous integration, the documentation build |
+| [Screen reading](screen-reader.md) | How **F6** reads the Currency Exchange, the checks on a reading, the limits |
+
+!!! note "For developers and the curious"
+    The last two pages, [Development](development.md) and [Screen reading](screen-reader.md), explain how the tool is
+    built and tested and how it reads the screen. Using the tool doesn't require either of them: everything needed for
+    everyday use is in the pages above them.
 
 ## Credits and license
 

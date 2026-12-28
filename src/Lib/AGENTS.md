@@ -135,6 +135,9 @@ and returned nothing for the game's text.
   box itself. A space is half a small letter wide (4 or 5 pixels). Of the three cut-offs, the reading with the fewest
   spaces wins, then the lowest average error: a higher cut-off can break a letter in two (the H of THIRD), never join
   two words. A digit may have several shapes (`DigitShapes`, split by `|`): the gold's 1 has two.
+- **"Item Not Set"** (F6 before an item is chosen): `ReadName` gives "" and sets `&notSet` when the letters read
+  match it; `DoRead` then names the side to choose and stores nothing. It reads clearly, so without that check it
+  passed as a new unlisted item.
 - **`ReadName`**: a known name print, else `NameFromLetters` on the letters read: a clear known name, a clear unlisted
   one (`ResolveName`), or `AskName` for a level, a name one letter from another (`FuzzyMatcher`'s `unclear`) or an
   unclear reading. Split from `ReadName` so the tests can give it a reading without a capture.

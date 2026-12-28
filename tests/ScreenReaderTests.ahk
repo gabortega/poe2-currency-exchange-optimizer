@@ -290,11 +290,16 @@ global Screens := [
     {file: "oisin-oath-for-morrigan-insight", want: "OISÍN'S OATH", have: "MÓRRIGAN'S INSIGHT"
         , market: "", amount: "1", gold: "1.000", avail: [], comp: []},
     {file: "morrigan-insight-for-oisin-oath", want: "MÓRRIGAN'S INSIGHT", have: "OISÍN'S OATH"
-        , market: "", amount: "1", gold: "1.000", avail: [], comp: []}
+        , market: "", amount: "1", gold: "1.000", avail: [], comp: []},
+    ; 3 more: F6 before an item is chosen, on one side or both. The box says "Item Not Set", and nothing else is shown.
+    {file: "not-set-for-divine", want: "ITEM NOT SET", have: "DIVINE ORB", market: "", amount: "", gold: "", avail: [], comp: []},
+    {file: "divine-for-not-set", want: "DIVINE ORB", have: "ITEM NOT SET", market: "", amount: "", gold: "", avail: [], comp: []},
+    {file: "not-set-for-not-set", want: "ITEM NOT SET", have: "ITEM NOT SET", market: "", amount: "", gold: "", avail: [], comp: []}
 ]
 
 ScreenReaderTests := [["Item names, letter by letter, on all pictures", Test_Names],
-    ["NameFromLetters asks for a level or a name one letter from another", Test_NameFromLetters]]
+    ["NameFromLetters asks for a level or a name one letter from another", Test_NameFromLetters],
+    ["ReadName: Item Not Set is no item, neither learned nor asked about", Test_ItemNotSet]]
 for screen in Screens
     ScreenReaderTests.Push([screen.file ": numbers and both lists", Test_Numbers.Bind(screen)])
 
@@ -390,4 +395,25 @@ Test_NameFromLetters() {
     ExpectTrue(InStr(Asked[2].warning, "Check the level"), "the level message")
     Expect(Asked[2].side, "Selling", "the side named")
     KnownNames := [], Asked := []
+}
+
+; F6 before an item is chosen: "ITEM NOT SET" reads clearly (average error 77 against the 130 a new item needs), so
+; without the check it became an unlisted item, learned for the session and offered in Create Rate. ReadName itself runs
+; here: the .ini of these tests doesn't exist, so only the built-in name prints are known.
+Test_ItemNotSet() {
+    global KnownNames := ["Divine Orb", "Chaos Orb"], LearnedNames := [], Asked := []
+    for screen in [["not-set-for-divine", true, false], ["divine-for-not-set", false, true], ["not-set-for-not-set", true, true]] {
+        frame := LoadScreen(screen[1])
+        try {
+            for i, side in [["want", "Buying"], ["have", "Selling"]] {
+                name := ReadName(frame, BoxAt(side[1]), side[2], 1080, &notSet)
+                Expect(notSet, screen[i + 1], screen[1] " " side[1] ": not set")
+                Expect(name, screen[i + 1] ? "" : "Divine Orb", screen[1] " " side[1] ": name")
+            }
+        } finally
+            DllCall("DeleteObject", "ptr", frame)
+    }
+    Expect(LearnedNames.Length, 0, "nothing learned")
+    Expect(Asked.Length, 0, "nothing asked")
+    KnownNames := []
 }

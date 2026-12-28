@@ -378,7 +378,7 @@ poe2-currency-exchange-optimizer/
 
 ## Not Tested
 
-Run on Windows: the load check, the unit tests (147 passed) and the UI suite (10 passed, see
+Run on Windows: the load check, the unit tests (151 passed) and the UI suite (10 passed, see
 `tests/AGENTS.md` for what it covers); `Build-Content.ahk` had built the item list and icons (728 each). The user's
 screenshots show that the icons, paging, sorting and loops work. No confirmation yet for:
 
