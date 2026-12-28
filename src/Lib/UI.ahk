@@ -7,8 +7,9 @@
 ; Critical: a timer or a click can normally interrupt a function halfway. Functions that fill
 ; or read a table are protected from that, or the table and its data would not match.
 ;
-; Called by the main script and Core.ahk: BuildWindow, RenderTable, RefreshAges, ToggleWindow,
-; SavePosition, SetStatus, AddItem, ResetItems, SelectItems, AskName, ShortName.
+; Called by the main script, Core.ahk and Api.ahk: BuildWindow, RenderTable, RefreshAges, ToggleWindow,
+; SavePosition, SetStatus, StartText, AskDefaultKeys, AddItem, AddItems, ResetItems, SelectItems, ShortName.
+; Called by ScreenReader.ahk: SetStatus, AskName.
 
 #Requires AutoHotkey v2.0
 
@@ -277,7 +278,7 @@ RenderTable() {
         : "not read yet. Open Buying " buy ", Selling " sell ", then " HowToRead() ".")
 
     ; Routes that cannot deliver even one item are left out, and with "Max gold per trade" those that cost more; the
-    ; direct trade is always shown. What is left out cannot be recommended either.
+    ; direct trade is always shown. The route details say how many were left out, and why.
     found := SplitByStock(FindRoutes(LoopMode ? BuyName : SellName, BuyName))
     capped := GoldCapOn ? LimitGold(found.routes, GoldCap) : {routes: found.routes, hidden: 0}
     routes := capped.routes
@@ -328,8 +329,8 @@ FillRoutes() {
     Rendering := false
 }
 
-; Changes only the ages that differ. The yellow line is checked again as well, because
-; a rate that has become old can no longer be named best.
+; Changes only the ages that differ. The route details are drawn again when an age changed,
+; because a rate that has become old is flagged there.
 RefreshAges() {
     Critical
     if (Rendering || (RatesUi && RatesUi.filling))
@@ -1495,7 +1496,7 @@ ManualEntry() {
     dlg.AddText("xm y+12 w580", "Competing Trades, first row (optional):  ratio and stock")
     coA := dlg.AddEdit("xm y+6 w80" field), dlg.AddText("x+6 yp+4", ":")
     coB := dlg.AddEdit("x+6 yp-4 w80" field), coS := dlg.AddEdit("x+30 w110" field)
-    note := dlg.AddText("xm y+14 w580 r2 cA9A7A3", "Stock is optional. Without Competing Trades, selling back is only estimated and never named best.")
+    note := dlg.AddText("xm y+14 w580 r2 cA9A7A3", "Stock is optional. Without Competing Trades, selling back is only estimated, without stock.")
     btnSave := dlg.AddButton("x420 y+18 w90 Default", "Save")
     btnSave.OnEvent("Click", SaveEntry)
     btnClose := dlg.AddButton("x+8 w90", "Close")

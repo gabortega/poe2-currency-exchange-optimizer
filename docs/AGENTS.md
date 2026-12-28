@@ -16,18 +16,22 @@ poe2-currency-exchange-optimizer/
 ├── mkdocs.yml                         ← Site config: theme, nav order, extensions, plugins, exclude_docs
 └── docs/                              ← docs_dir: Markdown source pages (one file per nav entry)
     ├── assets/
-    │   └── diagrams/                  ← Generated diagram PNGs (committed to repo)
-    │       └── rate-flow.gv.png
+    │   ├── diagrams/                  ← Generated diagram PNGs (committed to repo)
+    │   │   └── rate-flow.gv.png
+    │   └── screenshots/               ← Taken by hand: app windows main-window, edit-rates (README.md, usage.md),
+    │                                     create-rate, new-item (usage.md); the in-game currency-exchange.jpg (usage.md,
+    │                                     controller layout, cropped to the exchange window)
     ├── index.md                       ← Landing page, table of contents, quick start
     ├── installation.md
     ├── usage.md
     ├── routes.md
     ├── content.md
+    ├── screen-reader.md
     ├── configuration.md
     ├── development.md
     ├── diagrams/                      ← Graphviz Python scripts (one per diagram), not published
     │   ├── generate_all.py            ← Runner: regenerates all diagrams at once
-    │   └── rate_flow.py               ← Sources to recommendation (routes.md)
+    │   └── rate_flow.py               ← Sources to the route table and details (routes.md)
     └── AGENTS.md                      ← THIS FILE, not published
 ```
 
@@ -43,13 +47,14 @@ Update this table when pages are added, removed, or significantly changed.
 
 | File | Lines | What It Covers |
 |---|---:|---|
-| `index.md` | 45 | What the tool does, the three rate sources, quick start, contents, credits and license |
-| `installation.md` | 46 | Requirements, folder layout, first start, upgrading from PoE2-Rates |
-| `usage.md` | 82 | Reading rates, the main window, Edit Rates and Create Rate, calibration, working without the reader |
-| `routes.md` | 61 | The rate flow diagram, the route table, the Vaal example, the rate that counts, recommendations |
-| `content.md` | 50 | Item list and icons: sources, when they are built, safety, the `items.jsonl` format |
-| `configuration.md` | 44 | Settings in the script, options in the `.ini`, the files the tool writes |
-| `development.md` | 49 | Unit tests, load check, CI, building this site |
+| `index.md` | 73 | What the tool does and why routes beat direct trades, key terms, the three rate sources, the two versions, quick start, contents, credits and license |
+| `installation.md` | 56 | Requirements (what AutoHotkey is, why Windowed Fullscreen), compiled version, folder layout, first start |
+| `usage.md` | 208 | Reading rates, the in-game Currency Exchange and its order book, the main window and averaging, Edit Rates, Create Rate, New item, calibration, working without the reader |
+| `routes.md` | 89 | The rate flow diagram, how a route is worked out, the route table (rounding, gold, liquidity), the Vaal example, the rate that counts, choosing a route (what the details flag) |
+| `content.md` | 58 | Item list and icons: sources (PoE2DB, RePoE), when they are built, safety, the `items.jsonl` format (JSON Lines) |
+| `screen-reader.md` | 150 | How F6 reads the exchange (`src/Lib/ScreenReader.ahk`): why not OCR, the steps from key press to rates, numbers, names and the New item window, the checks on a reading, gold costs, how it is tested, limits |
+| `configuration.md` | 77 | The `[Settings]` section of the `.ini` (every setting, defaults, bad values), the rest of the file, the files the tool writes (CSV history) |
+| `development.md` | 117 | Unit tests (Routing, Core, ScreenReader), exit codes, UI tests, load check, CI and linters, the compiled version and tags, building this site |
 
 ## Navigation Order
 
@@ -61,8 +66,9 @@ the numbers, then reference material, with development last:
 3. **Usage** → `usage.md`
 4. **Routes and rates** → `routes.md`
 5. **Item list and icons** → `content.md`
-6. **Settings and saved data** → `configuration.md`
-7. **Development** → `development.md`
+6. **Screen reading** → `screen-reader.md`
+7. **Settings and saved data** → `configuration.md`
+8. **Development** → `development.md`
 
 ## Diagrams
 
@@ -194,10 +200,15 @@ Do not add `mkdocs serve` usage to documentation or workflows. Do not change `us
 ### Language & Tone
 
 The documentation is written for Path of Exile 2 players on Windows who want to trade on the Currency Exchange with
-the tool, and, on the Development page, for contributors. Explanations are thorough but not condescending.
-Technical terms are defined on first use.
+the tool, and, on the Development page, for contributors. The reader is assumed to be at a **junior level in computer
+science and in finance**: comfortable with files, a terminal and percentages, but not necessarily with order books,
+arbitrage, liquidity, APIs, unit tests or CI. Explanations are thorough but not condescending.
 
-All documentation must use **formal, impersonal language**.
+The site uses **informal but impersonal language**: plain words, short sentences, contractions allowed, a worked
+example or a "why?" where it helps, and every concept explained in a sentence or two where it first matters (finance
+terms such as spread, arbitrage, liquidity, transaction cost; computing terms such as API, hotkey, JSON, CSV, exit code,
+CI). It never addresses the reader as "you" (a user decision, also applied to `CONTRIBUTING.md`, which in addition
+avoids contractions). The `AGENTS.md` files keep their terse working register.
 
 #### General Writing Principles
 
@@ -219,14 +230,15 @@ The following rules apply without exception:
 
 - **No second-person pronouns.** Do not use `you`, `your`, `you're`, `you'll`, or `yours`.
 - **No first-person pronouns.** Do not use `we`, `our`, `us`, or `ourselves`.
-- **No contractions.** Always use the full form (`do not`, `cannot`, `will not`, etc.).
-- **No casual phrasing.** Avoid conversational openers and hedging language.
-- **No informal vocabulary.** Avoid vague or colloquial words.
+- **No slang or memes**, and no hedging that hides a fact ("probably", "should work") where the code gives the answer.
+- **No invented numbers in explanations.** A number presented as the tool's result comes from a run or a test
+  (`tests/RoutingTests.ahk`); an illustrative number is labelled as made up.
 
-#### Permitted Exceptions
+#### Permitted
 
-- **Imperative mood in procedures and fix instructions:** Permitted and preferred.
-- **"just" meaning "only":** Standard formal English, permitted.
+- **Contractions** (`isn't`, `doesn't`, `it's`).
+- **Imperative mood in procedures and fix instructions:** permitted and preferred.
+- **Rhetorical questions and short asides** ("Why so strict?") that lead into an explanation.
 
 ### Formatting
 

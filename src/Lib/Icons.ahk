@@ -5,7 +5,7 @@
 ; They are loaded when first needed and scaled to IconSize. RequireContent makes sure
 ; they and items.jsonl are there before the window opens.
 ;
-; Called by UI.ahk: ComboStyle, IconCombo, IconTable, ItemIcon, Named, RichText, SetRich.
+; Called by UI.ahk: ComboStyle, IconCombo, IconTable, ItemIcon, Named, RichText, SetRich, Tell.
 ; Called by the main script: RequireContent.
 
 #Requires AutoHotkey v2.0

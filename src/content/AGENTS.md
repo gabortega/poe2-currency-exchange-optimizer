@@ -44,9 +44,9 @@ relative to its own folder, so both forms behave the same.
 ending `_OLD`; then prefers items that stack in the currency tab (`stack_size_currency_tab` > 0); then ids without
 `Bench`; then the id the current file already has. A tie left over is reported as "several ids possible".
 
-Checked on 28 December 2026 with a Python port against that day's PoE2DB page and RePoE export: it reproduced all 728
-lines of the previous file exactly, and every id even without the previous file. The AutoHotkey script itself hasn't
-run.
+Checked with a Python port against the PoE2DB page and RePoE export of the time: it reproduced all 728
+lines of the previous file exactly, and every id even without the previous file. The AutoHotkey script has since run on
+the development machine: `items.jsonl` with 728 items, 728 icons, `icon/complete.txt` at 728.
 
 ## `items.jsonl`
 
@@ -61,7 +61,7 @@ One JSON object per line. The first line is metadata (`source`, `fetched`, `lice
 | `gold` | integer | gold charged per item bought |
 
 Read by `LoadItems` (`src/Lib/Core.ahk`) with regular expressions, line by line: keep one item per line and these exact
-key names. Gold costs read from the game (`[gold]` in the `.ini`) override the file.
+key names. Gold costs read from the game (`[Gold]` in the `.ini`) override the file.
 
 ## Dependencies
 

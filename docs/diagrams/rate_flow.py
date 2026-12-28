@@ -1,4 +1,4 @@
-"""Draw how a rate travels from its source to the recommended route.
+"""Draw how a rate travels from its source to the route table and the route details.
 
 Run from the repository root:
     python docs/diagrams/rate_flow.py
@@ -30,8 +30,9 @@ def main() -> None:
     graph.node("in_use", "Rate that counts\nInUse")
     graph.node("routes", "Every route\nFindRoutes")
     graph.node("stock", "Stock check\nSplitByStock")
-    graph.node("pick", "Recommendation\nPickRoute / PickLoop", fillcolor="#FFF4D6", color="#C79A2E")
-    graph.node("check", "Route to check in the game\nPickToCheck", fillcolor="#FFF4D6", color="#C79A2E")
+    graph.node("gold", "Gold limit, if ticked\nLimitGold")
+    graph.node("table", "Route table\nsorted by the column clicked", fillcolor="#FFF4D6", color="#C79A2E")
+    graph.node("details", "Route details\nthe row clicked, or the top one", fillcolor="#FFF4D6", color="#C79A2E")
 
     graph.edge("screen", "own")
     graph.edge("typed", "own")
@@ -40,8 +41,9 @@ def main() -> None:
     graph.edge("fetched", "in_use", label="after that, if fresh")
     graph.edge("in_use", "routes")
     graph.edge("routes", "stock")
-    graph.edge("stock", "pick", label="own rates only")
-    graph.edge("stock", "check", label="uses a fetched rate")
+    graph.edge("stock", "gold")
+    graph.edge("gold", "table")
+    graph.edge("table", "details", label="fetched rates flagged")
 
     graph.render(filename="rate-flow.gv", directory=OUTPUT_DIR, cleanup=True)
 

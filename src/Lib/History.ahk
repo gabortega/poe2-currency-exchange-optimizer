@@ -4,9 +4,10 @@
 ; "Fetch Rates" downloads every hour since the league started that is not on disk yet,
 ; newest first. It can be stopped at any time and carries on where it was next time.
 ; Files, one folder per league in archived\api:
-;   2026-12-27.csv   Hour (UTC), Item A, Item B, Volume A, Volume B
+;   <yyyy-MM-dd>.csv Hour (UTC), Item A, Item B, Volume A, Volume B
 ;                    price of the hour: Volume A of item A changed hands for Volume B of item B
 ;   hours.txt        the hours already stored, Unix time
+; Called by Api.ahk: FillHistory, KeepHour, and StopHistory, which its Stop sets.
 
 #Requires AutoHotkey v2.0
 

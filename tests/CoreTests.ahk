@@ -1,4 +1,5 @@
-; CoreTests.ahk  -  unit tests for src\Lib\Core.ahk (the name matching so far: FuzzyMatcher, AlphaNumeric, ResolveName)
+; CoreTests.ahk  -  unit tests for src\Lib\Core.ahk (the name matching so far: AlphaNumeric, EditDistance, FuzzyMatcher,
+; ResolveName)
 ; Not a program of its own: tests\Run.ahk includes it. The expected names are worked out by hand: Similarity is
 ; 1 - edit distance / the longer length, after both sides are lowercased.
 
@@ -110,7 +111,7 @@ SpeedNames() {
 
 ; Four readings, each one letter off, so the check for a name one letter further runs every time (the names are the
 ; first 7 prefixes x 13 nouns x 8 endings: Concentrated isn't among them). Measured on the development machine
-; (28 December 2026, three runs each): 940 to 1060 ms with EditDistance's limit, 2980 to 3560 ms without it. The made-up
+; (three runs each): 940 to 1060 ms with EditDistance's limit, 2980 to 3560 ms without it. The made-up
 ; names share their first words more than the real ones, so they cost more (the real list: 47 to 125 ms a reading).
 ; 2000 ms leaves room for a slower machine and still fails if the early stop is lost; raise it if CI is that slow.
 Test_FuzzySpeed() {

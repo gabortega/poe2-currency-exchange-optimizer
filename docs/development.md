@@ -1,12 +1,23 @@
 # Development
 
 The repository holds the tool in `src/`, its unit tests in `tests/`, and this documentation in `docs/`. The maintainer
-notes are the `AGENTS.md` files in the repository.
+notes are the `AGENTS.md` files in the repository, and `CONTRIBUTING.md` covers how changes are made and reviewed.
 
 ## Unit tests
 
-The unit tests cover `src/Lib/Routing.ahk`, the part of the tool that decides which rate counts, finds routes and loops,
-and computes stock and gold. The other files work with the window, the screen or files, and have no unit tests.
+The unit tests cover three files:
+
+- `src/Lib/Routing.ahk`, the part of the tool that decides which rate counts, finds routes and loops, and works out
+  stock and gold. It's the part every number on screen comes from, and it has no window, screen or file access, which
+  makes it easy to test.
+- `src/Lib/Core.ahk`, its name matching: how a name read from the screen is matched with the item list, and when it's
+  unclear.
+- `src/Lib/ScreenReader.ahk`, its recognition, on 112 saved pictures of the Currency Exchange (see
+  [How the reader is tested](screen-reader.md#how-the-reader-is-tested)). Taking the picture and calibrating need the
+  game, so they aren't tested.
+
+The other files need a window, the screen, files or the network, and have no unit tests; the UI tests below cover
+parts of them.
 
 On Windows, from the repository root:
 
@@ -14,19 +25,44 @@ On Windows, from the repository root:
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\Run.ahk | more
 ```
 
-AutoHotkey is a windowed program: without `| more` or another redirection, the output does not appear. The exit code is
-0 when every test passes and 1 otherwise. Started by double-click, `tests\Run.ahk` shows the result in a message box.
+AutoHotkey is a windowed program, so without `| more` or another redirection the output doesn't show up in the
+terminal. The *exit code* (the number a program hands back to whoever started it) is 0 when every test passes and 1
+otherwise. Started with a double-click, `tests\Run.ahk` shows the result in a message box instead.
+
+## UI tests
+
+Unit tests check one piece of code in isolation. *UI tests* check the program as a whole, the way a user meets it:
+they start the real tool, wait for its windows, press its buttons and read what it shows. They're slower and need a
+desktop, so they run only on a developer's Windows machine, never on CI:
+
+```bat
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUI.ahk | more
+```
+
+Each test copies the tool to a folder of its own under `%TEMP%` (code, item list and icons, never the saved rates or
+settings), starts it there, and closes it again. Windows appear for a moment, so the mouse and keyboard are best left
+alone for the minute it takes. The tests cover the start-up, the settings in the `.ini`, the route table and its
+details, the invalid-hotkey message, the version without screen reading, and opening and closing Edit Rates and
+Create Rate. The item list and icons must exist first (the first start of the tool builds them). The exit code is 0
+when every test passes, 1 otherwise, and 2 without the item list.
+
+The only network use is the league check at start-up, a request of a few hundred bytes to GGG: every copy gets a
+fetched hour of its own, so the start-up fetch has nothing to download.
 
 ## Load check
 
-The `/validate` switch of AutoHotkey loads a script without running it, and so finds syntax errors in every included
-file:
+The `/validate` switch of AutoHotkey loads a script without running it, which catches syntax errors (typos the
+language can't make sense of) in every included file:
 
 ```bat
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /validate src\PoE2-CX-Optimizer.ahk
 ```
 
 ## Continuous integration
+
+*Continuous integration* (CI) means a server runs the checks automatically on every change, so a mistake is caught
+right away rather than by a user. Here, the server is GitHub Actions, and each *workflow* is a YAML file in
+`.github/workflows/` that lists the steps to run.
 
 | Workflow | Runs on | Job | Steps |
 |---|---|---|---|
@@ -36,14 +72,18 @@ file:
 | `build.yml` | tags `v*` | Publish the release (Linux) | Zips the compiled folder and attaches it to the GitHub release named after the tag, creating the release when it does not exist |
 | `docs.yml` | pushes to `main` | Build the site, publish on GitHub Pages (Linux) | Builds this site as `tests.yml` does, and publishes it at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
 
+A *linter* is a tool that reads code without running it and flags likely mistakes and style problems. AutoHotkey v2
+has none, which is why the load check and the unit tests stand in for one.
+
 ## Compiled version
 
-Ahk2Exe, the compiler of AutoHotkey, turns each script into a standalone `.exe` built on the AutoHotkey v2
-interpreter. The compiled folder runs without AutoHotkey installed:
+Ahk2Exe, AutoHotkey's compiler, packs each script together with the AutoHotkey v2 interpreter into a standalone `.exe`.
+The compiled folder runs without AutoHotkey installed:
 
 ```text
-PoE2-CX-Optimizer.exe   ← the tool, with every Lib file compiled in
-content/                app.ico, Build-Content.exe
+PoE2-CX-Optimizer.exe                     ← the tool, with every Lib file compiled in
+PoE2-CX-Optimizer-no-screen-capture.exe   ← the same, without Lib/ScreenReader.ahk
+content/                                  app.ico, Build-Content.exe
 LICENSE
 ```
 
@@ -55,9 +95,14 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
+A *tag* is a name pinned to one commit, such as `v1.0.0`. Pushing it starts `build.yml`, which builds that exact commit
+and attaches the zip to a GitHub release of the same name.
+
 ## Documentation
 
-The site is built with MkDocs Material, for offline use. From the repository root, in a Python virtual environment:
+The site is built with MkDocs Material, a generator that turns the Markdown pages in `docs/` into a website, here for
+offline use. From the repository root, in a Python virtual environment (a private folder of Python packages for this
+project, so they don't clash with other projects):
 
 ```bash
 pip install --group docs
@@ -66,7 +111,7 @@ mkdocs build --strict
 ```
 
 The diagrams need the Graphviz `dot` program (for example `brew install graphviz` or `apt install graphviz`). The built
-site is in `site/`: opening `site/index.html` in a browser shows it without a server.
+site lands in `site/`: opening `site/index.html` in a browser shows it without a server.
 
 Every push to `main` also publishes the site on GitHub Pages, at
 <https://gabortega.github.io/poe2-currency-exchange-optimizer/>.

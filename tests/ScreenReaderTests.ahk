@@ -50,7 +50,7 @@ global Screens := [
         , amount: "54", gold: "2.700"
         , avail: [["54:1", "702"], ["52.86:1", "370"], ["51.40:1", "257"], ["51:1", "102"], ["50.50:1", "1.515"]]
         , comp: [["292:1", "2"], ["293:1", "1"], ["294:1", "1"], ["295:1", "2"], ["299:1", "2"]]},
-    ; 40 more, from the second set of screenshots (28 December 2026, 17:38 to 17:44).
+    ; 40 more, from the second set of screenshots.
     {file: "mirror-for-thawing-essence", want: "MIRROR OF KALANDRA", have: "GREATER ESSENCE OF THAWING", market: ""
         , amount: "1", gold: "25.000", avail: [], comp: []},
     {file: "divine-for-perfect-electricity", want: "DIVINE ORB", have: "PERFECT ESSENCE OF ELECTRICITY", market: ""
@@ -157,7 +157,7 @@ global Screens := [
     {file: "divine-for-sevira-signet", want: "DIVINE ORB", have: "SEVIRA'S THIRD SIGNET", market: "3.40:1", amount: "11"
         , gold: "8.800", avail: [["3.40:1", "187"], ["3.33:1", "1.080"], ["3.30:1", "33"], ["3:1", "9.843"], ["2.60:1", "26"]]
         , comp: [["3.60:1", "10"], ["3.62:1", "13"], ["3.67:1", "177"], ["3.70:1", "30"], ["3.71:1", "7"]]},
-    ; 7 more (18:05): long rune names, all against Thane Grannell's in the other box, which checks the small-font H and
+    ; 7 more: long rune names, all against Thane Grannell's in the other box, which checks the small-font H and
     ; N taken from grannell-rune-for-divine. Nothing on offer.
     {file: "mannan-rune-for-grannell-rune", want: "COURTESAN MANNAN'S RUNE OF CRUELTY"
         , have: "THANE GRANNELL'S RUNE OF MASTERY", market: "", amount: "1", gold: "1.000", avail: [], comp: []},
@@ -173,14 +173,14 @@ global Screens := [
         , have: "THANE GRANNELL'S RUNE OF MASTERY", market: "", amount: "1", gold: "1.000", avail: [], comp: []},
     {file: "myrk-rune-for-grannell-rune", want: "THANE MYRK'S RUNE OF SUMMER"
         , have: "THANE GRANNELL'S RUNE OF MASTERY", market: "", amount: "1", gold: "1.000", avail: [], comp: []},
-    ; 3 more (18:12): Grannell's in the left box, which checks the small-font H and N there too; Leld and Girt both ways.
+    ; 3 more: Grannell's in the left box, which checks the small-font H and N there too; Leld and Girt both ways.
     {file: "grannell-rune-for-myrk-rune", want: "THANE GRANNELL'S RUNE OF MASTERY"
         , have: "THANE MYRK'S RUNE OF SUMMER", market: "", amount: "1", gold: "1.000", avail: [], comp: []},
     {file: "leld-rune-for-girt-rune", want: "THANE LELD'S RUNE OF SPRING"
         , have: "THANE GIRT'S RUNE OF WILDNESS", market: "", amount: "1", gold: "1.000", avail: [], comp: []},
     {file: "girt-rune-for-leld-rune", want: "THANE GIRT'S RUNE OF WILDNESS"
         , have: "THANE LELD'S RUNE OF SPRING", market: "", amount: "1", gold: "1.000", avail: [], comp: []},
-    ; 55 more (18:17 to 18:24): J, the levels 1 to 20, colons, accents and two-line names (the long Zarokh's keys).
+    ; 55 more: J, the levels 1 to 20, colons, accents and two-line names (the long Zarokh's keys).
     {file: "lesser-jeweller-for-perfect-jeweller", want: "LESSER JEWELLER'S ORB", have: "PERFECT JEWELLER'S ORB"
         , market: "100:1", amount: "100", gold: "20.000", avail: [["100:1", "400"], ["80:1", "80"], ["64:1", "64"], ["59:1", "59"], ["55:1", "110"]], comp: []},
     {file: "perfect-jeweller-for-lesser-jeweller", want: "PERFECT JEWELLER'S ORB", have: "LESSER JEWELLER'S ORB"

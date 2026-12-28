@@ -41,6 +41,7 @@ nav:
   - Usage: usage.md
   - Routes and rates: routes.md
   - Item list and icons: content.md
+  - Screen reading: screen-reader.md
   - Settings and saved data: configuration.md
   - Development: development.md
 

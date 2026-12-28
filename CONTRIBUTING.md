@@ -76,7 +76,7 @@ A release is made by a maintainer: publish a release on GitHub with a new `v*` t
 | Path | Content |
 |---|---|
 | `src/` | The tool: `PoE2-CX-Optimizer.ahk`, `Lib/`, `content/`. Its layout is the layout of the folder the tool runs from |
-| `tests/` | Unit tests for the route logic (`src/Lib/Routing.ahk`) |
+| `tests/` | Unit tests for `src/Lib/Routing.ahk`, `Core.ahk` (name matching) and `ScreenReader.ahk` (on saved pictures), and the local UI tests |
 | `docs/`, `mkdocs.yml` | The documentation site |
 | `lint/`, `pyproject.toml` | Linting notes, and the pinned Python tools for the docs and the linters |
 | `.github/workflows/` | CI, the exe build and the release, the site |

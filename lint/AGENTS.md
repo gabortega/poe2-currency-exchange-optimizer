@@ -24,7 +24,7 @@ AutoHotkey has no linter to configure.
 | Tool | Checks | When | Config |
 |---|---|---|---|
 | **`AutoHotkey64.exe /validate`** | every script loads: syntax, `#Include`s, duplicate or missing definitions found at load time | CI, before the tests; locally on Windows | none |
-| **`tests/Run.ahk`** | the behaviour of `src/Lib/Routing.ahk` | CI, after the load check | `tests/` |
+| **`tests/Run.ahk`** | the behaviour of `src/Lib/Routing.ahk`, `Core.ahk`'s name matching, `ScreenReader.ahk`'s recognition | CI, after the load check | `tests/` |
 
 - **No linter, type checker, dead code finder or duplicate finder exists for AutoHotkey v2**, so the stack the template
   asks for can't be built for it. The load check and the unit tests stand in; the review rules in the root `AGENTS.md`
@@ -69,7 +69,7 @@ pip install --group lint                          # in the virtual environment (
 ruff check && deadcode . && pyrefly check && pylint .
 ```
 
-Checked on 28 December 2026 on macOS: all four pass on `docs/diagrams/`.
+Checked on macOS: all four pass on `docs/diagrams/`.
 
 ## Other files
 

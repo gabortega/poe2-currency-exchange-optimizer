@@ -1,4 +1,4 @@
-; Run.ahk  -  runs the unit tests
+; Run.ahk  -  runs the unit tests of Routing.ahk, Core.ahk and ScreenReader.ahk (the UI tests: RunUI.ahk)
 ; From a terminal, to see every result and get an exit code (0: all passed, 1: failures):
 ;   "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\Run.ahk | more
 ; AutoHotkey is a windowed program, so without "| more" (or another redirection) the

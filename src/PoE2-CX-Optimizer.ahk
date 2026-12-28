@@ -1,13 +1,14 @@
-; PoE2-CX-Optimizer.ahk  -  DRAFT
-; Reads the Currency Exchange pair on screen when you press F6, remembers every pair
-; you have looked at, and compares direct rates with routes through a third currency.
+; PoE2-CX-Optimizer.ahk
+; Collects Currency Exchange rates (read from the screen with F6, typed in, or fetched hourly
+; from GGG), and compares the direct trade with routes through up to two other items.
 ;
 ; Setup
 ;   1. Install AutoHotkey v2.
 ;   2. Keep the "Lib" folder, with Core.ahk, Api.ahk, History.ahk, Routing.ahk, UI.ahk and
-;      Icons.ahk, and the "content" folder, with items.jsonl (all exchange items), next to this file.
+;      Icons.ahk, and the "content" folder, with Build-Content.ahk, next to this file. The first
+;      start builds content\items.jsonl (all exchange items) and content\icon\ with it.
 ;      Lib\ScreenReader.ahk is optional. Without it, screen capture and the F6 hotkey are both
-;      disabled, and you type the rates in with Edit Rates > Create.
+;      disabled, and rates come from Fetch Rates or Edit Rates > Create.
 ;   3. Run the game in Windowed Fullscreen, open the Currency Exchange, pick a pair.
 ;   4. Press F6. Positions are built in for 16:9 screens (measured at 1920x1080).
 ;      "Show boxes" shows where it reads; "Calibrate" is only for other layouts.
@@ -16,7 +17,8 @@
 ; and it reads once per press of F6 (no timer-driven reading).
 ;
 ; This file: settings and start-up. Core.ahk keeps and saves the data, Routing.ahk finds
-; the best route, UI.ahk is the window, ScreenReader.ahk reads the screen.
+; and compares the routes, UI.ahk is the window, Icons.ahk the content check and pictures,
+; Api.ahk and History.ahk fetch from GGG, ScreenReader.ahk reads the screen.
 
 #Requires AutoHotkey v2.0
 #SingleInstance Force

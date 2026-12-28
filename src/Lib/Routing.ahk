@@ -8,7 +8,8 @@
 ;   ApiBook     the same for rates fetched from the API, with source: "api"
 ;   GoldCosts   item -> gold charged per item bought
 ;   ExcludedRates   "give|get" of rates that no calculation may use
-;   Excluded    route keys ("A|B|C") that must not be recommended
+;   Excluded    route keys ("A|B|C") to skip; always empty in the app since its table lost
+;               the Exclude? column, still honoured here and tested
 ;   UseAverage  true: averaged price, false: best row only
 ;   MaxTrades, MaxRateGap, MinEdge, OwnFirst, StaleTyped, StaleApi   settings, see the main script
 ;
@@ -19,8 +20,9 @@
 ;
 ;   min    whole items to start with so that every trade gives at least one item
 ;
-; Main entry points: FindRoutes, SplitByStock, PickRoute, PickLoop,
-; PickToCheck, LimitingStep.
+; Main entry points: FindRoutes, SplitByStock, LimitGold, LimitingStep. PickRoute, PickLoop
+; and PickToCheck recommend a route; tested, but the window no longer calls them (the table's
+; order decides).
 
 #Requires AutoHotkey v2.0
 

@@ -22,13 +22,13 @@ it did not resolve, and `tests/RoutingTests.ahk`, whose own local library would 
 
 | File | Lines | Role | Entry points |
 |---|---:|---|---|
-| `Core.ahk` | ~430 | checks, stores and saves rates; item names; saved choices; the user settings | `StoreRead`, `LoadItems`, `LoadRates`, `ClearRates`, `ResolveName`, `Setting` |
-| `Routing.ahk` | ~390 | which rate counts, routes, loops, stock, gold, the recommendation (no longer shown); **no screen, window or file** | `FindRoutes`, `SplitByStock`, `LimitGold`, `PickRoute`, `PickLoop`, `PickToCheck`, `LimitingStep` |
-| `UI.ahk` | ~1620 | main window, Edit Rates, Create Rate, the name prompt, **all wording** | `BuildWindow`, `RenderTable`, `RefreshAges`, `SetStatus`, `ShowRates`, `ManualEntry`, `AskName`, `AskDefaultKeys`, `OpenHelp` |
-| `Icons.ahk` | ~350 | content check at start-up, item icons, the custom-drawn tables, lists and text lines | `RequireContent`, `IconsMissing`, `ItemIcon`, `IconTable`, `IconCombo`, `DrawCell`, `Named`, `RichText`, `SetRich` |
-| `Api.ahk` | ~340 | GGG's exchange API, the league check, polite HTTP | `FetchRates`, `NewLeague`, `HttpGet`, `LoadApi`, `ClearApi` |
+| `Core.ahk` | ~465 | checks, stores and saves rates; item names; saved choices; the user settings | `StoreRead`, `LoadItems`, `LoadRates`, `ClearRates`, `ResolveName`, `Setting` |
+| `Routing.ahk` | ~400 | which rate counts, routes, loops, stock, gold, the recommendation (no longer shown); **no screen, window or file** | `FindRoutes`, `SplitByStock`, `LimitGold`, `PickRoute`, `PickLoop`, `PickToCheck`, `LimitingStep` |
+| `UI.ahk` | ~1710 | main window, Edit Rates, Create Rate, the name prompt, **all wording** | `BuildWindow`, `RenderTable`, `RefreshAges`, `SetStatus`, `ShowRates`, `ManualEntry`, `AskName`, `AskDefaultKeys`, `OpenHelp` |
+| `Icons.ahk` | ~360 | content check at start-up, item icons, the custom-drawn tables, lists and text lines | `RequireContent`, `IconsMissing`, `ItemIcon`, `IconTable`, `IconCombo`, `DrawCell`, `Named`, `RichText`, `SetRich` |
+| `Api.ahk` | ~345 | GGG's exchange API, the league check, polite HTTP | `FetchRates`, `NewLeague`, `HttpGet`, `LoadApi`, `ClearApi` |
 | `History.ahk` | ~155 | the hourly history since the league started, on disk | `FillHistory` |
-| `ScreenReader.ahk` | ~920 | **optional** screen reader: capture, glyph matching, calibration | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
+| `ScreenReader.ahk` | ~1020 | **optional** screen reader: capture, glyph matching, calibration | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
 
 ### `Core.ahk`
 
@@ -139,6 +139,7 @@ and returned nothing for the game's text.
   one (`ResolveName`), or `AskName` for a level, a name one letter from another (`FuzzyMatcher`'s `unclear`) or an
   unclear reading. Split from `ReadName` so the tests can give it a reading without a capture.
 - A failed read saves `PoE2-CX-Optimizer-debug.png`.
+- The user's explanation of all this is `docs/screen-reader.md`: keep it in step when the reading or its checks change.
 
 ## Rules to Keep
 
@@ -191,6 +192,8 @@ and returned nothing for the game's text.
 - An option for the route with the lowest gold cost. (**Max gold per trade** is something else, and was asked for: a
   limit that hides dearer routes, `LimitGold`; the direct trade and unknown gold always stay.)
 - An always-on-top window.
+- Trusting a gem's level read letter by letter. `NameFromLetters` keeps asking (`HasLevel`): a misread digit gives
+  another valid name exactly (14 as 4), which nothing else would catch. Once confirmed, the name print matches.
 - The Available and Competing lines in the main window.
 
 ## AutoHotkey Pitfalls Met Here
@@ -203,14 +206,18 @@ and returned nothing for the game's text.
   "Error: Failed" at `GetText`. Functions that fill or loop over a table use `Critical`. `RenderTable` and `FillRates`
   also run inside a fetch, so they put the earlier state back; otherwise Stop would be blocked.
 - **A long `.ini` section gets cut off** when read whole with `IniRead` (about 65,000 characters). Large lists go in
-  their own files. Excluded **routes** are still in the `.ini`.
+  their own files (excluded rates: `PoE2-CX-Optimizer-excluded.txt`).
 - **A line that starts with `(`** may be taken as a continuation section.
 - **Global initialisers run in order**, at the place they appear: a function they call may only use globals declared
   above it (why the `Setting(...)` lines come after `IniPath`).
 
 ## Dependencies
 
-- **Consumed by:** `src/PoE2-CX-Optimizer.ahk` (includes all), `tests/RoutingTests.ahk` (includes `Routing.ahk` only).
-- **Depends on:** `Routing.ahk` on nothing; `Core.ahk` on Routing and UI (`SetStatus`, `AddItem`); `UI.ahk` on Core,
-  Routing, Icons; `Icons.ahk` on Api (`NewLeague`) and Core (`LoadItems`); `Api.ahk` on Core, History, UI;
-  `ScreenReader.ahk` on Core (`StoreRead`) and UI (`SetStatus`).
+- **Consumed by:** `src/PoE2-CX-Optimizer.ahk` (includes all); `tests/RoutingTests.ahk` (`Routing.ahk`),
+  `tests/CoreTests.ahk` (`Core.ahk`), `tests/ScreenReaderTests.ahk` (`Core.ahk` and `ScreenReader.ahk`), each with
+  stand-ins for the rest (`NotInTests`).
+- **Depends on:** `Routing.ahk` on nothing; `Core.ahk` on Routing, UI (`SetStatus`, `AddItem`, `RenderTable`,
+  `SelectItems`, `ResetItems`, `ShortName`) and Api (`ClearApi`); `UI.ahk` on Core, Routing, Icons, Api (`FetchRates`);
+  `Icons.ahk` on Api (`NewLeague`, `MarkLeague`) and Core (`LoadItems`); `Api.ahk` on Core, History, UI; `History.ahk`
+  on Api (`HttpGet`, `ReadMarkets`) and UI (`SetStatus`); `ScreenReader.ahk` on Core (`StoreRead`, `FuzzyMatcher`,
+  `ResolveName`, `StoreGold`, `CleanNumber`) and UI (`SetStatus`, `AskName`).

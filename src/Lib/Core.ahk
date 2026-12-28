@@ -5,11 +5,13 @@
 ; and saves it to the .ini and the history file. It does not look at the screen.
 ; Settings and shared data are globals set at the top of the main script.
 ;
-; Main entry point: StoreRead(want, have, avail, comp, sure, noAvail, noComp)
+; Main entry point: StoreRead(want, have, avail, comp, sure, noAvail, noComp, typed)
 ;   avail, comp   rows of the two trade lists: [{n: row, a: buying, b: selling, s: stock}, ...]
 ;   sure          false if the reader had doubts
 ;   noAvail, noComp   true if that list was empty
 ;   typed         true if entered by hand
+; Other entry points: LoadItems, LoadRates, ClearRates, ResolveName, FuzzyMatcher, Setting, StoreGold;
+; UI.ahk and ScreenReader.ahk also use its smaller helpers (SetRate, Recount, CleanNumber and others).
 
 #Requires AutoHotkey v2.0
 

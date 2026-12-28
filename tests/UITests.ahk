@@ -1,4 +1,4 @@
-; UITests.ahk  -  UI tests: start-up, the .ini settings and their migration, the hotkey dialog, the windows
+; UITests.ahk  -  UI tests: start-up, the .ini settings, the hotkey dialog, the windows and the route details
 ; Not a program of its own: tests\RunUI.ahk includes it. Local only, not on CI: every test starts the real app from a
 ; copy of src\ in a folder of its own under %TEMP% (code, item list and icons; never the user's data) and drives its
 ; windows through their own controls. The copy gets a fetched hour for the current hour (ApiFixture), so the start-up
@@ -28,7 +28,7 @@ UITests := [
 
 ; A test that stops every app it started, whether it passed or not. Then every copy it made must still hold the
 ; fixture's rates: a start-up fetch that found a newer hour would have replaced them with GGG's (and asked GGG), and the
-; test would have run on real data. That happened once, on an hour boundary (issues/ui-tests-outputcap-flaky.md).
+; test would have run on real data. That happened once, on an hour boundary (Max stock showed "?" in Test_OutputCap).
 UiTest(name, test) => [name, () => Isolated(test)]
 
 Isolated(test) {

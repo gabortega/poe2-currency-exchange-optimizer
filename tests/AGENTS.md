@@ -2,7 +2,8 @@
 
 **Module:** `src`
 **Test directory:** `tests/`
-**Source module:** `src/Lib/Routing.ahk` (see `src/Lib/AGENTS.md`, "Routing.ahk"); the UI suite runs the whole app
+**Source module:** `src/Lib/Routing.ahk`, `Core.ahk` (name matching) and `ScreenReader.ahk` (recognition), see
+`src/Lib/AGENTS.md`; the UI suite runs the whole app
 
 Two suites: **`Run.ahk`** runs the unit tests of `Routing.ahk`, `Core.ahk` (name matching) and `ScreenReader.ahk` (CI, every push);
 **`RunUI.ahk`** runs the UI tests, which start the real app and drive its windows (local only, see "UI tests" below).
@@ -18,9 +19,9 @@ Two suites: **`Run.ahk`** runs the unit tests of `Routing.ahk`, `Core.ahk` (name
   tests need AutoHotkey, so they run on Windows only; nothing is skipped.
 - No mocks: `Routing.ahk` works on globals, so each test sets them (`Reset`) and builds real rates.
 
-The unit tests were written without AutoHotkey (expected values checked against a Python port of `Routing.ahk`, not
-kept) and have since run on Windows: 25 passed on 28 December 2026, after `Test_InUse` was fixed (a local `own` hid
-`Own()`).
+The Routing tests were written without AutoHotkey (expected values checked against a Python port of `Routing.ahk`, not
+kept) and have since run on Windows. Last run: 147 passed, 0 failed (26 Routing, 7 Core,
+114 ScreenReader); the UI suite: 10 passed, 0 failed.
 
 ## Fixtures
 
@@ -50,7 +51,7 @@ when there is one, as with `| more` or on CI; otherwise a message box), and the 
 `ExpectTrue`, `ExpectFalse`, and `NotInTests(name)` for stand-ins of app functions a test file doesn't load (it throws). `Same` treats `""` and `0` as different, because Routing uses `""` for unknown; objects are
 compared by identity.
 
-### `RoutingTests.ahk` (~360 lines)
+### `RoutingTests.ahk` (~375 lines)
 
 Tests `Routing.ahk`, 26 tests listed in `RoutingTests` (name and function):
 
@@ -83,11 +84,11 @@ speed: 4 readings against 728 made-up names (`SpeedNames`; the item list is git-
 the limit, with a note, if CI is that slow. Declares the main script's globals `Core.ahk` names with harmless
 values, and stubs its `UI.ahk`/`Api.ahk` calls with `NotInTests`.
 
-### `ScreenReaderTests.ahk` (~250 lines) and `fixtures/exchange/gamepad/`
+### `ScreenReaderTests.ahk` (~395 lines) and `fixtures/exchange/gamepad/`
 
 Tests `ScreenReader.ahk` on 112 pictures of the Currency Exchange (controller layout, hence `gamepad/`; a keyboard-and-mouse
 set would get its own folder), 606x578 cut at x 140, y 330 (the area the reader looks at, with both lines of a two-line name) from
-1920x1080 screenshots the user took on 28 December 2026. The PNG files hold the picture only: no metadata (copied pixel
+1920x1080 screenshots the user took. The PNG files hold the picture only: no metadata (copied pixel
 by pixel into a new image; only the `IHDR`, `IDAT`, `IEND` chunks kept; neutral file names). 53 MB in all. The user's local `tests/fixtures/Crop-Screenshot.ps1` (git-excluded) makes them.
 
 - **What is tested:** the reader's own recognition, on the boxes it uses (`RefBoxes`, `RowBox`, moved by the cut):
@@ -102,9 +103,9 @@ by pixel into a new image; only the `IHDR`, `IDAT`, `IEND` chunks kept; neutral 
   closed, so nothing is learned or written.
 - **114 tests:** one per picture for the numbers and both lists, one for all 224 names, which lists every misread, and
   one for `NameFromLetters`.
-- **Regressions caught** (`issues/`): "Perfect" read as "FERFECT" (a second P, checked on four other names); with the
-  second set, 21 names and 2 ratios (`reader-names-and-two-ratios.md`: shapes for Q, Z, a few digits, brackets and the
-  smaller font, apostrophe and hyphen marks, touching digits, the fewest-spaces rule); with the fourth set, J, the other
+- **Regressions caught:** "Perfect" read as "FERFECT" (a second P, checked on four other names); with the
+  second set, 21 names and 2 ratios (shapes for Q, Z, a few digits, brackets and the smaller font, apostrophe and
+  hyphen marks, touching digits, the fewest-spaces rule); with the fourth set, J, the other
   digits, colons, accents, two-line names, the space of the smaller font and the gold font's 1.
 - **Shapes taken from a picture** are named in a comment above them in `LetterShapes`; a picture checks a shape only if
   the shape wasn't taken from it. The small-font H and N come from `grannell-rune-for-divine`; the seven `*-for-grannell-rune` pictures check them
@@ -114,7 +115,7 @@ by pixel into a new image; only the `IHDR`, `IDAT`, `IEND` chunks kept; neutral 
 
 ## UI tests
 
-### `RunUI.ahk` (~20 lines) and `UITests.ahk` (~280 lines)
+### `RunUI.ahk` (~20 lines) and `UITests.ahk` (~350 lines)
 
 Local only, never on CI: they start the real app, show its windows for a moment, and the league check at start-up asks
 GGG for the league list (the one network use; an exception to "no network", accepted because the suite is local). Run
@@ -126,7 +127,7 @@ them after a change to the start-up, the `.ini`, a window or a dialog. Needs `sr
   `ApiFixture(dir, divines)`: three fetched rates for the current hour (Chaos→Exalted 17.5, Chaos→Divine 0.05,
   Divine→Exalted 400, stock 100000, or `divines` Divine Orbs for the last one, to make it run short), so the start-up fetch finds the latest hour loaded and makes no request. Less than a minute before the next hour,
   `ApiFixture` waits for it: otherwise the app finds a newer hour at start-up and fetches GGG's real rates over the
-  fixture (it happened once, `issues/ui-tests-outputcap-flaky.md`). `UiTest` wraps every test so `StopApps` ends each
+  fixture (it happened once: Max stock showed `?` in the OutputCap test). `UiTest` wraps every test so `StopApps` ends each
   app started from the test folder, pass or fail, and then checks that every copy (`UiDirs`) still holds the fixture
   (`Test League`); the runner removes the folder at exit.
 - **Driving:** `WaitWindow(title, dir)` (exact title, `SetTitleMatchMode 3`, and only windows of apps started from that

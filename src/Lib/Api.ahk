@@ -5,6 +5,8 @@
 ; GGG publishes completed hours only, so these are average prices of past trades, not
 ; offers you can take now. They go to ApiBook, apart from the rates read or typed by you.
 ; Pairs that hardly traded, or at an odd price, are left out: they create false profits.
+; Called by the other files: FetchRates, LoadApi, ClearApi, LoadLeague, NewLeague, MarkLeague;
+; by History.ahk also HttpGet, ApiUrl, ReadMarkets.
 
 #Requires AutoHotkey v2.0
 

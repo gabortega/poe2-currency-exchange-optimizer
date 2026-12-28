@@ -67,9 +67,6 @@ comma-separated. The defaults are in the main script, one line each; the docs li
 | `DefaultRateGap` | 5 | % worse than the best row that still counts (changeable in the window, saved as `[Options] Gap`) |
 | `MinEdge` | 1.0 | % a route must beat the direct trade by for `PickRoute`; no longer used by the window, so no longer in `[Settings]` (a `MinEdge` line left there is ignored) |
 | `DefaultGoldCap` | 100000 | "Max gold per trade" until another number is typed (saved as `[Options] MaxGold`, the tick as `MaxGoldOn`) |
-| `PresetItems` | Chaos, Divine, Exalted | always in the Buy and Sell lists |
-| `DefaultBuy` / `DefaultSell` | Exalted / Chaos | the items chosen at start-up and after a reset |
-| `MaxTrades` | 3 | longest route considered |
 
 ### Shared state
 
@@ -92,10 +89,11 @@ Written next to the main script; git-ignored under `/src/` in `.gitignore`.
 
 The user edits `[Settings]` only (see "Settings" above). Section and key names are PascalCase; the `.ini` ignores case
 when reading. The app reads only its current file names and formats: there is no migration from older versions (the
-user removed it, 28 December 2026). `archived/` is created by whatever writes into it (`LogRead`, `OpenHistory`,
+user removed it). `archived/` is created by whatever writes into it (`LogRead`, `OpenHistory`,
 `LeagueFolder`).
 
 ## Dependencies
 
-- **Consumed by:** the user (started directly), `tests/` (includes `Lib/Routing.ahk` only), CI (`/validate`).
+- **Consumed by:** the user (started directly), `tests/` (the unit tests include `Lib/Routing.ahk`, `Lib/Core.ahk` and
+  `Lib/ScreenReader.ahk`; the UI tests run a copy of the whole folder), CI (`/validate`).
 - **Depends on:** AutoHotkey v2; at runtime the network for GGG, PoE2DB and RePoE.
