@@ -75,5 +75,5 @@ Checked on macOS: all four pass on `docs/diagrams/`.
 
 - **Markdown** (`README.md`, `docs/`, the `AGENTS.md` files): no linter; `mkdocs build --strict` catches broken links
   and pages missing from `nav` in `docs/`.
-- **GitHub Actions** (`.github/workflows/tests.yml`): no linter is wired in. A YAML error shows as a failed workflow on
+- **GitHub Actions** (`.github/workflows/*.yml`): no linter is wired in. A YAML error shows as a failed workflow on
   GitHub.

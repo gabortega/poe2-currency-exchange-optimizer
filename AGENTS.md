@@ -57,7 +57,7 @@ import boundaries.
 | Change a setting, a saved file or start-up | `src/AGENTS.md` |
 | Add or fix a test | `tests/AGENTS.md` |
 | Change the docs site or a diagram | `docs/AGENTS.md` |
-| Change CI or the .exe build | `.github/workflows/tests.yml`, `ui-tests.yml`, `build.yml`; "How to Build & Run" ("Compile to .exe") |
+| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `tests.yml`, `ui-tests.yml`, `build.yml`; "How to Build & Run" ("Compile to .exe") |
 
 ## Core Principles
 
@@ -235,8 +235,8 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
 - **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
 - **External programs and sites are not called** in the unit tests; `tests.yml` needs no logins, keys or network beyond
   downloading AutoHotkey. **Only the UI tests use the network** (the content download and GGG's league list), and
-  any test that queries an outside API belongs with them: on CI they run only on `main`, release tags and by hand
-  (`ui-tests.yml`), never on other branches or open pull requests.
+  any test that queries an outside API belongs with them: on CI they run only on `main` and release tags
+  (`ui-tests.yml`, the second stage of `ci.yml`), never on other branches or open pull requests.
 - Run the tests (unit and UI), then the full check, before reporting work as done or committing; report failures as
   they are.
 - `Routing.ahk` is unit-tested, `Core.ahk`'s name matching, and `ScreenReader.ahk`'s recognition on saved screenshots
@@ -335,14 +335,17 @@ pip install --group docs --group lint
 ruff check && deadcode . && pyrefly check && pylint . && python docs/diagrams/generate_all.py && mkdocs build --strict
 ```
 
-then, on Windows, the load check and the tests above, UI tests included. CI (`.github/workflows/tests.yml`) runs all of
-it but the UI tests on every push and pull request: a Linux job for Python and the docs, a Windows job for AutoHotkey.
-`ui-tests.yml` builds the content and runs the UI tests on `main`, release tags and by hand.
+then, on Windows, the load check and the tests above, UI tests included. CI (`.github/workflows/ci.yml`) runs in order
+**Tests → UI tests → Compile and publish .exe**, each stage only after the one before passed; `docs.yml` runs in
+parallel. Tests (`tests.yml`, every push and pull request): all of the above but the UI tests, a Linux job for Python
+and the docs, a Windows job for AutoHotkey. UI tests (`ui-tests.yml`, `main` and `v*` tags only): builds the content,
+runs the UI tests. Build (`build.yml`): see below; on pull requests it follows the tests directly.
 
 ### Compile to .exe
 
 `.github/workflows/build.yml` compiles both scripts (the app and `Build-Content.ahk`) with Ahk2Exe (latest release of `AutoHotkey/Ahk2Exe`, on the
-latest AutoHotkey v2 as base) on pushes to `main`, pull requests and `v*` tags, and uploads the folder as the
+latest AutoHotkey v2 as base) on pushes to `main`, pull requests and `v*` tags, as the last stage of `ci.yml` (after
+the tests, and on `main` and tags after the UI tests), and uploads the folder as the
 `PoE2-CX-Optimizer` artifact, with a second app exe built without `ScreenReader.ahk`
 (`PoE2-CX-Optimizer-no-screen-capture.exe`, same folder and data files); a `v*` tag also attaches the folder as a
 release zip (to the release made on GitHub, or a new one). Locally, on Windows, with Ahk2Exe
@@ -367,10 +370,11 @@ poe2-currency-exchange-optimizer/
 ├── .gitattributes                    ← LF line endings everywhere
 ├── pyproject.toml                    ← Python tool pins and settings (docs and lint groups)
 ├── mkdocs.yml                        ← Documentation site config (docs_dir: docs)
-├── .github/workflows/tests.yml       ← CI: AutoHotkey on Windows, Python and docs on Linux
-├── .github/workflows/ui-tests.yml    ← UI tests with downloaded content; main, v* tags and by hand only
-├── .github/workflows/build.yml       ← Compile to .exe with Ahk2Exe; release zip on v* tags
-├── .github/workflows/docs.yml        ← Build the docs site and publish it on GitHub Pages (main)
+├── .github/workflows/ci.yml          ← The pipeline: triggers and order, Tests -> UI tests -> Build
+├── .github/workflows/tests.yml       ← Stage 1: AutoHotkey on Windows, Python and docs on Linux
+├── .github/workflows/ui-tests.yml    ← Stage 2: UI tests with downloaded content; main and v* tags only
+├── .github/workflows/build.yml       ← Stage 3: compile to .exe with Ahk2Exe; release zip on v* tags
+├── .github/workflows/docs.yml        ← In parallel: build the docs site and publish it on GitHub Pages (main)
 ├── lint/
 │   └── AGENTS.md                     ← Linting & static analysis guidelines
 ├── docs/
@@ -402,9 +406,9 @@ screenshots show that the icons, paging, sorting and loops work. No confirmation
 9. Hide API rates, and the search filter menu.
 10. The new-league check: set `[Content] League` in the `.ini` to an old name, then start the app. Also try it offline.
 11. `Build-Content.ahk`'s other modes: `league`, and a run by hand that asks before replacing `items.jsonl`.
-12. The CI workflows on GitHub's runners: `tests.yml`, and `ui-tests.yml` (rehearsed locally on a clean copy: content
-    built, 10 UI tests passed). Open on the runner: a desktop for the windows, the screen size, and whether poe2db.tw
-    answers GitHub's runners.
+12. The order in `ci.yml` (stages as reusable workflows) on GitHub. The UI tests have run there once, as their own
+    workflow: content built, 9 of 10 passed; the restart test's failure (an 8.3 short `TEMP`) is fixed and checked
+    locally, not yet on the runner.
 13. The build workflow and the compiled exe: the Ahk2Exe command line, the first-start download through
     `Build-Content.exe`, and a release from a `v*` tag.
 14. The Pages workflow (`docs.yml`) and the published site.

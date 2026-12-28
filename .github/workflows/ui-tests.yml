@@ -1,14 +1,12 @@
 # The UI tests (tests\RunUI.ahk) on Windows: they start the real app and drive its windows. Unlike tests.yml, this needs
 # the network: Build-Content.ahk downloads the item list and icons (PoE2DB, RePoE; never committed, see
-# src/content/AGENTS.md), and the app asks GGG for the league list at every start. So it runs only on main (a merged
-# pull request is a push to main), on release tags, and by hand; never on other branches or open pull requests.
+# src/content/AGENTS.md), and the app asks GGG for the league list at every start. So ci.yml runs it only on main (a
+# merged pull request is a push to main) and on release tags, after the tests passed; never on other branches or open
+# pull requests. The build waits for it.
 name: UI tests
 
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

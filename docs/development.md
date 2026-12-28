@@ -66,14 +66,18 @@ language can't make sense of) in every included file:
 right away rather than by a user. Here, the server is GitHub Actions, and each *workflow* is a YAML file in
 `.github/workflows/` that lists the steps to run.
 
+The workflows run in a fixed order, each only after the one before it passed: **Tests → UI tests → Compile and
+publish .exe**, controlled by `ci.yml`. A broken test therefore never reaches a release. The documentation site builds
+and publishes beside them, on its own.
+
 | Workflow | Runs on | Job | Steps |
 |---|---|---|---|
 | `tests.yml` | every push and pull request | AutoHotkey (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/ScreenReader.ahk` (no unset-variable warning, so no call into the missing file), runs the unit tests |
 | `tests.yml` | every push and pull request | Python and documentation (Linux) | Runs the Python linters on the diagram scripts, generates the diagrams, builds this site |
-| `ui-tests.yml` | pushes to `main` (merged pull requests included), tags `v*`, by hand | UI tests (Windows) | Builds the item list and icons as the tool's first start does, then runs the UI tests. Only there, because both use the network |
-| `build.yml` | pushes to `main`, pull requests, tags `v*` | Compile to .exe (Windows) | Compiles the tool with Ahk2Exe twice, `PoE2-CX-Optimizer.exe` and, without `Lib/ScreenReader.ahk`, `PoE2-CX-Optimizer-no-screen-capture.exe`, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
+| `ui-tests.yml` | after the tests, on pushes to `main` (merged pull requests included) and tags `v*` | UI tests (Windows) | Builds the item list and icons as the tool's first start does, then runs the UI tests. Only there, because both use the network |
+| `build.yml` | last: after the UI tests on `main` and tags `v*`, after the tests on pull requests | Compile to .exe (Windows) | Compiles the tool with Ahk2Exe twice, `PoE2-CX-Optimizer.exe` and, without `Lib/ScreenReader.ahk`, `PoE2-CX-Optimizer-no-screen-capture.exe`, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
 | `build.yml` | tags `v*` | Publish the release (Linux) | Zips the compiled folder and attaches it to the GitHub release named after the tag, creating the release when it does not exist |
-| `docs.yml` | pushes to `main` | Build the site, publish on GitHub Pages (Linux) | Builds this site as `tests.yml` does, and publishes it at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
+| `docs.yml` | pushes to `main`, in parallel with the rest | Build the site, publish on GitHub Pages (Linux) | Builds this site as `tests.yml` does, and publishes it at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
 
 A *linter* is a tool that reads code without running it and flags likely mistakes and style problems. AutoHotkey v2
 has none, which is why the load check and the unit tests stand in for one.
@@ -98,8 +102,9 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-A *tag* is a name pinned to one commit, such as `v1.0.0`. Pushing it starts `build.yml`, which builds that exact commit
-and attaches the zip to a GitHub release of the same name.
+A *tag* is a name pinned to one commit, such as `v1.0.0`. Pushing it starts the pipeline for that exact commit: the
+tests, the UI tests, then `build.yml`, which builds it and attaches the zip to a GitHub release of the same name. A
+failing test stops the release.
 
 ## Documentation
 

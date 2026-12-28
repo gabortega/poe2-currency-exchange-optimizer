@@ -1,0 +1,38 @@
+# The pipeline, in order: Tests -> UI tests -> Compile and publish the .exe. Each stage is a reusable workflow of its own
+# (tests.yml, ui-tests.yml, build.yml) and runs only when the stage before it passed. docs.yml runs beside it, on its own.
+#   Tests      every push and pull request, and by hand
+#   UI tests   main and v* tags only (a merged pull request is a push to main): they use the network
+#   Build      main, pull requests, v* tags and by hand; on a v* tag it also publishes the release
+# Where the UI tests are skipped (a pull request), the build follows the tests directly.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
+
+  ui-tests:
+    name: UI tests
+    needs: tests
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/ui-tests.yml
+
+  build:
+    name: Compile and publish .exe
+    needs: [tests, ui-tests]
+    # Runs after the UI tests passed, or after the tests alone where the UI tests don't run (skipped).
+    if: >-
+      !cancelled() && needs.tests.result == 'success'
+      && (needs.ui-tests.result == 'success' || needs.ui-tests.result == 'skipped')
+      && (github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: write                                # the release job attaches the zip to the GitHub release

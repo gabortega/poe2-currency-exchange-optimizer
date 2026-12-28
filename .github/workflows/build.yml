@@ -2,14 +2,12 @@
 # run it from as an artifact. A tag such as v1.0.0 also publishes it as a zip on a GitHub release.
 # The exe needs no AutoHotkey installed: Build-Content is compiled too, and the app runs Build-Content.exe when it is
 # compiled itself (RequireContent, src/Lib/Icons.ahk).
+# The last stage of ci.yml: on main, pull requests, v* tags and by hand, once the tests (and, on main and tags, the UI
+# tests) passed. The caller grants contents: write for the release job.
 name: Build
 
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

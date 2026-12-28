@@ -7,7 +7,7 @@
 
 #Requires AutoHotkey v2.0
 
-global UiRoot   := A_Temp "\PoE2-CX-Optimizer-UITests"
+global UiRoot   := LongPath(A_Temp) "\PoE2-CX-Optimizer-UITests"
 global AppTitle := "PoE2 CX Optimizer"
 global KeyTitle := "PoE2 CX Optimizer - hotkeys not valid"
 global UiDirs   := []                           ; the copies the running test made (NewApp), checked after it
@@ -26,6 +26,18 @@ UITests := [
 ]
 
 ; ================================================================ helpers
+
+; A path without 8.3 short names. GitHub's runners give TEMP as C:\Users\RUNNER~1\...; an app restarted by Reload runs
+; under its long path, so FromFolder and StopApps would miss it: the restart test failed, and the app left running kept
+; the job waiting. Seen on CI, then reproduced locally with TEMP set to a short path.
+LongPath(path) {
+    size := DllCall("GetLongPathNameW", "str", path, "ptr", 0, "uint", 0, "uint")
+    if !size
+        return path
+    long := Buffer(size * 2)
+    DllCall("GetLongPathNameW", "str", path, "ptr", long, "uint", size, "uint")
+    return StrGet(long)
+}
 
 ; A test that stops every app it started, whether it passed or not. Then every copy it made must still hold the
 ; fixture's rates: a start-up fetch that found a newer hour would have replaced them with GGG's (and asked GGG), and the

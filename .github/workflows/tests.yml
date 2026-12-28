@@ -1,11 +1,10 @@
 # AutoHotkey on Windows: every script loads, then the unit tests in tests\.
 # Python and the docs on Linux: the linters on docs/diagrams/, the diagrams, and a strict build of the site.
+# The first stage of ci.yml, which starts it (every push and pull request) and runs the UI tests after it.
 name: Tests
 
 on:
-  push:
-  pull_request:
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

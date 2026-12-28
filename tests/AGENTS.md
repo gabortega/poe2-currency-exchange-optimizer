@@ -124,14 +124,19 @@ They start the real app and show its windows for a moment, and the league check 
 list (their one network use, besides the content). **Run them before every commit**, with the unit tests, and tell the
 user to run them too. Needs `src/content/items.jsonl` and the icons (exit code 2 without them).
 
-**On CI:** `.github/workflows/ui-tests.yml`, on pushes to `main` (a merged pull request is one), on `v*` tags and by
-hand only, never on other branches or open pull requests, since it uses the network. It runs
+**On CI:** `.github/workflows/ui-tests.yml`, the second stage of `ci.yml` (after the unit tests, before the build), on
+pushes to `main` (a merged pull request is one) and `v*` tags only, never on other branches or open pull requests,
+since it uses the network. It runs
 `src/content/Build-Content.ahk auto` on the checkout first, which downloads the item list (PoE2DB) and icons (RePoE)
 as the app's first start does, then `RunUI.ahk`. Rehearsed locally on a clean copy of `src/` and `tests/`: content built
-in 140 s (728 items, 728 icons), 10 UI tests passed in 56 s. Not yet run on GitHub's runners.
+in 140 s (728 items, 728 icons), 10 UI tests passed in 56 s. On GitHub's runner (Windows Server 2025): the windows work
+and PoE2DB answers (content in about a minute, 728 items and icons); the restart test failed and the job hung, because
+the runner's `TEMP` is an 8.3 short path (`RUNNER~1`): fixed with `LongPath` (below), reproduced and checked locally
+with `TEMP` set to a short path.
 
 - **Isolation:** `NewApp(ini, reader)` copies `src/` (main script, `Lib/`, `content/`; never the user's data) to
-  `%TEMP%\PoE2-CX-Optimizer-UITests\<n>`, optionally without `ScreenReader.ahk`, writes the `.ini` as UTF-16, and adds
+  `%TEMP%\PoE2-CX-Optimizer-UITests\<n>` (`TEMP` as a long path, `LongPath`: an app restarted by `Reload` runs under
+  its long path, and the folder checks must match it), optionally without `ScreenReader.ahk`, writes the `.ini` as UTF-16, and adds
   `ApiFixture(dir, divines)`: three fetched rates for the current hour (Chaos→Exalted 17.5, Chaos→Divine 0.05,
   Divine→Exalted 400, stock 100000, or `divines` Divine Orbs for the last one, to make it run short), so the start-up fetch finds the latest hour loaded and makes no request. Less than a minute before the next hour,
   `ApiFixture` waits for it: otherwise the app finds a newer hour at start-up and fetches GGG's real rates over the
