@@ -23,9 +23,13 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Get AutoHotkey v2
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $dir = Join-Path $env:RUNNER_TEMP "ahk"
-          Invoke-WebRequest "https://www.autohotkey.com/download/ahk-v2.zip" -OutFile "$dir.zip"
+          # From AutoHotkey's GitHub releases: autohotkey.com answers runners with a Cloudflare challenge page.
+          # "Latest" is the newest stable v2; pre-releases (v2.1 alphas) are skipped.
+          gh release download --repo AutoHotkey/AutoHotkey --pattern "AutoHotkey_*.zip" --output "$dir.zip"
           Expand-Archive "$dir.zip" -DestinationPath $dir
           $exe = Join-Path $dir "AutoHotkey64.exe"
           if (!(Test-Path $exe)) { throw "AutoHotkey64.exe not found in the download" }

@@ -181,9 +181,10 @@ Python linters run there and on Linux CI; the AutoHotkey checks run on Windows C
 
 ## Dependency Upgrades
 
-1. **AutoHotkey:** CI downloads the latest v2 zip; when a new v2 release changes behaviour, read its changelog for the
-   functions the app uses (`Gui`, `ListView`, `IniRead`, `Download`, `ComObject`, `RegExMatch`), rerun the tests and
-   the load check, and update "Software Requirements".
+1. **AutoHotkey:** CI downloads the latest stable v2 zip from the `AutoHotkey/AutoHotkey` GitHub releases
+   (autohotkey.com answers runners with a Cloudflare challenge); when a new v2 release changes behaviour, read its
+   changelog for the functions the app uses (`Gui`, `ListView`, `IniRead`, `Download`, `ComObject`, `RegExMatch`),
+   rerun the tests and the load check, and update "Software Requirements".
 2. **PoE2DB and RePoE:** when `Build-Content.ahk` finds fewer than 100 items or more items without an id, compare the
    page or `base_items.min.json` with the patterns in `src/content/AGENTS.md`, update the parser, and rebuild.
 3. **GGG's API:** the formats the app relies on are described in `src/Lib/AGENTS.md` ("Api.ahk"); a change there is
