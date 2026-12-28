@@ -121,13 +121,13 @@ Test_FindRateExcluded() {
 
 Test_InUse() {
     Reset()
-    own := Own("A", "B", 2, "", 5), api := Fetched("A", "B", 3, "", 30)
-    Expect(InUse("A|B"), own, "own rate younger than OwnFirst")
-    own.t := A_TickCount - 20 * 60000
+    ownEntry := Own("A", "B", 2, "", 5), api := Fetched("A", "B", 3, "", 30)  ; not "own": names ignore case, it would hide Own()
+    Expect(InUse("A|B"), ownEntry, "own rate younger than OwnFirst")
+    ownEntry.t := A_TickCount - 20 * 60000
     Expect(InUse("A|B"), api, "fresh fetched rate once OwnFirst has passed")
     api.t := A_TickCount - 180 * 60000
-    Expect(InUse("A|B"), own, "own rate when the fetched one is stale and older")
-    own.t := A_TickCount - 300 * 60000
+    Expect(InUse("A|B"), ownEntry, "own rate when the fetched one is stale and older")
+    ownEntry.t := A_TickCount - 300 * 60000
     Expect(InUse("A|B"), api, "stale fetched rate that is newer")
     Fetched("C", "D", 1)
     Expect(InUse("C|D"), ApiBook["C|D"], "only a fetched rate")
