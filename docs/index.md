@@ -12,8 +12,14 @@ Rates come from three sources:
 - **Typing.** **Edit Rates > Create** stores a rate entered by hand.
 
 !!! note "Screen access"
-    The tool only reads the screen. It never sends a key or a click to the game, and it reads once per press of
-    **F6**. No timer reads the screen.
+    The tool only reads the screen, and only on a manual press of **F6**: it reads once per press, and no timer reads
+    the screen. It never sends a key or a click to the game.
+
+    Screen reading currently supports only the controller (gamepad) layout of the Currency Exchange. The
+    keyboard-and-mouse layout cannot be read yet; its rates can be typed in or fetched from GGG.
+
+The tool is offered in two versions: one with screen capture, and one without it, which has no **F6** hotkey and takes
+its rates from GGG and from typing only (see [Installation](installation.md#compiled-version)).
 
 ## Quick start
 

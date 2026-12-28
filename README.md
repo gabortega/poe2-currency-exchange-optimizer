@@ -4,7 +4,14 @@ A Windows tool, written in AutoHotkey v2, for the Currency Exchange of Path of E
 (read from the screen, typed, or fetched from Grinding Gear Games) and compares the direct trade between two items with
 routes through one or two other items. It also finds loops that end with more of an item than they started with.
 
-The tool only reads the screen. It never sends a key or a click to the game.
+The tool only reads the screen, and only when the user presses **F6**: there is no automatic or timed capture. It never
+sends a key or a click to the game. Screen reading currently supports only the controller (gamepad) layout of the
+Currency Exchange; the keyboard-and-mouse layout cannot be read yet.
+
+The tool is offered in two versions: with screen capture, and without it (`-no-screen-capture`), which takes its rates
+only from GGG's API and from rates typed by hand.
+
+> Note: this repository's code and documentation were written with the help of AI assistants.
 
 ## Quick start
 

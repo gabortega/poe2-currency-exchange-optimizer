@@ -7,6 +7,7 @@
 | Operating system | Windows |
 | [AutoHotkey](https://www.autohotkey.com/) | Version 2 |
 | Path of Exile 2 | **Windowed Fullscreen** mode |
+| Game interface | The controller (gamepad) layout of the Currency Exchange, for screen reading. The keyboard-and-mouse layout is not supported yet |
 | Screen | 16:9. The screen positions were measured at 1920×1080 and are scaled to other 16:9 sizes. Other layouts need **Calibrate** (see [Usage](usage.md#calibration)) |
 | Internet connection | Required on the first start, for the item list and the icons |
 
