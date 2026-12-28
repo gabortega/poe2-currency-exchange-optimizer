@@ -95,5 +95,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           zip -r "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" PoE2-CX-Optimizer
-          gh release create "$GITHUB_REF_NAME" "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" \
-            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+          # A release made by hand on GitHub (which creates the tag) keeps its notes: the zip is only attached to it.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" \
+              --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+          fi
