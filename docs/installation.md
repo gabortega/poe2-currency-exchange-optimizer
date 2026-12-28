@@ -12,8 +12,10 @@
 
 ## Compiled version
 
-Each GitHub release holds a zip with the compiled tool, `PoE2-CX-Optimizer.exe`, which runs without AutoHotkey. After
-extracting the zip, start `PoE2-CX-Optimizer.exe`; the first start then proceeds as described below, with
+Each GitHub release holds two zips with the compiled tool, `PoE2-CX-Optimizer.exe`, which runs without AutoHotkey:
+`PoE2-CX-Optimizer-<version>.zip` with screen capture, and `PoE2-CX-Optimizer-<version>-no-screen-capture.zip`
+without it (compiled without `Lib/ScreenReader.ahk`, see [Usage](usage.md)). After extracting either zip, start
+`PoE2-CX-Optimizer.exe`; the first start then proceeds as described below, with
 `content/Build-Content.exe` in place of `content/Build-Content.ahk`. The rest of this page describes the script
 version.
 

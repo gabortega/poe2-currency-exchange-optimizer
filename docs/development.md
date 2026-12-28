@@ -30,10 +30,10 @@ file:
 
 | Workflow | Runs on | Job | Steps |
 |---|---|---|---|
-| `tests.yml` | every push and pull request | AutoHotkey (Windows) | Downloads AutoHotkey v2, checks that every script loads, runs the unit tests |
+| `tests.yml` | every push and pull request | AutoHotkey (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/ScreenReader.ahk` (no unset-variable warning, so no call into the missing file), runs the unit tests |
 | `tests.yml` | every push and pull request | Python and documentation (Linux) | Runs the Python linters on the diagram scripts, generates the diagrams, builds this site |
-| `build.yml` | pushes to `main`, pull requests, tags `v*` | Compile to .exe (Windows) | Compiles the tool with Ahk2Exe and uploads the folder as the `PoE2-CX-Optimizer` artifact |
-| `build.yml` | tags `v*` | Publish the release (Linux) | Zips the compiled folder and attaches it to a GitHub release named after the tag |
+| `build.yml` | pushes to `main`, pull requests, tags `v*` | Compile to .exe (Windows) | Compiles the tool with Ahk2Exe twice, with and without `Lib/ScreenReader.ahk`, and uploads the folders as the `PoE2-CX-Optimizer` and `PoE2-CX-Optimizer-no-screen-capture` artifacts |
+| `build.yml` | tags `v*` | Publish the release (Linux) | Zips both compiled folders and attaches them to the GitHub release named after the tag, creating the release when it does not exist |
 | `docs.yml` | pushes to `main` | Build the site, publish on GitHub Pages (Linux) | Builds this site as `tests.yml` does, and publishes it at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
 
 ## Compiled version

@@ -8,8 +8,8 @@ The tool only reads the screen. It never sends a key or a click to the game.
 
 ## Quick start
 
-The compiled tool, which needs no AutoHotkey, is attached to each GitHub release: extract the zip and start
-`PoE2-CX-Optimizer.exe`. To run the scripts instead:
+The compiled tool, which needs no AutoHotkey, is attached to each GitHub release, with screen capture or without it
+(`-no-screen-capture`): extract the zip and start `PoE2-CX-Optimizer.exe`. To run the scripts instead:
 
 1. Install [AutoHotkey v2](https://www.autohotkey.com/) on Windows.
 2. Copy the `src/` folder to any location.

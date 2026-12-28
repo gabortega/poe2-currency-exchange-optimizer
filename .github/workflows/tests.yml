@@ -47,6 +47,24 @@ jobs:
             "$script loads"
           }
 
+      # The app must also work without the optional Lib\ScreenReader.ahk. A call from another file to one of its
+      # functions still loads (AutoHotkey v2 fails only when the line runs), but #Warn VarUnset reports it; StdOut keeps
+      # the warning out of a dialog, which would hang the job. The check script sits next to the main script, so
+      # A_ScriptDir and the Lib paths are the app's own.
+      - name: Check that the app loads with and without the screen reader
+        timeout-minutes: 2
+        run: |
+          foreach ($variant in "with", "without") {
+            $dir = Join-Path $env:RUNNER_TEMP "app-$variant-screen-reader"
+            Copy-Item -Recurse src $dir
+            if ($variant -eq "without") { Remove-Item "$dir\Lib\ScreenReader.ahk" }
+            Set-Content "$dir\WarnCheck.ahk" "#Warn VarUnset, StdOut`n#Include `"%A_ScriptDir%\PoE2-CX-Optimizer.ahk`"" -Encoding utf8
+            $output = & $env:AHK /ErrorStdOut /validate "$dir\WarnCheck.ahk" 2>&1 | Out-String
+            $output | Out-Host
+            if ($LASTEXITCODE -or $output -match "Warning|Error") { throw "The app does not load $variant ScreenReader.ahk" }
+            "The app loads $variant ScreenReader.ahk"
+          }
+
       - name: Run the unit tests
         timeout-minutes: 5
         run: |

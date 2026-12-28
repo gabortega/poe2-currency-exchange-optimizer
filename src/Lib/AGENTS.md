@@ -140,7 +140,8 @@ and returned nothing for the game's text.
 
 - `items.jsonl` and the icons are mandatory: `RequireContent` runs before the window opens.
 - The app must also work without `ScreenReader.ahk`. It then says explicitly that screen capture and the F6 hotkey are
-  disabled.
+  disabled. Other files reach it only through `Reader`: a direct call to one of its functions loads without error but
+  fails when it runs; CI (`tests.yml`) loads the app without the file under `#Warn VarUnset` to catch that.
 - Changes in Edit Rates wait for OK or Apply. In the main table, Exclude? takes effect at once.
 - Dark theme, with thin frames around sections. The bottom buttons (Calibrate and so on, OK/Cancel/Apply, Save/Close)
   are outside the frames.
