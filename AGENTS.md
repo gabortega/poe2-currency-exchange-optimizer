@@ -1,0 +1,396 @@
+# AGENTS.md — PoE2 Currency Exchange Optimizer
+
+## Repository Overview
+
+**PoE2 Currency Exchange Optimizer** — a Windows tool in **AutoHotkey v2** for the Path of Exile 2 Currency Exchange.
+It collects exchange rates (read from the screen with F6, typed in, or fetched hourly from GGG's public exchange API),
+compares the direct trade with routes through up to two other items, and finds loops that end with more than they
+started with. The entry point is `src/PoE2-CX-Optimizer.ahk` (settings, globals, start-up order); state is saved in
+`PoE2-CX-Optimizer.ini` and a few text and CSV files next to it. The user documentation is a MkDocs Material site
+(`docs/`); the only Python is its diagram scripts.
+
+### Module Structure
+
+One module, the app folder **`src/`**, which is what the user copies to Windows and runs. AutoHotkey has one global
+namespace: every included file sees every function and global, so the "packages" below are files with a role, not
+import boundaries.
+
+- **`src/`** — the main script, and the folders the app expects next to it (see `src/AGENTS.md`).
+  - **`src/Lib/`** — the app's code, `#Include`d by the main script (see `src/Lib/AGENTS.md`).
+  - **`src/content/`** — `Build-Content.ahk`, which builds the item list and icons, and the app icon (see
+    `src/content/AGENTS.md`).
+- **`tests/`** — unit tests for `src/Lib/Routing.ahk` (see `tests/AGENTS.md`).
+- **`docs/`** — the user documentation site (see `docs/AGENTS.md`); `mkdocs.yml` at the root.
+- **`lint/`** — the linting notes (see `lint/AGENTS.md`); the Python tool settings are in `pyproject.toml`.
+
+> **Principle:** `src/Lib/Routing.ahk` is the core: it must not touch the screen, a window or a file, and must not call
+> functions of the other `Lib` files. Everything else may call it. The other files do call each other both ways (UI
+> calls Core, Core calls `SetStatus` in UI): don't add new cycles, and don't refactor the existing ones unasked.
+
+### Key Files
+
+- **`src/PoE2-CX-Optimizer.ahk`** — settings and shared globals, start-up order (`RenameOldFiles` first, then
+  `LoadItems`, `RequireContent`, the window, the saved rates, the hotkeys).
+- **`src/Lib/`** — `Core.ahk` (rates in and out, saving), `Routing.ahk` (route logic), `UI.ahk` (windows and wording),
+  `Icons.ahk` (content check, icons, custom drawing), `Api.ahk` (GGG API, league check), `History.ahk` (hourly
+  history), `ScreenReader.ahk` (optional screen reader).
+- **`src/content/Build-Content.ahk`** — a separate script: builds `items.jsonl` and downloads the icons.
+
+### Resources
+
+- **`src/content/items.jsonl`** and **`src/content/icon/`** — built on the user's machine by `Build-Content.ahk`;
+  git-ignored, never committed (PoE2DB data is CC BY-NC-SA 3.0, the artwork is GGG's).
+- **`src/content/app.ico`** — the app icon (Exalted > Vaal > Divine).
+- **`PoE2-CX-Optimizer.ini`** — written next to the main script; two options are for the user to edit, `[options]`
+  `league` and `own rate minutes` (see `src/AGENTS.md`, "Saved data").
+
+## Start Here: What to Read for Your Task
+
+| Task | Read |
+|---|---|
+| Change how routes, rates, stock or gold are worked out | `src/Lib/AGENTS.md` ("Routing.ahk", "Rules to keep"), `tests/AGENTS.md` |
+| Change a window, a column or wording | `src/Lib/AGENTS.md` ("UI.ahk", "AutoHotkey pitfalls") |
+| Change screen reading or calibration | `src/Lib/AGENTS.md` ("ScreenReader.ahk") |
+| Change fetching from GGG or the league check | `src/Lib/AGENTS.md` ("Api.ahk", "History.ahk", "Game and API") |
+| Change the item list or icon download | `src/content/AGENTS.md` |
+| Change a setting, a saved file or start-up | `src/AGENTS.md` |
+| Add or fix a test | `tests/AGENTS.md` |
+| Change the docs site or a diagram | `docs/AGENTS.md` |
+| Change CI or the .exe build | `.github/workflows/tests.yml`, `build.yml`; "How to Build & Run" ("Compile to .exe") |
+
+## Core Principles
+
+1. **Start from the project's verified references** (`tests/RoutingTests.ahk` for route numbers, the "Rules to keep" in
+   `src/Lib/AGENTS.md` for behaviour), not from memory or outside sources. When a task needs something they don't
+   cover, add it there with a test.
+2. **Trace every unexpected result to the source of truth before explaining it.** The source of truth is the code that
+   decides the behaviour: this repository's, or an outside source's (PoE2DB's page, RePoE's `base_items.min.json`,
+   GGG's API answers). Read it, cite the file and the function, then decide which of these it is:
+    - the behaviour is real: change the design or the expectation, and record the lesson where it belongs;
+    - the tool is wrong: fix it with a regression test;
+    - the reference is wrong: correct it through its own workflow.
+
+   Never guess a cause, tune a tolerance until a test passes, or report a number nobody ran.
+3. **Report only what was run.** Numbers come from running the code, not from arithmetic alone; failures and skipped
+   steps are reported as they are. AutoHotkey runs only on Windows: on another machine, say that nothing was run, and
+   what was checked instead (a port, CI).
+4. **Never fit the test to the result.** Don't widen a tolerance, reword a claim or weaken an assertion until it passes.
+   When a fix legitimately changes an expected value, say why in a comment next to the new value.
+
+## Scope & Guidelines for Agents
+
+- **This source code is agent-written.** Any modifications must keep logic condensed and follow the original
+  programming style as closely as possible without compromising function. Do not expand, verbose-ify, or restructure
+  existing patterns.
+- **When proposing source code changes**, agents must always advise the human user to **consult with a domain expert
+  before committing**.
+- **Do not modify source code** unless the user has explicitly asked for it, or a run exposes a bug in the code
+  (Core Principle 2). Every such fix comes with a regression test that fails without it, where the code is testable.
+- **`src/Lib/Routing.ahk`** houses every number the user acts on (which rate counts, routes, min and max stock, gold,
+  the recommendation). **Exercise extra caution** before making any changes — verify thoroughly against the test suite
+  before proposing edits.
+- **The game and GGG's servers are shared resources.** Read the screen only on F6, never send input to the game, and
+  keep every request to GGG behind `HttpGet` (pause between requests, `Retry-After`, rate-limit headers).
+- **Never block the app's single thread** with a long wait: AutoHotkey runs one thread, and a click is ignored while
+  the same control's previous handler runs. Long work starts from `SetTimer(..., -1)`, as `FetchRates` does.
+- **`src/Lib/Routing.ahk` must not depend on the other `Lib` files** or touch the screen, a window or a file.
+- **Plan changes on a per-file basis.** During planning, favour the smallest possible change first — fix or extend
+  within a single file before considering changes that span several. Do not attempt cross-file refactorings eagerly;
+  only propose them when there is no viable single-file alternative and the user has explicitly agreed.
+- Focus assistance on **running the tool**, **running tests**, and **explaining behaviour**. Do not refactor,
+  reorganise, or add features unless the user asks.
+- If a user has identified a bug, **confirm it by running the code** and question them thoroughly to ensure that what
+  they have verified is indeed a bug and not a feature.
+- When requested to add a feature, **loop through all the existing logic** to assess whether the feature can be derived
+  from existing logic (an option, a probe, a script).
+- **`../repository-template` is the reference this layout follows, and is read-only.** Never edit it.
+- **Code flaws are noted, not chased.** A flaw spotted outside the task is recorded once (`issues/`, created when
+  needed: a short report of what went wrong, what was expected, the command that showed it, the cause when known, and a
+  copy of the input that showed it), then the task goes on.
+
+### Working Conduct
+
+- The person you work for answers for everything you produce: make it reviewable. Say what you changed, what you ran
+  and its result, and what you couldn't verify; never present a draft (an issue, a pull request text) as finished work
+  to forward unread.
+- **Act instead of narrating.** When a tool call fails, re-read the error and change the approach; never retry it
+  unchanged.
+- **When the goal is met and validated, stop.** Don't invent follow-up verification.
+- **Stop long-running checks before editing the code they test**, and rerun them after.
+- **Commit or push only when asked, in that message.** The user resets commits made on an agent's own initiative.
+  Never commit secrets, build output, virtual environments, or the app's data files.
+
+### Working with the User
+
+- Plain, short answers. Say which files changed and what to check.
+- Requests come as many small steps. Change only what is asked, and mention side effects.
+- Say honestly what was and wasn't tested.
+- The app runs on Windows, at 1920x1080, with PoE2 in Windowed Fullscreen and the controller UI.
+- The user runs the app from a folder of their own on Windows, separate from this repository. That folder also holds
+  the user's data (see `src/AGENTS.md`, "Saved data"): don't delete or overwrite it.
+
+### Package-Specific Source Notes
+
+- **`src/`** — every path is built from `A_ScriptDir`; the data files are written next to the main script, so the
+  layout of `src/` is the layout the user's folder must keep.
+- **`src/Lib/`** — the app must also work without `ScreenReader.ahk` (`#Include "*i ..."`); reach it only through the
+  global `Reader`.
+- **`src/content/`** — `Build-Content.ahk` is a separate program the app runs with `RunWait`; its modes and exit codes
+  are a contract with `RequireContent` in `src/Lib/Icons.ahk`.
+
+## Code Style
+
+- **AutoHotkey v2** follows the style of the existing files; there is no formatter or linter for AutoHotkey v2 (see
+  `lint/AGENTS.md`). The load check (`/validate`) and the unit tests run in CI.
+- **Python** (the diagram scripts only) follows PEP 8 at 120 columns, enforced by ruff (`pyproject.toml`).
+- **Full words for names**: `rate`, `route`, `stock`, not `r`, `s`. Existing short names in the AutoHotkey files
+  (`m` for a match, `c` for a candidate, `a`/`b` for the two sides of a ratio) stay as they are; new code uses full
+  words. AutoHotkey names ignore case: a new local must not share its name with a global, a function or a keyword
+  (`loop`), whatever the case.
+- **Comments explain why, briefly**, one or two lines above a function or at the end of a line, as the files do now.
+- **One fact, one place.** Settings live at the top of the main script and are referenced, not copied; wording lives
+  in `UI.ahk`.
+- **Keep it condensed:** match the surrounding code's density and naming; no restructuring nobody asked for.
+- **AutoHotkey specifics:** 4-space indentation; `global` declarations at file top for shared state; `try` around file
+  and network calls whose failure must not stop the app; `Critical` in functions that fill or loop over a table.
+
+## Linting & Static Analysis
+
+See **`lint/AGENTS.md`** for the tools, their settings and the commands.
+
+- **AutoHotkey:** no linter exists for v2; `/validate` (every script loads, CI) and the unit tests stand in for it.
+- **Python:** ruff, deadcode, pylint (duplicates only) and Pyrefly, pinned in `pyproject.toml`, run in CI.
+- **Findings are fixed, not silenced.** A finding the code can't avoid is suppressed at its line, with the reason in a
+  comment, and **only with the person's approval**; never by turning a rule off or widening an exclusion list.
+- Run every tool before reporting work as done; CI runs them too.
+
+## Cross-platform
+
+The app is Windows-only (AutoHotkey). The repository is also worked on from macOS: the docs, the diagrams and the
+Python linters run there and on Linux CI; the AutoHotkey checks run on Windows CI.
+
+- **Paths:** in AutoHotkey, built from `A_ScriptDir` with `\`; in Python, with `pathlib`. A path written in the docs
+  uses `/` unless it is a Windows command.
+- **Text encoding:** UTF-8, said explicitly (`FileRead(path, "UTF-8")`, `FileOpen(path, "w", "UTF-8-RAW")`,
+  `encoding="utf-8"`).
+- **Line endings:** `.gitattributes` keeps text files LF in every working tree (`* text=auto eol=lf`; `.bat`/`.cmd`
+  CRLF). AutoHotkey reads LF files without trouble.
+- **Processes:** AutoHotkey starts `Build-Content.ahk` with `RunWait` and the quoted interpreter path (`A_AhkPath`);
+  Python starts scripts with `sys.executable`.
+- **Documented commands** use POSIX shell form, except the AutoHotkey ones, which are Windows commands.
+
+## Dependency Upgrades
+
+1. **AutoHotkey:** CI downloads the latest v2 zip; when a new v2 release changes behaviour, read its changelog for the
+   functions the app uses (`Gui`, `ListView`, `IniRead`, `Download`, `ComObject`, `RegExMatch`), rerun the tests and
+   the load check, and update "Software Requirements".
+2. **PoE2DB and RePoE:** when `Build-Content.ahk` finds fewer than 100 items or more items without an id, compare the
+   page or `base_items.min.json` with the patterns in `src/content/AGENTS.md`, update the parser, and rebuild.
+3. **GGG's API:** the formats the app relies on are described in `src/Lib/AGENTS.md` ("Api.ahk"); a change there is
+   checked against a saved answer before the code changes.
+4. **Python tools:** bump the pins in `pyproject.toml`, reinstall the groups, run the linters, the diagram scripts and
+   `mkdocs build --strict`.
+
+## Generated Artifacts
+
+| Generated file(s) | Produced by | From |
+|---|---|---|
+| `src/content/items.jsonl` (git-ignored) | `src/content/Build-Content.ahk` | PoE2DB's Currency Exchange page, RePoE's `base_items.min.json` |
+| `src/content/icon/*.png` (git-ignored) | `src/content/Build-Content.ahk` | RePoE's item art |
+| `docs/assets/diagrams/*.gv.png` (committed) | `python docs/diagrams/generate_all.py` | `docs/diagrams/*.py` |
+| `site/` (git-ignored; published on GitHub Pages by `.github/workflows/docs.yml`) | `mkdocs build` | `mkdocs.yml`, `docs/` |
+| `PoE2-CX-Optimizer.exe`, `content/Build-Content.exe` (CI artifact, release zip) | `.github/workflows/build.yml` (Ahk2Exe) | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/`, `src/content/Build-Content.ahk` |
+
+## Documentation
+
+See **`docs/AGENTS.md`** for the page index, build commands, and agent guidelines (`mkdocs.yml` at the repository
+root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry point that links to the site.
+
+### Key Rules (summary)
+
+- **When a source code change affects behaviour** (an option, a column, a default, a file), the nearest `AGENTS.md`,
+  `README.md` when it is affected, and the corresponding documentation page(s) **must be updated in the same change**.
+- **Documentation language must be formal and impersonal.** No second-person pronouns, no contractions, no casual
+  phrasing. The `AGENTS.md` files keep a terse working register.
+- **Do not restructure, reorder, or reorganise documentation** unless the user explicitly requests it.
+- **One fact, one place; cite the code** (file and function). Indexes go stale; the code wins.
+
+## Test Guidelines
+
+### General
+
+- **Tests are largely agent-written** — keep modifications consistent with the existing style.
+- **Do not weaken, delete, or skip any test** without explicit direction from the user.
+- **Tests mirror the source:** one test file per file under test, named after it (`RoutingTests.ahk` for
+  `Routing.ahk`), in `tests/`. A helper used by one test file stays in it; one shared by several goes in
+  `tests/Assert.ahk`.
+- When adding a new source feature, option or field, add tests verifying its behaviour and defaults, with
+  hand-computed expected values where possible.
+- **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
+- **External programs and sites are not called** in tests; CI needs no logins, keys or network beyond downloading
+  AutoHotkey.
+- Run the tests, then the full check, before reporting work as done; report failures as they are.
+- Only `Routing.ahk` is unit-tested; the other files need a window, the screen, files or the network. Parsing in
+  `Build-Content.ahk` could be tested against saved pages once its functions move to an includable file.
+
+### Package-Specific Notes
+
+- **`tests/`** — `RoutingTests.ahk` is the safety net for `Routing.ahk`. Always run it before and after a change there.
+
+## Software Requirements
+
+| Requirement | Version |
+|---|---|
+| **Windows** | 10 or later (to run the app and the AutoHotkey tests) |
+| **AutoHotkey** | v2 (CI uses the latest v2 release) |
+| **Python** | 3.12 or later, pip 25.1 or later (docs and lint only) |
+| **Graphviz** | the `dot` program, for the diagrams |
+
+### Dependencies
+
+The app has none beyond AutoHotkey. The Python tools are pinned in `pyproject.toml` as dependency groups:
+`pip install --group docs` (mkdocs, mkdocs-material, graphviz) and `pip install --group lint` (ruff, deadcode,
+pyrefly, pylint).
+
+## How to Build & Run
+
+### Virtual Environment
+
+> **Directive:** Before executing **any** Python command (`pip install`, `python`, `mkdocs`, etc.), scan the repository
+> root for an existing virtual environment (`venv/`, `.venv/`, `env/`). If one exists, activate it first. If none
+> exists, create and activate one before proceeding.
+
+```bash
+# Scan for an existing venv at the repository root (venv/, .venv/, env/); Scripts/ is Windows (Git Bash)
+VENV_DIR=""
+for d in venv .venv env; do
+  for a in bin/activate Scripts/activate; do
+    if [ -z "$VENV_DIR" ] && [ -f "$d/$a" ]; then VENV_DIR="$d"; ACT="$d/$a"; fi
+  done
+done
+PY=python3; python3 -c '' 2>/dev/null || PY=python            # Windows often has no python3
+if [ -z "$VENV_DIR" ]; then $PY -m venv venv && ACT=venv/bin/activate && [ -f "$ACT" ] || ACT=venv/Scripts/activate; fi
+source "$ACT"
+```
+
+### Build the project
+
+Nothing to build: AutoHotkey runs the scripts as they are. Check that every script loads (Windows):
+
+```bat
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /validate src\PoE2-CX-Optimizer.ahk
+```
+
+### Run the tool
+
+Copy `src/` to a folder of its own and start `PoE2-CX-Optimizer.ahk` there (double-click, or):
+
+```bat
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" PoE2-CX-Optimizer.ahk
+```
+
+### Run all tests
+
+```bat
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\Run.ahk | more
+```
+
+### Run a single test
+
+The runner has no filter: comment out the other entries of the `RoutingTests` list in `tests/RoutingTests.ahk` for the
+run, and restore them after.
+
+### Lint
+
+```bash
+pip install --group lint
+ruff check && deadcode . && pyrefly check && pylint .
+```
+
+### Run the full check
+
+```bash
+pip install --group docs --group lint
+ruff check && deadcode . && pyrefly check && pylint . && python docs/diagrams/generate_all.py && mkdocs build --strict
+```
+
+then, on Windows, the load check and the tests above. CI (`.github/workflows/tests.yml`) runs all of it on every push
+and pull request: a Linux job for Python and the docs, a Windows job for AutoHotkey.
+
+### Compile to .exe
+
+`.github/workflows/build.yml` compiles both scripts with Ahk2Exe (latest release of `AutoHotkey/Ahk2Exe`, on the
+latest AutoHotkey v2 as base) on pushes to `main`, pull requests and `v*` tags, and uploads the folder as the
+`PoE2-CX-Optimizer` artifact; a `v*` tag also publishes it as a release zip. Locally, on Windows, with Ahk2Exe
+installed:
+
+```bat
+"C:\Program Files\AutoHotkey\Compiler\Ahk2Exe.exe" /in src\PoE2-CX-Optimizer.ahk /out PoE2-CX-Optimizer.exe /base "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /icon src\content\app.ico
+```
+
+Compiled, `A_ScriptDir` is the exe's folder and `A_AhkPath` may be empty: code that starts another script checks
+`A_IsCompiled` (see `RequireContent`).
+
+---
+
+## Hierarchical AGENTS.md Structure
+
+```
+poe2-currency-exchange-optimizer/
+├── AGENTS.md                         ← THIS FILE (repo-level)
+├── README.md                         ← Short entry point, links to the docs site
+├── .gitattributes                    ← LF line endings everywhere
+├── pyproject.toml                    ← Python tool pins and settings (docs and lint groups)
+├── mkdocs.yml                        ← Documentation site config (docs_dir: docs)
+├── .github/workflows/tests.yml       ← CI: AutoHotkey on Windows, Python and docs on Linux
+├── .github/workflows/build.yml       ← Compile to .exe with Ahk2Exe; release zip on v* tags
+├── .github/workflows/docs.yml        ← Build the docs site and publish it on GitHub Pages (main)
+├── lint/
+│   └── AGENTS.md                     ← Linting & static analysis guidelines
+├── docs/
+│   └── AGENTS.md                     ← Documentation guidelines
+├── tests/
+│   └── AGENTS.md                     ← Tests for src/Lib/Routing.ahk
+└── src/
+    ├── AGENTS.md                     ← The app folder: main script, settings, saved data
+    ├── Lib/
+    │   └── AGENTS.md                 ← The app's code, file by file
+    └── content/
+        └── AGENTS.md                 ← Build-Content.ahk and the item list
+```
+
+## Not Tested
+
+Nothing was run by Claude: AutoHotkey doesn't run on the machine it worked on. The user's screenshots show that the app
+starts and that the icons, paging, sorting and loops work, up to the version that added Min stock. No confirmation yet
+for:
+
+1. The fix for the error when paging quickly through Edit Rates.
+2. The Stop button during the history download.
+3. Tickboxes at the right: a click on a row's box, on the rest of the cell, and on the header box.
+4. Space, Ctrl+A and multiple selection in both tables.
+5. The Trades column with icons, and Gold per trade.
+6. The dark Create Rate window, especially the background of the two item fields.
+7. The first-start download (rename `src\content\icon` or `src\content\items.jsonl` for a moment to test it).
+8. The layout after the Available and Competing lines were removed.
+9. Hide API rates, and the search filter menu.
+10. The new-league check: set `[content] league` in the `.ini` to an old name, then start the app. Also try it offline.
+11. `Build-Content.ahk` itself, which merged the tested `Download-Icons.ahk` with the untested `Build-Items.ahk`.
+12. The unit tests and the CI workflow, which haven't run yet (see `tests/AGENTS.md`).
+13. The build workflow and the compiled exe: the Ahk2Exe command line, the first-start download through
+    `Build-Content.exe`, and a release from a `v*` tag.
+14. The Pages workflow (`docs.yml`) and the published site.
+
+## Known Limits
+
+- Without internet at the first start, the app can't open, because the item list and icons are mandatory.
+- Excluded **routes** are still stored in the `.ini`, so a very long list could be cut off there.
+- `[options] search in` and other remembered choices are written by the app; there is no settings window.
+- Twice, `UI.ahk` turned out to contain a small change that Claude had not knowingly made (button order and pending
+  edits in Edit Rates; the split Group filter). Both were reviewed and kept. The cause is unknown.
+
+## Ideas Offered, Not Requested
+
+- Dark theme for the window that asks for an unclear item name (`AskName`).
+- Price chart from the stored history.
+- Turning the Buy : sell column of normal routes around, to match the Trades column.
