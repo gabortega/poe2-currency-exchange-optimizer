@@ -68,10 +68,10 @@ Unfinished work is never kept on a branch for long: it lands on `main` in pieces
 
 | Stage (workflow) | Runs on |
 |---|---|
-| Tests (`tests.yml`) | every push and pull request, and by hand; the AutoHotkey checks on Windows, the Python linters and a strict build of the site on Linux |
+| Tests (`tests.yml`) | every push and pull request, and by hand; the load checks and the unit tests, on Windows |
 | UI tests (`ui-tests.yml`) | after the tests, on pushes to `main` (a merged pull request is one) and `v*` tags only; downloads the item list and icons, then runs the UI tests. Never on other branches or open pull requests: it uses the network |
 | Compile and publish .exe (`build.yml`) | after the UI tests on `main` and `v*` tags, after the tests alone on pull requests and runs by hand; compiles the exes and uploads them as the `PoE2-CX-Optimizer` artifact. A `v*` tag also attaches the zip to the release of that name, creating it when it does not exist |
-| Docs (`docs.yml`, its own workflow) | pushes to `main`, and by hand; builds the site and publishes it on GitHub Pages (Settings > Pages > Source: GitHub Actions, once) |
+| Docs (`docs.yml`, its own workflow) | every push and pull request, and by hand; the Python linters, the diagrams and a strict build of the site, on Linux. On `main` it also publishes the site on GitHub Pages (Settings > Pages > Source: GitHub Actions, once) |
 
 A release is made by a maintainer: publish a release on GitHub with a new `v*` tag on `main` (or push the tag), and
 once the tests and UI tests pass, `build.yml` attaches `PoE2-CX-Optimizer-<tag>.zip`. A draft creates no tag, so it starts no build.
@@ -166,12 +166,10 @@ and `build.yml` are its stages, reusable workflows (`workflow_call`) that do not
 when the stage before it passed; where the UI tests do not run (pull requests, other branches), the build follows the
 tests directly. `docs.yml` is separate and runs in parallel.
 
-`tests.yml` has two jobs. The `autohotkey` job, on `windows-latest`, downloads AutoHotkey v2, checks that every script
+`tests.yml` has one job. The `autohotkey` job, on `windows-latest`, downloads AutoHotkey v2, checks that every script
 loads (`/validate`), checks that the tool loads with and without `src/Lib/ScreenReader.ahk` under `#Warn VarUnset` (a
 call into the missing file is reported there, though AutoHotkey would only fail when the line runs), and runs the unit
-tests (`tests/Run.ahk`). The `python-and-docs` job, on `ubuntu-latest`, installs Graphviz and the pinned tools, runs
-ruff, deadcode, Pyrefly and pylint (its duplicate code checker only; `pyproject.toml`'s settings), generates the
-diagrams and builds the site with `--strict`.
+tests (`tests/Run.ahk`).
 
 `ui-tests.yml` runs on `windows-latest` for pushes to `main` and `v*` tags, after the tests. It builds the item list and icons
 with `src/content/Build-Content.ahk auto`, as the tool's first start does, and runs the UI tests (`tests/RunUI.ahk`).
@@ -179,4 +177,9 @@ Any test that queries an outside API belongs there, not in `tests.yml`.
 
 `build.yml`, last, compiles the exes on `windows-latest` and uploads the folder as the `PoE2-CX-Optimizer` artifact; on a `v*`
 tag, its `release` job zips the folder on `ubuntu-latest` and attaches it to the release, keeping the notes of a
-release made by hand. `docs.yml` builds the site as `tests.yml` does and publishes it from `main`.
+release made by hand.
+
+`docs.yml` runs on its own, on every push and pull request, so a documentation problem fails it without holding up the
+tests or the build. Its job, on `ubuntu-latest`, installs Graphviz and the pinned tools, runs ruff, deadcode, Pyrefly
+and pylint (its duplicate code checker only; `pyproject.toml`'s settings), generates the diagrams and builds the site
+with `--strict`. On `main`, a second job publishes the site on GitHub Pages.

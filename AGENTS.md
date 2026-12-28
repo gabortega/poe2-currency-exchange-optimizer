@@ -336,10 +336,11 @@ ruff check && deadcode . && pyrefly check && pylint . && python docs/diagrams/ge
 ```
 
 then, on Windows, the load check and the tests above, UI tests included. CI (`.github/workflows/ci.yml`) runs in order
-**Tests → UI tests → Compile and publish .exe**, each stage only after the one before passed; `docs.yml` runs in
-parallel. Tests (`tests.yml`, every push and pull request): all of the above but the UI tests, a Linux job for Python
-and the docs, a Windows job for AutoHotkey. UI tests (`ui-tests.yml`, `main` and `v*` tags only): builds the content,
-runs the UI tests. Build (`build.yml`): see below; on pull requests it follows the tests directly.
+**Tests → UI tests → Compile and publish .exe**, each stage only after the one before passed. Tests (`tests.yml`,
+every push and pull request, Windows): the load checks and the unit tests. UI tests (`ui-tests.yml`, `main` and `v*` tags only): builds the content,
+runs the UI tests. Build (`build.yml`): see below; on pull requests it follows the tests directly. In parallel and
+independent of it, `docs.yml` (every push and pull request, Linux) runs the Python linters, the diagrams and the strict
+site build, and publishes the site from `main`: a docs problem fails that workflow, never the app's pipeline.
 
 ### Compile to .exe
 
@@ -371,10 +372,10 @@ poe2-currency-exchange-optimizer/
 ├── pyproject.toml                    ← Python tool pins and settings (docs and lint groups)
 ├── mkdocs.yml                        ← Documentation site config (docs_dir: docs)
 ├── .github/workflows/ci.yml          ← The pipeline: triggers and order, Tests -> UI tests -> Build
-├── .github/workflows/tests.yml       ← Stage 1: AutoHotkey on Windows, Python and docs on Linux
+├── .github/workflows/tests.yml       ← Stage 1: load checks and unit tests (Windows)
 ├── .github/workflows/ui-tests.yml    ← Stage 2: UI tests with downloaded content; main and v* tags only
 ├── .github/workflows/build.yml       ← Stage 3: compile to .exe with Ahk2Exe; release zip on v* tags
-├── .github/workflows/docs.yml        ← In parallel: build the docs site and publish it on GitHub Pages (main)
+├── .github/workflows/docs.yml        ← In parallel: Python linters and strict site build on every push and PR; publishes (main)
 ├── lint/
 │   └── AGENTS.md                     ← Linting & static analysis guidelines
 ├── docs/

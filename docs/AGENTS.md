@@ -145,11 +145,12 @@ mkdocs build --strict
 
 ### Publishing
 
-`.github/workflows/docs.yml` builds the site the same way on every push to `main` and publishes it on GitHub Pages
+`.github/workflows/docs.yml` builds the site the same way on every push and pull request, and on `main` publishes it on GitHub Pages
 (`site_url` in `mkdocs.yml`: `https://gabortega.github.io/poe2-currency-exchange-optimizer/`). The published copy is
 the offline build served as it is; nothing about the build changes for it. It needs, once, in the repository's
-settings: **Pages > Build and deployment > Source: GitHub Actions**. `tests.yml` builds the site as a check on every
-push and pull request; only `docs.yml` publishes.
+settings: **Pages > Build and deployment > Source: GitHub Actions**. It runs beside the app's
+pipeline (`ci.yml`), not in it: a docs failure shows on the push or pull request, but never holds up the tests or the
+`.exe`.
 
 After building, open `site/index.html` directly in a browser to view the documentation. All assets,
 search functionality, and navigation work without a server.

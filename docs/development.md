@@ -73,11 +73,11 @@ and publishes beside them, on its own.
 | Workflow | Runs on | Job | Steps |
 |---|---|---|---|
 | `tests.yml` | every push and pull request | AutoHotkey (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/ScreenReader.ahk` (no unset-variable warning, so no call into the missing file), runs the unit tests |
-| `tests.yml` | every push and pull request | Python and documentation (Linux) | Runs the Python linters on the diagram scripts, generates the diagrams, builds this site |
 | `ui-tests.yml` | after the tests, on pushes to `main` (merged pull requests included) and tags `v*` | UI tests (Windows) | Builds the item list and icons as the tool's first start does, then runs the UI tests. Only there, because both use the network |
 | `build.yml` | last: after the UI tests on `main` and tags `v*`, after the tests on pull requests | Compile to .exe (Windows) | Compiles the tool with Ahk2Exe twice, `PoE2-CX-Optimizer.exe` and, without `Lib/ScreenReader.ahk`, `PoE2-CX-Optimizer-no-screen-capture.exe`, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
 | `build.yml` | tags `v*` | Publish the release (Linux) | Zips the compiled folder and attaches it to the GitHub release named after the tag, creating the release when it does not exist |
-| `docs.yml` | pushes to `main`, in parallel with the rest | Build the site, publish on GitHub Pages (Linux) | Builds this site as `tests.yml` does, and publishes it at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
+| `docs.yml` | every push and pull request, in parallel with the rest | Lint and build the site (Linux) | Runs the Python linters on the diagram scripts, generates the diagrams, builds this site with `--strict` |
+| `docs.yml` | pushes to `main` | Publish on GitHub Pages (Linux) | Publishes the site at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
 
 A *linter* is a tool that reads code without running it and flags likely mistakes and style problems. AutoHotkey v2
 has none, which is why the load check and the unit tests stand in for one.

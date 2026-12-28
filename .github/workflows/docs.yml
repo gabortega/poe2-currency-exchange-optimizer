@@ -1,24 +1,21 @@
-# Builds the documentation site and publishes it on GitHub Pages, on every push to main.
-# Needs Settings > Pages > Build and deployment > Source set to "GitHub Actions" once (docs/AGENTS.md, "Publishing").
-# The same build runs as a check on every push and pull request in tests.yml; this one only publishes.
+# The documentation side, beside the app's pipeline (ci.yml) and independent of it: a docs problem never holds up the
+# tests or the .exe. On every push and pull request: the linters on the only Python (docs/diagrams/), the diagrams, and
+# a strict build of the site, which fails on a broken link or a page missing from the nav. On main (and by hand on
+# main), it also publishes the site on GitHub Pages; that needs Settings > Pages > Build and deployment > Source set to
+# "GitHub Actions" once (docs/AGENTS.md, "Publishing").
 name: Docs
 
 on:
   push:
-    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One deployment at a time; a newer push waits rather than cancelling one halfway.
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   build:
-    name: Build the site
+    name: Lint and build the site
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -33,7 +30,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y graphviz
           python -m pip install --upgrade "pip>=25.1"
-          pip install --group docs
+          pip install --group docs --group lint
+
+      - name: Lint the Python
+        run: ruff check && deadcode . && pyrefly check && pylint .
 
       - name: Generate the diagrams
         run: python docs/diagrams/generate_all.py
@@ -41,15 +41,21 @@ jobs:
       - name: Build the site
         run: mkdocs build --strict
 
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   deploy:
     name: Publish on GitHub Pages
     needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # One deployment at a time; a newer push waits rather than cancelling one halfway.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
