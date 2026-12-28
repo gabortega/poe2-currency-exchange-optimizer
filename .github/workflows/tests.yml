@@ -1,0 +1,77 @@
+# AutoHotkey on Windows: every script loads, then the unit tests in tests\.
+# Python and the docs on Linux: the linters on docs/diagrams/, the diagrams, and a strict build of the site.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  autohotkey:
+    name: AutoHotkey
+    runs-on: windows-latest
+    # A script that shows a dialog would wait forever; this ends the job instead.
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get AutoHotkey v2
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "ahk"
+          Invoke-WebRequest "https://www.autohotkey.com/download/ahk-v2.zip" -OutFile "$dir.zip"
+          Expand-Archive "$dir.zip" -DestinationPath $dir
+          $exe = Join-Path $dir "AutoHotkey64.exe"
+          if (!(Test-Path $exe)) { throw "AutoHotkey64.exe not found in the download" }
+          "AHK=$exe" >> $env:GITHUB_ENV
+          (Get-Item $exe).VersionInfo.ProductVersion
+
+      # Loads each script without running it, so syntax errors in any included file show up.
+      # Piping the output makes PowerShell wait for AutoHotkey, which is a windowed program.
+      - name: Check that the scripts load
+        timeout-minutes: 2
+        run: |
+          foreach ($script in "src\PoE2-CX-Optimizer.ahk", "src\content\Build-Content.ahk", "tests\Run.ahk") {
+            & $env:AHK /ErrorStdOut /validate $script 2>&1 | Out-Host
+            if ($LASTEXITCODE) { throw "$script does not load (exit code $LASTEXITCODE)" }
+            "$script loads"
+          }
+
+      - name: Run the unit tests
+        timeout-minutes: 5
+        run: |
+          & $env:AHK /ErrorStdOut tests\Run.ahk 2>&1 | Out-Host
+          if ($LASTEXITCODE) { throw "Tests failed (exit code $LASTEXITCODE)" }
+
+  python-and-docs:
+    name: Python and documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Graphviz and the pinned tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y graphviz
+          python -m pip install --upgrade "pip>=25.1"
+          pip install --group docs --group lint
+
+      - name: Lint the Python
+        run: ruff check && deadcode . && pyrefly check && pylint .
+
+      - name: Generate the diagrams
+        run: python docs/diagrams/generate_all.py
+
+      - name: Build the site
+        run: mkdocs build --strict

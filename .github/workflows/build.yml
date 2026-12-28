@@ -1,0 +1,97 @@
+# Compiles the app into PoE2-CX-Optimizer.exe with Ahk2Exe, the official AutoHotkey compiler, and uploads the folder to
+# run it from as an artifact. A tag such as v1.0.0 also publishes it as a zip on a GitHub release.
+# The exe needs no AutoHotkey installed: Build-Content is compiled too, and the app runs Build-Content.exe when it is
+# compiled itself (RequireContent, src/Lib/Icons.ahk).
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: Compile to .exe
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      # The base file is the AutoHotkey v2 interpreter the exe is built on; Ahk2Exe comes from its own repository.
+      - name: Get AutoHotkey v2 and Ahk2Exe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "ahk"
+          Invoke-WebRequest "https://www.autohotkey.com/download/ahk-v2.zip" -OutFile "$dir.zip"
+          Expand-Archive "$dir.zip" -DestinationPath $dir
+          gh release download --repo AutoHotkey/Ahk2Exe --pattern "Ahk2Exe*.zip" --output "$dir-compiler.zip"
+          Expand-Archive "$dir-compiler.zip" -DestinationPath "$dir\Compiler"
+          foreach ($exe in "$dir\AutoHotkey64.exe", "$dir\Compiler\Ahk2Exe.exe") {
+            if (!(Test-Path $exe)) { throw "$exe not found in the download" }
+            "$exe $((Get-Item $exe).VersionInfo.ProductVersion)"
+          }
+          "AHK_DIR=$dir" >> $env:GITHUB_ENV
+
+      # Ahk2Exe is a windowed program: /silent sends its messages to standard output instead of a dialog, and
+      # Start-Process -Wait waits for it. The folder layout is the one the app expects next to its exe.
+      - name: Compile
+        timeout-minutes: 5
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "PoE2-CX-Optimizer"
+          New-Item -ItemType Directory -Force "$out\content" | Out-Null
+          $log = Join-Path $env:RUNNER_TEMP "ahk2exe.log"
+          $jobs = @(
+            @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer.exe"),
+            @("src\content\Build-Content.ahk", "$out\content\Build-Content.exe")
+          )
+          foreach ($job in $jobs) {
+            $arguments = @("/in", $job[0], "/out", $job[1], "/base", "$env:AHK_DIR\AutoHotkey64.exe",
+                           "/icon", "src\content\app.ico", "/silent", "verbose")
+            $process = Start-Process "$env:AHK_DIR\Compiler\Ahk2Exe.exe" -ArgumentList $arguments -Wait -PassThru `
+              -NoNewWindow -RedirectStandardOutput $log
+            Get-Content $log -ErrorAction SilentlyContinue | Out-Host
+            if ($process.ExitCode -or !(Test-Path $job[1])) {
+              throw "Ahk2Exe failed on $($job[0]) (exit code $($process.ExitCode))"
+            }
+            "$($job[1]): $((Get-Item $job[1]).Length) bytes"
+          }
+          Copy-Item "src\content\app.ico" "$out\content\"
+          Copy-Item "LICENSE" "$out\"
+          Get-ChildItem -Recurse $out | Select-Object FullName, Length | Format-Table -AutoSize | Out-Host
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PoE2-CX-Optimizer
+          path: ${{ runner.temp }}/PoE2-CX-Optimizer
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PoE2-CX-Optimizer
+          path: PoE2-CX-Optimizer
+
+      - name: Zip and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -r "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" PoE2-CX-Optimizer
+          gh release create "$GITHUB_REF_NAME" "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
