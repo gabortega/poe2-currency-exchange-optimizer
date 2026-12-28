@@ -57,7 +57,7 @@ import boundaries.
 | Change a setting, a saved file or start-up | `src/AGENTS.md` |
 | Add or fix a test | `tests/AGENTS.md` |
 | Change the docs site or a diagram | `docs/AGENTS.md` |
-| Change CI or the .exe build | `.github/workflows/tests.yml`, `build.yml`; "How to Build & Run" ("Compile to .exe") |
+| Change CI or the .exe build | `.github/workflows/tests.yml`, `ui-tests.yml`, `build.yml`; "How to Build & Run" ("Compile to .exe") |
 
 ## Core Principles
 
@@ -120,6 +120,9 @@ import boundaries.
 - **Stop long-running checks before editing the code they test**, and rerun them after.
 - **Commit or push only when asked, in that message.** The user resets commits made on an agent's own initiative.
   Never commit secrets, build output, virtual environments, or the app's data files.
+- **Run the UI tests before every commit** (`tests\RunUI.ahk`, on Windows), with the unit tests and the load check,
+  and report the result. Advise the user to run the tests too before committing or merging: CI runs the UI tests only
+  on `main` and release tags, after the change has landed.
 
 ### Working with the User
 
@@ -230,20 +233,23 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
 - When adding a new source feature, option or field, add tests verifying its behaviour and defaults, with
   hand-computed expected values where possible.
 - **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
-- **External programs and sites are not called** in tests; CI needs no logins, keys or network beyond downloading
-  AutoHotkey.
-- Run the tests, then the full check, before reporting work as done; report failures as they are.
+- **External programs and sites are not called** in the unit tests; `tests.yml` needs no logins, keys or network beyond
+  downloading AutoHotkey. **Only the UI tests use the network** (the content download and GGG's league list), and
+  any test that queries an outside API belongs with them: on CI they run only on `main`, release tags and by hand
+  (`ui-tests.yml`), never on other branches or open pull requests.
+- Run the tests (unit and UI), then the full check, before reporting work as done or committing; report failures as
+  they are.
 - `Routing.ahk` is unit-tested, `Core.ahk`'s name matching, and `ScreenReader.ahk`'s recognition on saved screenshots
   (`tests/fixtures/exchange/gamepad/`, no metadata); the other files need a window, the screen, files or the network. The UI suite
-  (`tests/RunUI.ahk`, local only) runs the real app from a copy and drives its windows: run it after a change to the
-  start-up, the `.ini`, a window or a dialog. Parsing in
+  (`tests/RunUI.ahk`, locally and in `ui-tests.yml`) runs the real app from a copy and drives its windows. Parsing in
   `Build-Content.ahk` could be tested against saved pages once its functions move to an includable file.
 
 ### Package-Specific Notes
 
 - **`tests/`** — `RoutingTests.ahk` is the safety net for `Routing.ahk`. Always run it before and after a change there;
   likewise `CoreTests.ahk` for the name matching and `ScreenReaderTests.ahk` for the reader.
-  `UITests.ahk` (through `RunUI.ahk`) is the one for the start-up, the `.ini` and the windows, on Windows only.
+  `UITests.ahk` (through `RunUI.ahk`) is the one for the start-up, the `.ini` and the windows, on Windows only, and
+  runs before every commit.
 
 ## Software Requirements
 
@@ -303,7 +309,8 @@ Copy `src/` to a folder of its own and start `PoE2-CX-Optimizer.ahk` there (doub
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\Run.ahk | more
 ```
 
-The UI tests (local only, about a minute; windows appear, so leave mouse and keyboard alone):
+The UI tests (about a minute; windows appear, so leave mouse and keyboard alone; required before every commit, and run
+by `ui-tests.yml` on `main` and release tags):
 
 ```bat
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUI.ahk | more
@@ -328,8 +335,9 @@ pip install --group docs --group lint
 ruff check && deadcode . && pyrefly check && pylint . && python docs/diagrams/generate_all.py && mkdocs build --strict
 ```
 
-then, on Windows, the load check and the tests above. CI (`.github/workflows/tests.yml`) runs all of it on every push
-and pull request: a Linux job for Python and the docs, a Windows job for AutoHotkey.
+then, on Windows, the load check and the tests above, UI tests included. CI (`.github/workflows/tests.yml`) runs all of
+it but the UI tests on every push and pull request: a Linux job for Python and the docs, a Windows job for AutoHotkey.
+`ui-tests.yml` builds the content and runs the UI tests on `main`, release tags and by hand.
 
 ### Compile to .exe
 
@@ -360,6 +368,7 @@ poe2-currency-exchange-optimizer/
 ├── pyproject.toml                    ← Python tool pins and settings (docs and lint groups)
 ├── mkdocs.yml                        ← Documentation site config (docs_dir: docs)
 ├── .github/workflows/tests.yml       ← CI: AutoHotkey on Windows, Python and docs on Linux
+├── .github/workflows/ui-tests.yml    ← UI tests with downloaded content; main, v* tags and by hand only
 ├── .github/workflows/build.yml       ← Compile to .exe with Ahk2Exe; release zip on v* tags
 ├── .github/workflows/docs.yml        ← Build the docs site and publish it on GitHub Pages (main)
 ├── lint/
@@ -393,7 +402,9 @@ screenshots show that the icons, paging, sorting and loops work. No confirmation
 9. Hide API rates, and the search filter menu.
 10. The new-league check: set `[Content] League` in the `.ini` to an old name, then start the app. Also try it offline.
 11. `Build-Content.ahk`'s other modes: `league`, and a run by hand that asks before replacing `items.jsonl`.
-12. The CI workflow (`tests.yml`) on GitHub's runners.
+12. The CI workflows on GitHub's runners: `tests.yml`, and `ui-tests.yml` (rehearsed locally on a clean copy: content
+    built, 10 UI tests passed). Open on the runner: a desktop for the windows, the screen size, and whether poe2db.tw
+    answers GitHub's runners.
 13. The build workflow and the compiled exe: the Ahk2Exe command line, the first-start download through
     `Build-Content.exe`, and a release from a `v*` tag.
 14. The Pages workflow (`docs.yml`) and the published site.

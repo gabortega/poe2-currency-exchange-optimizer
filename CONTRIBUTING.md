@@ -21,9 +21,10 @@ repository; the assistant does the work it is asked to, within the rules in `AGE
 
 In practice, as in any open-source project, the contributor answers for:
 
-- **Code changes:** what the change does, that it was tested (the unit tests and the load check, then the full check in
-  `AGENTS.md`, "Run the full check"), and that it stays within what was meant; reverting or fixing it if it breaks
-  something.
+- **Code changes:** what the change does, that it was tested (the unit tests, the UI tests and the load check, then the
+  full check in `AGENTS.md`, "Run the full check"), and that it stays within what was meant; reverting or fixing it if
+  it breaks something. CI runs the UI tests only once a change is on `main`, so they run locally before every commit;
+  an AI assistant runs them before committing and reminds its user to.
 - **Issue reports:** that the problem is real and reproduced, with the rates, the screenshot or the GGG answer that
   shows it; an assistant's draft is checked, not forwarded unread.
 - **Pull requests:** their description, their scope, and every line in them; answering review comments in person.
@@ -54,7 +55,7 @@ it in small steps, and `main` is kept releasable at all times.
 1. Start from an up-to-date `main` (`git pull --rebase`).
 2. Make one small, complete change: code with its test, and the documentation it affects ("Documentation" below). A
    larger piece of work is split into steps that each leave `main` working.
-3. Run the unit tests and the load check, then the full check (`AGENTS.md`, "Run the full check").
+3. Run the unit tests, the UI tests and the load check, then the full check (`AGENTS.md`, "Run the full check").
 4. Commit to `main` and push, or, for a change that needs review, push a short-lived branch and open a pull request
    into `main`. Such a branch lives for a day or two at most, is rebased on `main` before it is merged, and is deleted
    after.
@@ -65,6 +66,7 @@ Unfinished work is never kept on a branch for long: it lands on `main` in pieces
 | Workflow | Runs on |
 |---|---|
 | `tests.yml` | every push and pull request, and by hand; the AutoHotkey checks on Windows, the Python linters and a strict build of the site on Linux |
+| `ui-tests.yml` | pushes to `main` (a merged pull request is one), `v*` tags, and by hand; downloads the item list and icons, then runs the UI tests. Never on other branches or open pull requests: it uses the network |
 | `build.yml` | pushes to `main`, pull requests, `v*` tags, and by hand; compiles both exes and uploads them as the `PoE2-CX-Optimizer` artifact. A `v*` tag also attaches the zip to the release of that name, creating it when it does not exist |
 | `docs.yml` | pushes to `main`, and by hand; builds the site and publishes it on GitHub Pages (Settings > Pages > Source: GitHub Actions, once) |
 
@@ -162,6 +164,10 @@ call into the missing file is reported there, though AutoHotkey would only fail 
 tests (`tests/Run.ahk`). The `python-and-docs` job, on `ubuntu-latest`, installs Graphviz and the pinned tools, runs
 ruff, deadcode, Pyrefly and pylint (its duplicate code checker only; `pyproject.toml`'s settings), generates the
 diagrams and builds the site with `--strict`.
+
+`ui-tests.yml` runs on `windows-latest` for pushes to `main`, `v*` tags and by hand. It builds the item list and icons
+with `src/content/Build-Content.ahk auto`, as the tool's first start does, and runs the UI tests (`tests/RunUI.ahk`).
+Any test that queries an outside API belongs there, not in `tests.yml`.
 
 `build.yml` compiles the exes on `windows-latest` and uploads the folder as the `PoE2-CX-Optimizer` artifact; on a `v*`
 tag, its `release` job zips the folder on `ubuntu-latest` and attaches it to the release, keeping the notes of a

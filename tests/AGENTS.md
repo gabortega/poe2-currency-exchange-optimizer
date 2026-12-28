@@ -6,7 +6,8 @@
 `src/Lib/AGENTS.md`; the UI suite runs the whole app
 
 Two suites: **`Run.ahk`** runs the unit tests of `Routing.ahk`, `Core.ahk` (name matching) and `ScreenReader.ahk` (CI, every push);
-**`RunUI.ahk`** runs the UI tests, which start the real app and drive its windows (local only, see "UI tests" below).
+**`RunUI.ahk`** runs the UI tests, which start the real app and drive its windows (locally before every commit, and on
+CI on `main` and release tags only; see "UI tests" below).
 
 ## General
 
@@ -14,7 +15,8 @@ Two suites: **`Run.ahk`** runs the unit tests of `Routing.ahk`, `Core.ahk` (name
 - **Do not weaken, delete, or skip any test** without explicit direction from the user.
 - When adding a new source feature or field, add corresponding tests verifying its behaviour and defaults.
 - **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
-- **External programs are faked** (fake programs in the project's own languages); tests need no logins, keys or network.
+- **External programs are faked** (fake programs in the project's own languages); the unit tests need no logins, keys
+  or network. Only the UI tests use the network; a test that queries an outside API goes with them, never in `Run.ahk`.
 - A test that can't run on an OS is skipped there with its reason, and only when the behaviour doesn't exist there. All
   tests need AutoHotkey, so they run on Windows only; nothing is skipped.
 - No mocks: `Routing.ahk` works on globals, so each test sets them (`Reset`) and builds real rates.
@@ -118,10 +120,15 @@ by pixel into a new image; only the `IHDR`, `IDAT`, `IEND` chunks kept; neutral 
 
 ### `RunUI.ahk` (~20 lines) and `UITests.ahk` (~350 lines)
 
-Local only, never on CI: they start the real app, show its windows for a moment, and the league check at start-up asks
-GGG for the league list (the one network use; an exception to "no network", accepted because the suite is local). Run
-them after a change to the start-up, the `.ini`, a window or a dialog. Needs `src/content/items.jsonl` and the icons
-(exit code 2 without them).
+They start the real app and show its windows for a moment, and the league check at start-up asks GGG for the league
+list (their one network use, besides the content). **Run them before every commit**, with the unit tests, and tell the
+user to run them too. Needs `src/content/items.jsonl` and the icons (exit code 2 without them).
+
+**On CI:** `.github/workflows/ui-tests.yml`, on pushes to `main` (a merged pull request is one), on `v*` tags and by
+hand only, never on other branches or open pull requests, since it uses the network. It runs
+`src/content/Build-Content.ahk auto` on the checkout first, which downloads the item list (PoE2DB) and icons (RePoE)
+as the app's first start does, then `RunUI.ahk`. Rehearsed locally on a clean copy of `src/` and `tests/`: content built
+in 140 s (728 items, 728 icons), 10 UI tests passed in 56 s. Not yet run on GitHub's runners.
 
 - **Isolation:** `NewApp(ini, reader)` copies `src/` (main script, `Lib/`, `content/`; never the user's data) to
   `%TEMP%\PoE2-CX-Optimizer-UITests\<n>`, optionally without `ScreenReader.ahk`, writes the `.ini` as UTF-16, and adds
@@ -167,7 +174,7 @@ On Windows, from the repository root:
 :: Load check only
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /validate tests\Run.ahk
 
-:: UI tests, local only (about a minute; windows appear, leave mouse and keyboard alone)
+:: UI tests, before every commit (about a minute; windows appear, leave mouse and keyboard alone)
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUI.ahk | more
 ```
 

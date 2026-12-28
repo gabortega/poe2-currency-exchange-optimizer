@@ -1,5 +1,6 @@
 ; UITests.ahk  -  UI tests: start-up, the .ini settings, the hotkey dialog, the windows and the route details
-; Not a program of its own: tests\RunUI.ahk includes it. Local only, not on CI: every test starts the real app from a
+; Not a program of its own: tests\RunUI.ahk includes it. Locally, and on CI on main and release tags (ui-tests.yml):
+; every test starts the real app from a
 ; copy of src\ in a folder of its own under %TEMP% (code, item list and icons; never the user's data) and drives its
 ; windows through their own controls. The copy gets a fetched hour for the current hour (ApiFixture), so the start-up
 ; fetch makes no request; the league check at start-up still asks GGG for the league list, a few hundred bytes.

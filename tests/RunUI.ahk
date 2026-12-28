@@ -1,4 +1,5 @@
-; RunUI.ahk  -  runs the UI tests (tests\UITests.ahk), locally on Windows; not part of CI
+; RunUI.ahk  -  runs the UI tests (tests\UITests.ahk) on Windows: before every commit, and on CI by ui-tests.yml (main
+; and release tags only, since the tests use the network)
 ; From a terminal, to see every result and get an exit code (0: all passed, 1: failures, 2: no content):
 ;   "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUI.ahk | more
 ; Each test starts the real app from a copy under %TEMP% and closes it again: windows appear for a moment. Leave the

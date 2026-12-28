@@ -53,7 +53,7 @@ Update this table when pages are added, removed, or significantly changed.
 | `routes.md` | 89 | The rate flow diagram, how a route is worked out, the route table (rounding, gold, liquidity), the Vaal example, the rate that counts, choosing a route (what the details flag) |
 | `content.md` | 58 | Item list and icons: sources (PoE2DB, RePoE), when they are built, safety, the `items.jsonl` format (JSON Lines) |
 | `configuration.md` | 77 | The `[Settings]` section of the `.ini` (every setting, defaults, bad values), the rest of the file, the files the tool writes (CSV history) |
-| `development.md` | 117 | Unit tests (Routing, Core, ScreenReader), exit codes, UI tests, load check, CI and linters, the compiled version and tags, building this site |
+| `development.md` | 120 | Unit tests (Routing, Core, ScreenReader), exit codes, UI tests (locally and on `main`), load check, CI and linters, the compiled version and tags, building this site |
 | `screen-reader.md` | 152 | How F6 reads the exchange (`src/Lib/ScreenReader.ahk`): why not OCR, the steps from key press to rates, numbers, names and the New item window, the checks on a reading (Item Not Set among them), gold costs, how it is tested, limits |
 
 ## Navigation Order

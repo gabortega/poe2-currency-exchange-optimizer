@@ -32,8 +32,9 @@ otherwise. Started with a double-click, `tests\Run.ahk` shows the result in a me
 ## UI tests
 
 Unit tests check one piece of code in isolation. *UI tests* check the program as a whole, the way a user meets it:
-they start the real tool, wait for its windows, press its buttons and read what it shows. They're slower and need a
-desktop, so they run only on a developer's Windows machine, never on CI:
+they start the real tool, wait for its windows, press its buttons and read what it shows. They're slower, need a
+desktop and use the network, so they run on a developer's Windows machine before every commit, and on CI only for
+`main` and releases (see [Continuous integration](#continuous-integration)):
 
 ```bat
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUI.ahk | more
@@ -46,8 +47,9 @@ details, the invalid-hotkey message, the version without screen reading, and ope
 Create Rate. The item list and icons must exist first (the first start of the tool builds them). The exit code is 0
 when every test passes, 1 otherwise, and 2 without the item list.
 
-The only network use is the league check at start-up, a request of a few hundred bytes to GGG: every copy gets a
-fetched hour of its own, so the start-up fetch has nothing to download.
+Locally, the only network use is the league check at start-up, a request of a few hundred bytes to GGG: every copy
+gets a fetched hour of its own, so the start-up fetch has nothing to download. On CI, the item list and the icons are
+downloaded first, as at the tool's first start.
 
 ## Load check
 
@@ -68,6 +70,7 @@ right away rather than by a user. Here, the server is GitHub Actions, and each *
 |---|---|---|---|
 | `tests.yml` | every push and pull request | AutoHotkey (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/ScreenReader.ahk` (no unset-variable warning, so no call into the missing file), runs the unit tests |
 | `tests.yml` | every push and pull request | Python and documentation (Linux) | Runs the Python linters on the diagram scripts, generates the diagrams, builds this site |
+| `ui-tests.yml` | pushes to `main` (merged pull requests included), tags `v*`, by hand | UI tests (Windows) | Builds the item list and icons as the tool's first start does, then runs the UI tests. Only there, because both use the network |
 | `build.yml` | pushes to `main`, pull requests, tags `v*` | Compile to .exe (Windows) | Compiles the tool with Ahk2Exe twice, `PoE2-CX-Optimizer.exe` and, without `Lib/ScreenReader.ahk`, `PoE2-CX-Optimizer-no-screen-capture.exe`, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
 | `build.yml` | tags `v*` | Publish the release (Linux) | Zips the compiled folder and attaches it to the GitHub release named after the tag, creating the release when it does not exist |
 | `docs.yml` | pushes to `main` | Build the site, publish on GitHub Pages (Linux) | Builds this site as `tests.yml` does, and publishes it at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
