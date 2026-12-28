@@ -28,7 +28,7 @@ it did not resolve, and `tests/RoutingTests.ahk`, whose own local library would 
 | `Icons.ahk` | ~350 | content check at start-up, item icons, the custom-drawn tables, lists and text lines | `RequireContent`, `IconsMissing`, `ItemIcon`, `IconTable`, `IconCombo`, `DrawCell`, `Named`, `RichText`, `SetRich` |
 | `Api.ahk` | ~340 | GGG's exchange API, the league check, polite HTTP | `FetchRates`, `NewLeague`, `HttpGet`, `LoadApi`, `ClearApi` |
 | `History.ahk` | ~155 | the hourly history since the league started, on disk | `FillHistory` |
-| `ScreenReader.ahk` | ~820 | **optional** screen reader: capture, glyph matching, calibration | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
+| `ScreenReader.ahk` | ~920 | **optional** screen reader: capture, glyph matching, calibration | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
 
 ### `Core.ahk`
 
@@ -37,7 +37,14 @@ it did not resolve, and `tests/RoutingTests.ahk`, whose own local library would 
   Routing), stored in `RateBook` both directions, saved (`SaveRate`) and logged (`LogRead`).
 - **`LoadItems()`** — fills `KnownNames`, `ItemIds`, `ItemGroups`, `GoldCosts` from `content/items.jsonl`; clears them
   first, so it can run again after an update. Without the file only the preset items are known.
-- **`ResolveName(raw)`** / **`ClosestName`** — exact name first, then similarity (0.82) against the known names.
+- **`ResolveName(raw)`** / **`FuzzyMatcher(text, list, threshold, &unclear)`** — exact name first, then similarity (0.82) against
+  the known names. `FuzzyMatcher` runs twice and keeps the better score: on the text as given, and on both sides as
+  letters, digits and spaces only (`AlphaNumeric`: accents dropped, other characters a space), so a misread apostrophe,
+  colon, bracket or accent costs nothing. `&unclear` (the ambiguity check): the match isn't exact and another name is
+  at most one edit further (Bear/Boar Idol, Fox/Ox Idol, levels), counting every name, even those the first-word rule
+  keeps from being picked. `ReadName` then asks (New item), `ResolveName` returns "" (asked, never learned as a new
+  item). The competitors are counted with `EditDistance(s, t, limit)`, which stops once a name is past the limit (by length,
+  or a whole row over it): 47 to 125 ms against the 728 names, against 0.3 to 1.1 s computed in full.
 - **`Setting(name, default, lowest)`** — a user setting from `[Settings]`; a missing one is written with its default,
   an unusable one falls back to it.
 
@@ -70,7 +77,7 @@ Works on globals only: `RateBook`, `ApiBook`, `GoldCosts`, `ExcludedRates`, `Exc
 - **Route details** (section 3): `ShowSummary` describes `PickedRoute` (set by `PickRow` on a click or arrow key,
   kept across refills by `RouteKey`) or the top row: `RouteHead` (result, then what to check: fetched, `?`, old, `~`)
   and the table of trades (`StepList`, a second ListView: `NoSort NoSortHdr`, so the trades keep their order and the
-  headers are not buttons; 7 columns Trade, Sell, Buy, Ratio, In stock, Gold, Note). `StepRows` builds the rows,
+  headers are not buttons; 7 columns Trade step, Sell, Buy, Ratio, In stock, Gold, Note). `StepRows` builds the rows,
   `FillSteps` fills them only when they change (`RefreshAges` calls `ShowSummary` every 15 s), `StepCell` draws the
   icons of Sell, Buy and In stock.
 - **Every item in the route details has its picture before its name** (a user rule). The lines `TxtRoute`, `TxtMin`,
@@ -120,6 +127,17 @@ and returned nothing for the game's text.
   calibrated per window size (`Calibrate`, 9 boxes, stored in the `.ini`).
 - **Digits** by shape (`DigitShapes`, two of three brightness cut-offs must agree, `MaxShapeError`); **names** by
   letter shapes and name prints (`LetterShapes`, `NamePrints`, `MaxNameError`), learned prints saved for next time.
+  Two digits that touch (the 71 of 371) are cut apart by `MatchPair`. Names: capitals, small capitals and the smaller
+  fonts of long names; Q, Z, J, the digits and brackets of a gem's level; apostrophes, hyphens, colons and accents (Í, Ó)
+  are marks found by position (`LetterParts`); digits are read only after "LEVEL" (`ReadPart`), the one place an item
+  name has them. `ReadLetters` reads a band taller than the name box (6 pixels above, 4 below at 1080p), since a long
+  name wraps onto two lines, and reads each line of text in it (`TextLines`, `ReadLine`); name prints still use the
+  box itself. A space is half a small letter wide (4 or 5 pixels). Of the three cut-offs, the reading with the fewest
+  spaces wins, then the lowest average error: a higher cut-off can break a letter in two (the H of THIRD), never join
+  two words. A digit may have several shapes (`DigitShapes`, split by `|`): the gold's 1 has two.
+- **`ReadName`**: a known name print, else `NameFromLetters` on the letters read: a clear known name, a clear unlisted
+  one (`ResolveName`), or `AskName` for a level, a name one letter from another (`FuzzyMatcher`'s `unclear`) or an
+  unclear reading. Split from `ReadName` so the tests can give it a reading without a capture.
 - A failed read saves `PoE2-CX-Optimizer-debug.png`.
 
 ## Rules to Keep

@@ -232,7 +232,8 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
 - **External programs and sites are not called** in tests; CI needs no logins, keys or network beyond downloading
   AutoHotkey.
 - Run the tests, then the full check, before reporting work as done; report failures as they are.
-- Only `Routing.ahk` is unit-tested; the other files need a window, the screen, files or the network. The UI suite
+- `Routing.ahk` is unit-tested, and `ScreenReader.ahk`'s recognition on saved screenshots (`tests/fixtures/exchange/gamepad/`,
+  no metadata); the other files need a window, the screen, files or the network. The UI suite
   (`tests/RunUI.ahk`, local only) runs the real app from a copy and drives its windows: run it after a change to the
   start-up, the `.ini`, a window or a dialog. Parsing in
   `Build-Content.ahk` could be tested against saved pages once its functions move to an includable file.

@@ -86,3 +86,9 @@ Show(value) {
 }
 
 Label(what) => what != "" ? what ": " : ""
+
+; A stand-in for an app function a test file does not load: throws, so a test that reached one fails instead of
+; passing on a stand-in.
+NotInTests(name) {
+    throw Error(name " belongs to the app, not to the tests")
+}

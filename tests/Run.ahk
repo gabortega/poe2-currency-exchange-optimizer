@@ -13,5 +13,7 @@
 
 #Include "%A_ScriptDir%\Assert.ahk"
 #Include "%A_ScriptDir%\RoutingTests.ahk"
+#Include "%A_ScriptDir%\CoreTests.ahk"
+#Include "%A_ScriptDir%\ScreenReaderTests.ahk"
 
-RunTests(Map("Routing", RoutingTests))
+RunTests(Map("Routing", RoutingTests, "Core", CoreTests, "ScreenReader", ScreenReaderTests))

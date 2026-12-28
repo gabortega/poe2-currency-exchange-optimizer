@@ -9,6 +9,7 @@
 global UiRoot   := A_Temp "\PoE2-CX-Optimizer-UITests"
 global AppTitle := "PoE2 CX Optimizer"
 global KeyTitle := "PoE2 CX Optimizer - hotkeys not valid"
+global UiDirs   := []                           ; the copies the running test made (NewApp), checked after it
 
 UITests := [
     UiTest("Start-up: the window, Help after Open history, the start text kept", Test_StartUp),
@@ -25,14 +26,20 @@ UITests := [
 
 ; ================================================================ helpers
 
-; A test that stops every app it started, whether it passed or not.
+; A test that stops every app it started, whether it passed or not. Then every copy it made must still hold the
+; fixture's rates: a start-up fetch that found a newer hour would have replaced them with GGG's (and asked GGG), and the
+; test would have run on real data. That happened once, on an hour boundary (issues/ui-tests-outputcap-flaky.md).
 UiTest(name, test) => [name, () => Isolated(test)]
 
 Isolated(test) {
+    global UiDirs := []
     try
         test()
     finally
         StopApps()
+    for dir in UiDirs
+        if (FileExist(dir "\PoE2-CX-Optimizer-api.txt") && InStr(FileRead(dir "\PoE2-CX-Optimizer-api.txt", "UTF-8"), "Test League`t") != 1)
+            throw Error("the app replaced the fixture with GGG's rates in " dir)
 }
 
 ; A copy of src\ to run: code and content, never the user's data. ini: the .ini to start with, "" for none.
@@ -51,13 +58,19 @@ NewApp(ini := "", reader := true) {
     ApiFixture(dir)
     if (ini != "")
         WriteIni(dir, ini)
+    UiDirs.Push(dir)
     return dir
 }
 
 ; Three fetched rates for the current hour, so the start-up fetch finds the latest hour loaded and asks nothing:
 ; Chaos to Exalted directly at 17.5, or through Divine at 0.05 x 400 = 20 (14 % better). Stock 100000 each, except
 ; divines: the Divine to Exalted trade, in Divine Orbs given.
+; The app works out the latest hour again when it starts (DoFetch, Api.ahk), within about 20 s: closer than a minute to
+; the next hour, this waits for it, or the app would find a newer hour than the fixture's and fetch GGG's rates.
 ApiFixture(dir, divines := 100000) {
+    left := 3600 - Mod(DateDiff(A_NowUTC, "19700101", "Seconds"), 3600)
+    if (left < 60)
+        Sleep (left + 2) * 1000
     hour := DateDiff(A_NowUTC, "19700101", "Seconds") // 3600 * 3600 - 3600
     handle := FileOpen(dir "\PoE2-CX-Optimizer-api.txt", "w", "UTF-8")
     handle.Write("Test League`t" hour "`nChaos Orb|Exalted Orb`t17.5`t100000`nChaos Orb|Divine Orb`t0.05`t100000`n"
@@ -268,7 +281,7 @@ Test_RouteDetails() {
     Expect(ListViewGetContent("Count Col", "SysListView321", win), 9, "nine columns, no Exclude?")
     ExpectTrue(HasText(win, "^Chaos > Divine > Exalted:  20\.00 : 1 \(Exalted : Chaos\), \+14\.3% against the direct trade"),
         "the top route, in detail")
-    ; The table of trades, under the route table: one row per trade, columns Trade, Sell, Buy, Ratio, In stock, Gold, Note.
+    ; The table of trades, under the route table: one row per trade, columns Trade step, Sell, Buy, Ratio, In stock, Gold, Note.
     ; Amounts carry an x, as in the Trades column of the route table (asked for by the user): 5000x Divine.
     steps := StrSplit(ListViewGetContent("", "SysListView322", win), "`n")
     Expect(steps.Length, 2, "one row per trade")

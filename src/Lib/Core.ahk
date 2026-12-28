@@ -370,13 +370,13 @@ ResolveName(raw) {
     t := Trim(RegExReplace(t, "\s+", " "))
     if (StrLen(t) < 4)
         return ""
-    hit := ClosestName(t, KnownNames, 0.82)
-    if HasLevel(hit)                                ; a level must be given exactly
+    hit := FuzzyMatcher(t, KnownNames, 0.82, &unclear)
+    if (HasLevel(hit) || unclear)                   ; a level must be given exactly, and a name one letter from another
         return ""
     if (hit != "")
         return hit
     ; Unlisted items need a stricter match, so Lesser/Greater versions stay separate.
-    hit := ClosestName(t, LearnedNames, 0.92)
+    hit := FuzzyMatcher(t, LearnedNames, 0.92)
     if (hit != "")
         return hit
     LearnedNames.Push(t)
@@ -386,25 +386,54 @@ ResolveName(raw) {
 ; Names that differ only by a number, such as "Uncut Skill Gem (Level 3)".
 HasLevel(name) => RegExMatch(name, "\d") > 0
 
-ClosestName(text, list, threshold) {
-    best := "", bestScore := 0
+; The name in list closest to text, or "" if none reaches threshold (0 to 1). Runs twice and keeps the better score: on
+; the text as given, then on both sides as letters, digits and spaces only (AlphaNumeric), so a misread apostrophe,
+; colon, bracket or accent costs nothing. unclear: the match isn't exact and another name is at most one edit further
+; ("BEXR IDOL": Bear Idol 1 edit, Boar Idol 2), so one misread letter could have chosen it; the caller asks.
+FuzzyMatcher(text, list, threshold, &unclear := false) {
+    unclear := false
     if (Trim(text) = "")
         return ""
-    text := Trim(text)
-    for name in list {
-        ; The first words must be alike too, so Lesser, Greater and Perfect are not mixed up.
-        if (Similarity(StrSplit(text, " ")[1], StrSplit(name, " ")[1]) < 0.6)
-            continue
-        score := Similarity(text, name)
-        if (score > bestScore)
-            best := name, bestScore := score
-    }
-    return bestScore >= threshold ? best : ""
+    best := "", bestScore := 0, runs := [Trim(text), AlphaNumeric(text)]
+    for pass, seen in runs
+        for name in list {
+            known := pass = 1 ? name : AlphaNumeric(name)
+            ; The first words must be alike too, so Lesser, Greater and Perfect are not mixed up.
+            if (Similarity(StrSplit(seen, " ")[1], StrSplit(known, " ")[1]) < 0.6)
+                continue
+            score := Similarity(seen, known)
+            if (score > bestScore)
+                best := name, bestScore := score
+        }
+    if (bestScore < threshold)
+        return ""
+    ; Any other name counts here, whatever its first word: "BEXR" is too far from "Boar" to pick it, not to be
+    ; mistaken for it. EditDistance stops at the limit, so the far names cost little.
+    edits := Min(EditDistance(StrLower(runs[1]), StrLower(best)), EditDistance(StrLower(runs[2]), StrLower(AlphaNumeric(best))))
+    if edits
+        for name in list
+            if (name != best && (EditDistance(StrLower(runs[1]), StrLower(name), edits + 1) <= edits + 1
+                || EditDistance(StrLower(runs[2]), StrLower(AlphaNumeric(name)), edits + 1) <= edits + 1)) {
+                unclear := true
+                break
+            }
+    return best
+}
+
+; Letters, digits and single spaces: accents dropped, any other character a space ("Oisín's Oath" is "Oisin s Oath",
+; as the reader gives a missed apostrophe).
+AlphaNumeric(text) {
+    Loop Parse, "ÁÉÍÓÚáéíóú"
+        text := StrReplace(text, A_LoopField, SubStr("AEIOUaeiou", A_Index, 1), true)
+    return Trim(RegExReplace(RegExReplace(text, "[^A-Za-z0-9]", " "), " +", " "))
 }
 
 Similarity(s, t) => 1 - EditDistance(StrLower(s), StrLower(t)) / Max(1, StrLen(s), StrLen(t))
 
-EditDistance(s, t) {
+; limit: more than that is not needed exactly; the answer is then limit + 1, found early (a row all over the limit).
+EditDistance(s, t, limit := 0) {
+    if (limit && Abs(StrLen(s) - StrLen(t)) > limit)
+        return limit + 1
     prev := []
     Loop StrLen(t) + 1
         prev.Push(A_Index - 1)
@@ -415,6 +444,8 @@ EditDistance(s, t) {
             cost := (ch = A_LoopField) ? 0 : 1
             cur.Push(Min(cur[A_Index] + 1, prev[A_Index + 1] + 1, prev[A_Index] + cost))
         }
+        if (limit && Min(cur*) > limit)
+            return limit + 1
         prev := cur
     }
     return prev[prev.Length]

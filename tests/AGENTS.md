@@ -4,8 +4,8 @@
 **Test directory:** `tests/`
 **Source module:** `src/Lib/Routing.ahk` (see `src/Lib/AGENTS.md`, "Routing.ahk"); the UI suite runs the whole app
 
-Two suites: **`Run.ahk`** runs the unit tests of `Routing.ahk` (CI, every push); **`RunUI.ahk`** runs the UI tests,
-which start the real app and drive its windows (local only, see "UI tests" below).
+Two suites: **`Run.ahk`** runs the unit tests of `Routing.ahk`, `Core.ahk` (name matching) and `ScreenReader.ahk` (CI, every push);
+**`RunUI.ahk`** runs the UI tests, which start the real app and drive its windows (local only, see "UI tests" below).
 
 ## General
 
@@ -39,14 +39,15 @@ kept) and have since run on Windows: 25 passed on 28 December 2026, after `Test_
 
 ### `Run.ahk` (~20 lines)
 
-The runner: includes `Assert.ahk` and the test files, calls `RunTests(Map("Routing", RoutingTests))`. To add a suite,
+The runner: includes `Assert.ahk` and the test files, calls `RunTests(Map("Routing", RoutingTests, "Core", CoreTests,
+"ScreenReader", ScreenReaderTests))`. To add a suite,
 include `<Name>Tests.ahk` and add it to the Map.
 
 ### `Assert.ahk` (~90 lines)
 
 The kit: `RunTests` (runs each `[name, function]`, catches what it throws, exits 0 or 1), `Report` (to standard output
 when there is one, as with `| more` or on CI; otherwise a message box), and the checks `Expect`, `ExpectNear`,
-`ExpectTrue`, `ExpectFalse`. `Same` treats `""` and `0` as different, because Routing uses `""` for unknown; objects are
+`ExpectTrue`, `ExpectFalse`, and `NotInTests(name)` for stand-ins of app functions a test file doesn't load (it throws). `Same` treats `""` and `0` as different, because Routing uses `""` for unknown; objects are
 compared by identity.
 
 ### `RoutingTests.ahk` (~360 lines)
@@ -70,6 +71,47 @@ values with the arithmetic in a comment where it isn't obvious.
 **Pitfall:** a local named like a global (`excluded` hides `Excluded`) or a keyword (`loop`) breaks a test; AutoHotkey
 names ignore case.
 
+### `CoreTests.ahk` (~130 lines)
+
+Tests `Core.ahk`'s name matching, 7 tests: `AlphaNumeric` (accents, apostrophe, colon, brackets, hyphen); `EditDistance`,
+exact and with a limit;
+`FuzzyMatcher`'s letters-only run ("OISIN S OATN" is 0.75 as given, 0.917 letters only; seen failing without that
+run); exact names, the threshold, the first-word rule; `unclear` (BEXR/OX IDOM/level 1B unclear, exact and long names
+not) and `ResolveName` returning "" for an unclear name without learning it (both seen failing without the check);
+speed: 4 readings against 728 made-up names (`SpeedNames`; the item list is git-ignored) under 2000 ms, measured at
+940 to 1060 ms with `EditDistance`'s early stop and 2980 to 3560 ms without (seen failing without it). Time-based: raise
+the limit, with a note, if CI is that slow. Declares the main script's globals `Core.ahk` names with harmless
+values, and stubs its `UI.ahk`/`Api.ahk` calls with `NotInTests`.
+
+### `ScreenReaderTests.ahk` (~250 lines) and `fixtures/exchange/gamepad/`
+
+Tests `ScreenReader.ahk` on 112 pictures of the Currency Exchange (controller layout, hence `gamepad/`; a keyboard-and-mouse
+set would get its own folder), 606x578 cut at x 140, y 330 (the area the reader looks at, with both lines of a two-line name) from
+1920x1080 screenshots the user took on 28 December 2026. The PNG files hold the picture only: no metadata (copied pixel
+by pixel into a new image; only the `IHDR`, `IDAT`, `IEND` chunks kept; neutral file names). 53 MB in all. The user's local `tests/fixtures/Crop-Screenshot.ps1` (git-excluded) makes them.
+
+- **What is tested:** the reader's own recognition, on the boxes it uses (`RefBoxes`, `RowBox`, moved by the cut):
+  `ReadNumbers` on Market Ratio, the amount, the gold and every row of both lists (ratio and stock), `IsBlank` on the
+  empty rows that end a list, and `ReadLetters` on both item names; `NameFromLetters` (what `ReadName` does with a
+  reading of a name not seen before) on typed readings: a clear name is named, a level or a name one letter from another
+  is asked about (seen failing without the check). `ReadRows`, `ReadRatio` and `ReadName` itself are not called: they
+  need a capture and the learned name prints from the `.ini`.
+- **Expected values** (`Screens`) are typed from the screenshots, never from a run of the reader.
+- **Stubs:** `Core.ahk` is included (the real functions, tested by `CoreTests.ahk`); `SetStatus` throws if called, so
+  no test passes on a stand-in. `AskName` is a recording fake (`Asked`): it answers "" as if the New item window were
+  closed, so nothing is learned or written.
+- **114 tests:** one per picture for the numbers and both lists, one for all 224 names, which lists every misread, and
+  one for `NameFromLetters`.
+- **Regressions caught** (`issues/`): "Perfect" read as "FERFECT" (a second P, checked on four other names); with the
+  second set, 21 names and 2 ratios (`reader-names-and-two-ratios.md`: shapes for Q, Z, a few digits, brackets and the
+  smaller font, apostrophe and hyphen marks, touching digits, the fewest-spaces rule); with the fourth set, J, the other
+  digits, colons, accents, two-line names, the space of the smaller font and the gold font's 1.
+- **Shapes taken from a picture** are named in a comment above them in `LetterShapes`; a picture checks a shape only if
+  the shape wasn't taken from it. The small-font H and N come from `grannell-rune-for-divine`; the seven `*-for-grannell-rune` pictures check them
+  in the right box, `grannell-rune-for-myrk-rune` in the left.
+- **`LoadScreen(name)`** loads a picture through GDI+ into a bitmap like `CaptureGame`'s; **`BoxAt(name, n)`** gives row
+  `n` of a reader box inside the cut picture; **`Numbers(frame, name, n)`** reads it (coloured for gold and amount).
+
 ## UI tests
 
 ### `RunUI.ahk` (~20 lines) and `UITests.ahk` (~280 lines)
@@ -82,8 +124,11 @@ them after a change to the start-up, the `.ini`, a window or a dialog. Needs `sr
 - **Isolation:** `NewApp(ini, reader)` copies `src/` (main script, `Lib/`, `content/`; never the user's data) to
   `%TEMP%\PoE2-CX-Optimizer-UITests\<n>`, optionally without `ScreenReader.ahk`, writes the `.ini` as UTF-16, and adds
   `ApiFixture(dir, divines)`: three fetched rates for the current hour (Chaos→Exalted 17.5, Chaos→Divine 0.05,
-  Divine→Exalted 400, stock 100000, or `divines` Divine Orbs for the last one, to make it run short), so the start-up fetch finds the latest hour loaded and makes no request. `UiTest` wraps every test so
-  `StopApps` ends each app started from the test folder, pass or fail; the runner removes the folder at exit.
+  Divine→Exalted 400, stock 100000, or `divines` Divine Orbs for the last one, to make it run short), so the start-up fetch finds the latest hour loaded and makes no request. Less than a minute before the next hour,
+  `ApiFixture` waits for it: otherwise the app finds a newer hour at start-up and fetches GGG's real rates over the
+  fixture (it happened once, `issues/ui-tests-outputcap-flaky.md`). `UiTest` wraps every test so `StopApps` ends each
+  app started from the test folder, pass or fail, and then checks that every copy (`UiDirs`) still holds the fixture
+  (`Test League`); the runner removes the folder at exit.
 - **Driving:** `WaitWindow(title, dir)` (exact title, `SetTitleMatchMode 3`, and only windows of apps started from that
   folder, so a copy the user runs is never touched); `Button(hwnd, text)` by class and **exact** text, because a label
   that contains the button's words would match first otherwise; `Press` posts `BM_CLICK` (posted: a button that opens a
@@ -103,9 +148,9 @@ them after a change to the start-up, the `.ini`, a window or a dialog. Needs `sr
 
 ## Untested
 
-- **`Core.ahk`, `UI.ahk`, `Icons.ahk`, `Api.ahk`, `History.ahk`, `ScreenReader.ahk`** — no unit tests: they need a
-  window, the screen, files or the network. The UI suite covers parts of them through the running app.
-  `ResolveName` and `ClosestName` in `Core.ahk` are pure and could be unit-tested next.
+- **`Core.ahk`, `UI.ahk`, `Icons.ahk`, `Api.ahk`, `History.ahk`** — no unit tests: they need a window, the screen,
+  files or the network. `ScreenReader.ahk` is tested on saved pictures, except the capture itself and calibration. The UI suite covers parts of them through the running app.
+  `FuzzyMatcher` and `AlphaNumeric` are tested (`CoreTests.ahk`); `ResolveName` is pure and could be next.
 - **`src/content/Build-Content.ahk`** — runs at load time; its parsers need moving to an includable file before they can
   be tested against saved pages.
 
