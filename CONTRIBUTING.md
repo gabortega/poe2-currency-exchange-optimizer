@@ -29,7 +29,7 @@ In practice, as in any open-source project, the contributor answers for:
   shows it; an assistant's draft is checked, not forwarded unread.
 - **Pull requests:** their description, their scope, and every line in them; answering review comments in person.
 - **Numbers:** that a route, a gain, a stock or a gold figure stated anywhere comes from running the code
-  (`tests/RoutingTests.ahk` holds the verified ones), not from arithmetic alone.
+  (`tests/Lib/RoutingTests.ahk` holds the verified ones), not from arithmetic alone.
 - **What the assistant was allowed to do:** the permissions it was given, the commands it ran, and anything it sent
   outside the machine.
 
@@ -80,8 +80,8 @@ once the tests and UI tests pass, `build.yml` attaches `PoE2-CX-Optimizer-<tag>.
 
 | Path | Content |
 |---|---|
-| `src/` | The tool: `PoE2-CX-Optimizer.ahk`, `Lib/`, `content/`. Its layout is the layout of the folder the tool runs from |
-| `tests/` | Unit tests for `src/Lib/Routing.ahk`, `Core.ahk` (name matching) and `ScreenReader.ahk` (on saved pictures), and the local UI tests |
+| `src/` | The tool: `PoE2-CX-Optimizer.ahk`, `Lib/`, `Content/`. Its layout is the layout of the folder the tool runs from |
+| `tests/` | Unit tests for `src/Lib/Routing.ahk`, `Core.ahk` (name matching) and `Screen/` (on saved pictures), and the local UI tests |
 | `docs/`, `mkdocs.yml` | The documentation site |
 | `lint/`, `pyproject.toml` | Linting notes, and the pinned Python tools for the docs and the linters |
 | `.github/workflows/` | CI, the exe build and the release, the site |
@@ -91,10 +91,10 @@ once the tests and UI tests pass, `build.yml` attaches `PoE2-CX-Optimizer-<tag>.
 
 - **Upgrading a dependency:** follow `AGENTS.md`, "Dependency Upgrades": change it, update every place it is written,
   run the full check, and trace every failure to the changed source.
-- **Data and build output are never committed:** the item list and icons (`src/content/items.jsonl`,
-  `src/content/icon/`), the app's own files (`PoE2-CX-Optimizer*.ini`, `archived/`, and the other data files listed in
+- **Data and build output are never committed:** the item list and icons (`src/Content/Items.jsonl`,
+  `src/Content/Icon/`), the app's own files (`PoE2-CX-Optimizer*.ini`, `Archived/`, and the other data files listed in
   `src/AGENTS.md`, "Saved Data"), the exes and zips, `venv/` and `site/`.
-- **The tool works without the screen reader:** `src/Lib/ScreenReader.ahk` is optional, and no other file calls it
+- **The tool works without the screen reader:** `src/Lib/Screen/` is optional, and no other file calls it
   except through the global `Reader`. CI checks this on every push.
 - **Workflow:** small changes straight to `main`, or through short-lived branches and pull requests into it
   ("Contributing: the trunk-based workflow" above). Releases are tagged from `main`.
@@ -107,26 +107,26 @@ None of them is in the repository. The tool and CI fetch them when they need the
 |---|---|---|
 | [AutoHotkey v2](https://github.com/AutoHotkey/AutoHotkey/releases) | Runs the tool and the tests | CI downloads the latest stable v2 from GitHub: autohotkey.com answers runners with a Cloudflare challenge |
 | [Ahk2Exe](https://github.com/AutoHotkey/Ahk2Exe/releases) | Compiles the exes | `build.yml` downloads the latest release |
-| [PoE2DB](https://poe2db.tw/us/Currency_Exchange) | The item list | Read by `src/content/Build-Content.ahk` on the user's computer, never committed (CC BY-NC-SA 3.0) |
+| [PoE2DB](https://poe2db.tw/us/Currency_Exchange) | The item list | Read by `src/Content/Build-Content.ahk` on the user's computer, never committed (CC BY-NC-SA 3.0) |
 | [RePoE](https://repoe-fork.github.io/poe2) | Item identifiers and icons | `base_items.min.json` and the item art, downloaded on the user's computer; the artwork belongs to Grinding Gear Games |
 | GGG's public exchange API | Hourly rates and history | Formats in `src/Lib/AGENTS.md` ("Api.ahk"); every request goes through `HttpGet` |
 
 - **Never patch around a changed source.** When PoE2DB, RePoE or the API changes its format, compare it with the
-  patterns in `src/content/AGENTS.md` or `src/Lib/AGENTS.md`, update the parser, and check it against a saved answer
+  patterns in `src/Content/AGENTS.md` or `src/Lib/AGENTS.md`, update the parser, and check it against a saved answer
   before the code changes (`AGENTS.md`, "Dependency Upgrades").
 - **Screen reading depends on the game:** its font and the controller (gamepad) layout of the Currency Exchange. A
-  game update that changes either needs new glyph data in `src/Lib/ScreenReader.ahk`, checked with the game open.
+  game update that changes either needs new glyph data in `src/Lib/Screen/Constants.ahk`, checked with the game open.
 
 ## Build details
 
 Nothing is built to run the scripts: AutoHotkey runs them as they are. `build.yml` compiles three programs with
-Ahk2Exe, on the latest AutoHotkey v2 as base, with `src/content/app.ico` as their icon:
+Ahk2Exe, on the latest AutoHotkey v2 as base, with `src/Content/App.ico` as their icon:
 
 | Exe | From |
 |---|---|
 | `PoE2-CX-Optimizer.exe` | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/` |
-| `PoE2-CX-Optimizer-no-screen-capture.exe` | the same, after `src/Lib/ScreenReader.ahk` is removed from the CI checkout: the screen reader's code is not in it at all |
-| `content/Build-Content.exe` | `src/content/Build-Content.ahk` |
+| `PoE2-CX-Optimizer-no-screen-capture.exe` | the same, after `src/Lib/Screen/` is removed from the CI checkout: the screen reader's code is not in it at all |
+| `Content/Build-Content.exe` | `src/Content/Build-Content.ahk` |
 
 Both app exes sit in one folder and share its data files, item list and icons, since the file names are fixed in the
 main script, not taken from the exe's name. Compiled, `A_ScriptDir` is the exe's folder and `A_AhkPath` may be empty:
@@ -138,7 +138,7 @@ compile command is in `AGENTS.md`, "Compile to .exe".
 Three layers, kept in step: a change that affects behaviour updates all three in the same change.
 
 - **`AGENTS.md` files** (agents): the [root guide](AGENTS.md) links to one per folder (`src/`, `src/Lib/`,
-  `src/content/`, `tests/`, `docs/`, `lint/`). When a file, an option, a saved file or a window is added, renamed or
+  `src/Content/`, `tests/`, `docs/`, `lint/`). When a file, an option, a saved file or a window is added, renamed or
   removed, update the nearest `AGENTS.md`.
 - **`README.md`** (people): what the tool does, how to start it, and a look at it; screenshots are in
   `docs/assets/screenshots/`.
@@ -167,12 +167,12 @@ when the stage before it passed; where the UI tests do not run (pull requests, o
 tests directly. `docs.yml` is separate and runs in parallel.
 
 `tests.yml` has one job. The `autohotkey` job, on `windows-latest`, downloads AutoHotkey v2, checks that every script
-loads (`/validate`), checks that the tool loads with and without `src/Lib/ScreenReader.ahk` under `#Warn VarUnset` (a
+loads (`/validate`), checks that the tool loads with and without `src/Lib/Screen/` under `#Warn VarUnset` (a
 call into the missing file is reported there, though AutoHotkey would only fail when the line runs), and runs the unit
-tests (`tests/Run.ahk`).
+tests (`tests/RunTests.ahk`).
 
 `ui-tests.yml` runs on `windows-latest` for pushes to `main` and `v*` tags, after the tests. It builds the item list and icons
-with `src/content/Build-Content.ahk auto`, as the tool's first start does, and runs the UI tests (`tests/RunUI.ahk`).
+with `src/Content/Build-Content.ahk auto`, as the tool's first start does, and runs the UI tests (`tests/RunUITests.ahk`).
 Any test that queries an outside API belongs there, not in `tests.yml`.
 
 `build.yml`, last, compiles the exes on `windows-latest` and uploads the folder as the `PoE2-CX-Optimizer` artifact; on a `v*`

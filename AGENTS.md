@@ -17,9 +17,9 @@ import boundaries.
 
 - **`src/`** — the main script, and the folders the app expects next to it (see `src/AGENTS.md`).
   - **`src/Lib/`** — the app's code, `#Include`d by the main script (see `src/Lib/AGENTS.md`).
-  - **`src/content/`** — `Build-Content.ahk`, which builds the item list and icons, and the app icon (see
-    `src/content/AGENTS.md`).
-- **`tests/`** — unit tests for `src/Lib/Routing.ahk`, `Core.ahk` (name matching) and `ScreenReader.ahk` (on saved
+  - **`src/Content/`** — `Build-Content.ahk`, which builds the item list and icons, and the app icon (see
+    `src/Content/AGENTS.md`).
+- **`tests/`** — unit tests for `src/Lib/Routing.ahk`, `Core.ahk` (name matching) and `Screen/` (on saved
   pictures), and a local UI suite that runs the app (see `tests/AGENTS.md`).
 - **`docs/`** — the user documentation site (see `docs/AGENTS.md`); `mkdocs.yml` at the root.
 - **`lint/`** — the linting notes (see `lint/AGENTS.md`); the Python tool settings are in `pyproject.toml`.
@@ -32,16 +32,16 @@ import boundaries.
 
 - **`src/PoE2-CX-Optimizer.ahk`** — settings and shared globals, start-up order (the user settings first, then
   `LoadItems`, `RequireContent`, the window, the saved rates, the hotkeys, then a first `FetchRates`).
-- **`src/Lib/`** — `Core.ahk` (rates in and out, saving), `Routing.ahk` (route logic), `UI.ahk` (windows and wording),
+- **`src/Lib/`** — `Core.ahk` (rates in and out, saving), `Routing.ahk` (route logic), `UI/` (one file per window),
   `Icons.ahk` (content check, icons, custom drawing), `Api.ahk` (GGG API, league check), `History.ahk` (hourly
-  history), `ScreenReader.ahk` (optional screen reader).
-- **`src/content/Build-Content.ahk`** — a separate script: builds `items.jsonl` and downloads the icons.
+  history), `Screen/` (optional screen reader).
+- **`src/Content/Build-Content.ahk`** — a separate script: builds `Items.jsonl` and downloads the icons.
 
 ### Resources
 
-- **`src/content/items.jsonl`** and **`src/content/icon/`** — built on the user's machine by `Build-Content.ahk`;
+- **`src/Content/Items.jsonl`** and **`src/Content/Icon/`** — built on the user's machine by `Build-Content.ahk`;
   git-ignored, never committed (PoE2DB data is CC BY-NC-SA 3.0, the artwork is GGG's).
-- **`src/content/app.ico`** — the app icon (Exalted > Vaal > Divine).
+- **`src/Content/App.ico`** — the app icon (Exalted > Vaal > Divine).
 - **`PoE2-CX-Optimizer.ini`** — written next to the main script; the user edits its `[Settings]` section (`League`,
   `OwnRatesExpiryInMinutes`, the hotkeys, `MaxTrades` and the rest; see `src/AGENTS.md`, "Settings").
 
@@ -49,19 +49,19 @@ import boundaries.
 
 | Task | Read |
 |---|---|
-| Change how routes, rates, stock or gold are worked out | `src/Lib/AGENTS.md` ("Routing.ahk", "Rules to keep"), `tests/AGENTS.md` |
-| Change a window, a column or wording | `src/Lib/AGENTS.md` ("UI.ahk", "AutoHotkey pitfalls") |
-| Change screen reading or calibration | `src/Lib/AGENTS.md` ("ScreenReader.ahk"), `tests/AGENTS.md` ("ScreenReaderTests.ahk"), `docs/screen-reader.md` |
+| Change how routes, rates, stock or gold are worked out | `src/Lib/AGENTS.md` ("Routing.ahk", "Rules to keep"), `tests/Lib/AGENTS.md` |
+| Change a window, a column or wording | `src/Lib/UI/AGENTS.md`, `src/Lib/AGENTS.md` ("AutoHotkey pitfalls") |
+| Change screen reading or calibration | `src/Lib/Screen/AGENTS.md`, `tests/Lib/AGENTS.md` ("ScreenReaderTests.ahk"), `docs/screen-reader.md` |
 | Change fetching from GGG or the league check | `src/Lib/AGENTS.md` ("Api.ahk", "History.ahk", "Game and API") |
-| Change the item list or icon download | `src/content/AGENTS.md` |
+| Change the item list or icon download | `src/Content/AGENTS.md` |
 | Change a setting, a saved file or start-up | `src/AGENTS.md` |
-| Add or fix a test | `tests/AGENTS.md` |
+| Add or fix a test | `tests/AGENTS.md` (runners, rules), `tests/Lib/AGENTS.md` (the test files) |
 | Change the docs site or a diagram | `docs/AGENTS.md` |
 | Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `tests.yml`, `ui-tests.yml`, `build.yml`; "How to Build & Run" ("Compile to .exe") |
 
 ## Core Principles
 
-1. **Start from the project's verified references** (`tests/RoutingTests.ahk` for route numbers, the "Rules to keep" in
+1. **Start from the project's verified references** (`tests/Lib/RoutingTests.ahk` for route numbers, the "Rules to keep" in
    `src/Lib/AGENTS.md` for behaviour), not from memory or outside sources. When a task needs something they don't
    cover, add it there with a test.
 2. **Trace every unexpected result to the source of truth before explaining it.** The source of truth is the code that
@@ -120,7 +120,7 @@ import boundaries.
 - **Stop long-running checks before editing the code they test**, and rerun them after.
 - **Commit or push only when asked, in that message.** The user resets commits made on an agent's own initiative.
   Never commit secrets, build output, virtual environments, or the app's data files.
-- **Run the UI tests before every commit** (`tests\RunUI.ahk`, on Windows), with the unit tests and the load check,
+- **Run the UI tests before every commit** (`tests\RunUITests.ahk`, on Windows), with the unit tests and the load check,
   and report the result. Advise the user to run the tests too before committing or merging: CI runs the UI tests only
   on `main` and release tags, after the change has landed.
 
@@ -137,9 +137,9 @@ import boundaries.
 
 - **`src/`** — every path is built from `A_ScriptDir`; the data files are written next to the main script, so the
   layout of `src/` is the layout the user's folder must keep.
-- **`src/Lib/`** — the app must also work without `ScreenReader.ahk` (`#Include "*i ..."`); reach it only through the
+- **`src/Lib/`** — the app must also work without `Screen/` (`#Include "*i ..."`); reach it only through the
   global `Reader`.
-- **`src/content/`** — `Build-Content.ahk` is a separate program the app runs with `RunWait`; its modes and exit codes
+- **`src/Content/`** — `Build-Content.ahk` is a separate program the app runs with `RunWait`; its modes and exit codes
   are a contract with `RequireContent` in `src/Lib/Icons.ahk`.
 
 ## Code Style
@@ -153,8 +153,12 @@ import boundaries.
   (`loop`), whatever the case.
 - **Comments explain why, briefly**, one or two lines above a function or at the end of a line, as the files do now.
 - **One fact, one place.** User settings live in the `.ini`'s `[Settings]`, with their defaults at the top of the main script (`Setting`), and are referenced, not copied; wording lives
-  in `UI.ahk`.
+  in the window that shows it (`src/Lib/UI/`), or in `Core.ahk` when several windows share it.
 - **Keep it condensed:** match the surrounding code's density and naming; no restructuring nobody asked for.
+- **PascalCase for folder and file names inside the app folder** (`Lib/UI/EditRates.ahk`, `Content/Icon/`,
+  `Items.jsonl`, `Archived/API/<league>/Hours.txt`, `PoE2-CX-Optimizer-Excluded.txt`); acronyms stay capitals (`UI`,
+  `API`). Dated files keep the date (`2026-12-28.csv`); `src/`, `tests/` and the repository's own files (`AGENTS.md`,
+  `docs/`, `.github/`) keep their names.
 - **AutoHotkey specifics:** 4-space indentation; `global` declarations at file top for shared state; `try` around file
   and network calls whose failure must not stop the app; `Critical` in functions that fill or loop over a table.
 
@@ -190,7 +194,7 @@ Python linters run there and on Linux CI; the AutoHotkey checks run on Windows C
    changelog for the functions the app uses (`Gui`, `ListView`, `IniRead`, `Download`, `ComObject`, `RegExMatch`),
    rerun the tests and the load check, and update "Software Requirements".
 2. **PoE2DB and RePoE:** when `Build-Content.ahk` finds fewer than 100 items or more items without an id, compare the
-   page or `base_items.min.json` with the patterns in `src/content/AGENTS.md`, update the parser, and rebuild.
+   page or `base_items.min.json` with the patterns in `src/Content/AGENTS.md`, update the parser, and rebuild.
 3. **GGG's API:** the formats the app relies on are described in `src/Lib/AGENTS.md` ("Api.ahk"); a change there is
    checked against a saved answer before the code changes.
 4. **Python tools:** bump the pins in `pyproject.toml`, reinstall the groups, run the linters, the diagram scripts and
@@ -200,11 +204,11 @@ Python linters run there and on Linux CI; the AutoHotkey checks run on Windows C
 
 | Generated file(s) | Produced by | From |
 |---|---|---|
-| `src/content/items.jsonl` (git-ignored) | `src/content/Build-Content.ahk` | PoE2DB's Currency Exchange page, RePoE's `base_items.min.json` |
-| `src/content/icon/*.png` (git-ignored) | `src/content/Build-Content.ahk` | RePoE's item art |
+| `src/Content/Items.jsonl` (git-ignored) | `src/Content/Build-Content.ahk` | PoE2DB's Currency Exchange page, RePoE's `base_items.min.json` |
+| `src/Content/Icon/*.png` (git-ignored) | `src/Content/Build-Content.ahk` | RePoE's item art |
 | `docs/assets/diagrams/*.gv.png` (committed) | `python docs/diagrams/generate_all.py` | `docs/diagrams/*.py` |
 | `site/` (git-ignored; published on GitHub Pages by `.github/workflows/docs.yml`) | `mkdocs build` | `mkdocs.yml`, `docs/` |
-| `PoE2-CX-Optimizer.exe`, `PoE2-CX-Optimizer-no-screen-capture.exe`, `content/Build-Content.exe` (CI artifact, release zip) | `.github/workflows/build.yml` (Ahk2Exe) | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/` (without `ScreenReader.ahk` for the second), `src/content/Build-Content.ahk` |
+| `PoE2-CX-Optimizer.exe`, `PoE2-CX-Optimizer-no-screen-capture.exe`, `Content/Build-Content.exe` (CI artifact, release zip) | `.github/workflows/build.yml` (Ahk2Exe) | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/` (without `Screen/` for the second), `src/Content/Build-Content.ahk` |
 
 ## Documentation
 
@@ -228,8 +232,8 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
 - **Tests are largely agent-written** — keep modifications consistent with the existing style.
 - **Do not weaken, delete, or skip any test** without explicit direction from the user.
 - **Tests mirror the source:** one test file per file under test, named after it (`RoutingTests.ahk` for
-  `Routing.ahk`), in `tests/`. A helper used by one test file stays in it; one shared by several goes in
-  `tests/Assert.ahk`.
+  `Routing.ahk`), in `tests/Lib/`; the runners (`RunTests.ahk`, `RunUITests.ahk`) in `tests/`. A helper used by one test file stays in it; one shared by several goes in
+  `tests/Lib/Assert.ahk`.
 - When adding a new source feature, option or field, add tests verifying its behaviour and defaults, with
   hand-computed expected values where possible.
 - **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
@@ -239,16 +243,16 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
   (`ui-tests.yml`, the second stage of `ci.yml`), never on other branches or open pull requests.
 - Run the tests (unit and UI), then the full check, before reporting work as done or committing; report failures as
   they are.
-- `Routing.ahk` is unit-tested, `Core.ahk`'s name matching, and `ScreenReader.ahk`'s recognition on saved screenshots
+- `Routing.ahk` is unit-tested, `Core.ahk`'s name matching, and `Screen/`'s recognition on saved screenshots
   (`tests/fixtures/exchange/gamepad/`, no metadata); the other files need a window, the screen, files or the network. The UI suite
-  (`tests/RunUI.ahk`, locally and in `ui-tests.yml`) runs the real app from a copy and drives its windows. Parsing in
+  (`tests/RunUITests.ahk`, locally and in `ui-tests.yml`) runs the real app from a copy and drives its windows. Parsing in
   `Build-Content.ahk` could be tested against saved pages once its functions move to an includable file.
 
 ### Package-Specific Notes
 
 - **`tests/`** — `RoutingTests.ahk` is the safety net for `Routing.ahk`. Always run it before and after a change there;
   likewise `CoreTests.ahk` for the name matching and `ScreenReaderTests.ahk` for the reader.
-  `UITests.ahk` (through `RunUI.ahk`) is the one for the start-up, the `.ini` and the windows, on Windows only, and
+  `UITests.ahk` (through `RunUITests.ahk`) is the one for the start-up, the `.ini` and the windows, on Windows only, and
   runs before every commit.
 
 ## Software Requirements
@@ -306,20 +310,20 @@ Copy `src/` to a folder of its own and start `PoE2-CX-Optimizer.ahk` there (doub
 ### Run all tests
 
 ```bat
-"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\Run.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunTests.ahk | more
 ```
 
 The UI tests (about a minute; windows appear, so leave mouse and keyboard alone; required before every commit, and run
 by `ui-tests.yml` on `main` and release tags):
 
 ```bat
-"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUI.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUITests.ahk | more
 ```
 
 ### Run a single test
 
 The runner has no filter: comment out the other entries of the suite's list (`RoutingTests`, `CoreTests` or
-`ScreenReaderTests`) and the other suites in `tests/Run.ahk`'s `Map` for the run, and restore them after.
+`ScreenReaderTests`) and the other suites in `tests/RunTests.ahk`'s `Map` for the run, and restore them after.
 
 ### Lint
 
@@ -347,13 +351,13 @@ site build, and publishes the site from `main`: a docs problem fails that workfl
 `.github/workflows/build.yml` compiles both scripts (the app and `Build-Content.ahk`) with Ahk2Exe (latest release of `AutoHotkey/Ahk2Exe`, on the
 latest AutoHotkey v2 as base) on pushes to `main`, pull requests and `v*` tags, as the last stage of `ci.yml` (after
 the tests, and on `main` and tags after the UI tests), and uploads the folder as the
-`PoE2-CX-Optimizer` artifact, with a second app exe built without `ScreenReader.ahk`
+`PoE2-CX-Optimizer` artifact, with a second app exe built without `Screen/`
 (`PoE2-CX-Optimizer-no-screen-capture.exe`, same folder and data files); a `v*` tag also attaches the folder as a
 release zip (to the release made on GitHub, or a new one). Locally, on Windows, with Ahk2Exe
 installed:
 
 ```bat
-"C:\Program Files\AutoHotkey\Compiler\Ahk2Exe.exe" /in src\PoE2-CX-Optimizer.ahk /out PoE2-CX-Optimizer.exe /base "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /icon src\content\app.ico
+"C:\Program Files\AutoHotkey\Compiler\Ahk2Exe.exe" /in src\PoE2-CX-Optimizer.ahk /out PoE2-CX-Optimizer.exe /base "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /icon src\Content\App.ico
 ```
 
 Compiled, `A_ScriptDir` is the exe's folder and `A_AhkPath` may be empty: code that starts another script checks
@@ -381,19 +385,25 @@ poe2-currency-exchange-optimizer/
 ├── docs/
 │   └── AGENTS.md                     ← Documentation guidelines
 ├── tests/
-│   └── AGENTS.md                     ← Unit tests (Routing, Core, ScreenReader), and the local UI suite
+│   ├── AGENTS.md                     ← The runners, test rules, running the tests
+│   └── Lib/
+│       └── AGENTS.md                 ← The test files: Routing, Core, ScreenReader, UI, and the test kit
 └── src/
     ├── AGENTS.md                     ← The app folder: main script, settings, saved data
     ├── Lib/
-    │   └── AGENTS.md                 ← The app's code, file by file
-    └── content/
+    │   ├── AGENTS.md                 ← The app's code, file by file
+    │   ├── UI/
+    │   │   └── AGENTS.md             ← The windows, one file each
+    │   └── Screen/
+    │       └── AGENTS.md             ← The optional screen reader
+    └── Content/
         └── AGENTS.md                 ← Build-Content.ahk and the item list
 ```
 
 ## Not Tested
 
-Run on Windows: the load check, the unit tests (151 passed) and the UI suite (10 passed, see
-`tests/AGENTS.md` for what it covers); `Build-Content.ahk` had built the item list and icons (728 each). The user's
+Run on Windows: the load check, the unit tests (151 passed) and the UI suite (11 passed, see
+`tests/Lib/AGENTS.md` for what it covers); `Build-Content.ahk` had built the item list and icons (728 each). The user's
 screenshots show that the icons, paging, sorting and loops work. No confirmation yet for:
 
 1. The fix for the error when paging quickly through Edit Rates.
@@ -402,11 +412,11 @@ screenshots show that the icons, paging, sorting and loops work. No confirmation
 4. Space, Ctrl+A and multiple selection in both tables.
 5. The Trades column with icons, and Gold per trade.
 6. The dark Create Rate window, especially the background of the two item fields.
-7. The first-start download (rename `src\content\icon` or `src\content\items.jsonl` for a moment to test it).
+7. The first-start download (rename `src\Content\icon` or `src\Content\Items.jsonl` for a moment to test it).
 8. The layout after the Available and Competing lines were removed.
 9. Hide API rates, and the search filter menu.
 10. The new-league check: set `[Content] League` in the `.ini` to an old name, then start the app. Also try it offline.
-11. `Build-Content.ahk`'s other modes: `league`, and a run by hand that asks before replacing `items.jsonl`.
+11. `Build-Content.ahk`'s other modes: `league`, and a run by hand that asks before replacing `Items.jsonl`.
 12. The order in `ci.yml` (stages as reusable workflows) on GitHub. The UI tests have run there once, as their own
     workflow: content built, 9 of 10 passed; the restart test's failure (an 8.3 short `TEMP`) is fixed and checked
     locally, not yet on the runner.
@@ -418,7 +428,7 @@ screenshots show that the icons, paging, sorting and loops work. No confirmation
 
 - Without internet at the first start, the app can't open, because the item list and icons are mandatory.
 - `[Options] SearchIn` and other remembered choices are written by the app; there is no settings window (`[Settings]` is edited in Notepad).
-- Twice, `UI.ahk` turned out to contain a small change that Claude had not knowingly made (button order and pending
+- Twice, `UI.ahk` (now split into `Lib/UI/`) turned out to contain a small change that Claude had not knowingly made (button order and pending
   edits in Edit Rates; the split Group filter). Both were reviewed and kept. The cause is unknown.
 
 ## Ideas Offered, Not Requested

@@ -1,13 +1,13 @@
-; Build-Content.ahk  -  builds what the app needs in this folder: items.jsonl and the icons
-; The app runs it when items.jsonl or icons are missing, and when you agree to update after
+; Build-Content.ahk  -  builds what the app needs in this folder: Items.jsonl and the icons
+; The app runs it when Items.jsonl or icons are missing, and when you agree to update after
 ; a new league has started. You can also double-click it, for example when GGG adds items
-; mid-league: it shows what changed in items.jsonl and asks first.
+; mid-league: it shows what changed in Items.jsonl and asks first.
 ;
 ; Names, categories, groups and gold costs: https://poe2db.tw/us/Currency_Exchange
 ; Item ids (as the exchange API knows them) and pictures: https://repoe-fork.github.io/poe2
-; Icons are named after the last part of the item's id, such as icon\CurrencyModValues.png
-; for the Divine Orb. Icons you already have are kept. items.jsonl is replaced only as a
-; whole, and the old one is kept as items.jsonl.bak.
+; Icons are named after the last part of the item's id, such as Icon\CurrencyModValues.png
+; for the Divine Orb. Icons you already have are kept. Items.jsonl is replaced only as a
+; whole, and the old one is kept as Items.jsonl.bak.
 ; Item list: PoE2DB, CC BY-NC-SA 3.0. Game data and artwork belong to GGG.
 
 #Requires AutoHotkey v2.0
@@ -15,16 +15,16 @@
 
 page := "https://poe2db.tw/us/Currency_Exchange"
 site := "https://repoe-fork.github.io/poe2/"
-target := A_ScriptDir "\items.jsonl"
-folder := A_ScriptDir "\icon"
+target := A_ScriptDir "\Items.jsonl"
+folder := A_ScriptDir "\Icon"
 title := "Build content"
 ; Started by the app, which reports problems itself, so only progress is shown:
-;   auto    something is missing. Builds items.jsonl only if there is none.
-;   league  a new league has started. Rebuilds items.jsonl without asking.
+;   auto    something is missing. Builds Items.jsonl only if there is none.
+;   league  a new league has started. Rebuilds Items.jsonl without asking.
 mode := A_Args.Length ? A_Args[1] : ""
 byApp := (mode = "auto" || mode = "league")
 
-try TraySetIcon(A_ScriptDir "\app.ico")          ; same icon as the app
+try TraySetIcon(A_ScriptDir "\App.ico")          ; same icon as the app
 progress := Gui("+AlwaysOnTop -MinimizeBox", title)
 label := progress.AddText("w320", "Getting the game's item list...")
 bar := progress.AddProgress("w320")
@@ -39,14 +39,14 @@ if !byApp
     MsgBox(itemsText (itemsText != "" ? "`n`n" : "") iconsText, title, "Iconi")
 ExitApp()
 
-; ================================================================ items.jsonl
+; ================================================================ Items.jsonl
 
 ; Returns a line for the final message.
 BuildItems(data) {
     label.Value := "Reading the Currency Exchange page..."
     items := ReadPage(Fetch(page, "poe2db-currency-exchange.html"))
     if (items.Length < 100)
-        Fail("Found only " items.Length " items on PoE2DB. The page may have changed, so items.jsonl was left as it is.")
+        Fail("Found only " items.Length " items on PoE2DB. The page may have changed, so Items.jsonl was left as it is.")
     label.Value := "Matching the items with their ids..."
     candidates := ReadIds(data, items)
     old := ReadOld(target)
@@ -77,15 +77,15 @@ BuildItems(data) {
             removed.Push(name)
 
     if !(added.Length || changed.Length || removed.Length)
-        return "items.jsonl is up to date: the " items.Length " items on PoE2DB are all in it, unchanged."
+        return "Items.jsonl is up to date: the " items.Length " items on PoE2DB are all in it, unchanged."
     if (!byApp && old.lines.Count) {
         text := "Found " items.Length " items on PoE2DB."
             . Listed("New", added) Listed("Changed (gold, group or id)", changed) Listed("No longer on the exchange", removed)
             . Listed("No id found, so the app cannot fetch their rates", noId)
             . Listed("Several ids possible, the first was taken", unsure)
-            . "`n`nReplace items.jsonl? The current file is kept as items.jsonl.bak."
+            . "`n`nReplace Items.jsonl? The current file is kept as Items.jsonl.bak."
         if (MsgBox(text, title, "YesNo Icon? Default2") != "Yes")
-            return "items.jsonl was not changed."
+            return "Items.jsonl was not changed."
     }
 
     content := '{"source": "' page '", "fetched": "' FormatTime(A_NowUTC, "yyyy-MM-dd") '", "license": "CC BY-NC-SA 3.0", "items": '
@@ -99,8 +99,8 @@ BuildItems(data) {
             FileCopy(target, target ".bak", true)
         FileMove(target ".new", target, true)
     } catch as err
-        Fail("Could not write items.jsonl: " err.Message)
-    return "items.jsonl now has " lines.Length " items: " added.Length " new, " changed.Length " changed, "
+        Fail("Could not write Items.jsonl: " err.Message)
+    return "Items.jsonl now has " lines.Length " items: " added.Length " new, " changed.Length " changed, "
         . removed.Length " removed. Restart the app to use them."
 }
 
@@ -157,7 +157,7 @@ ReadIds(data, items) {
 }
 
 ; Several base items can share a name: quest versions, old versions and copies for the crafting
-; bench. Keeps the tradeable one; if still in doubt, the id items.jsonl already had.
+; bench. Keeps the tradeable one; if still in doubt, the id Items.jsonl already had.
 ChooseId(list, oldId, &doubt) {
     doubt := false, keep := []
     for c in list
@@ -187,7 +187,7 @@ ChooseId(list, oldId, &doubt) {
     return keep.Length ? keep[1].id : ""
 }
 
-; The current items.jsonl: {ids: name -> id, lines: name -> line}.
+; The current Items.jsonl: {ids: name -> id, lines: name -> line}.
 ReadOld(path) {
     ids := Map(), lines := Map()
     try content := FileRead(path, "UTF-8")
@@ -206,7 +206,7 @@ ReadOld(path) {
 
 ; ================================================================ icons
 
-; Downloads the missing icons of the items in items.jsonl. Returns a line for the final message.
+; Downloads the missing icons of the items in Items.jsonl. Returns a line for the final message.
 DownloadIcons(data) {
     DirCreate(folder)
     ids := []
@@ -217,7 +217,7 @@ DownloadIcons(data) {
         if (InStr(A_LoopField, '"name"') && RegExMatch(A_LoopField, '"id"\s*:\s*"([^"]+)"', &m))
             ids.Push(m[1])
     if !ids.Length
-        return "No icons downloaded: items.jsonl has no items."
+        return "No icons downloaded: Items.jsonl has no items."
     bar.Opt("Range0-" ids.Length)
     done := Map(), added := 0, failed := [], errors := 0  ; errors: failed downloads in a row
     for id in ids {
@@ -246,8 +246,8 @@ DownloadIcons(data) {
                 Fail("The icon downloads keep failing. Try again later. " added " icons added.")
         }
     }
-    try FileDelete(folder "\complete.txt")
-    FileAppend(ids.Length, folder "\complete.txt")   ; tells the app that nothing more can be fetched
+    try FileDelete(folder "\Complete.txt")
+    FileAppend(ids.Length, folder "\Complete.txt")   ; tells the app that nothing more can be fetched
     missing := ""
     for name in failed
         missing .= "`n  " name

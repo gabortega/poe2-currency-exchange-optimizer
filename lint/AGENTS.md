@@ -24,7 +24,7 @@ AutoHotkey has no linter to configure.
 | Tool | Checks | When | Config |
 |---|---|---|---|
 | **`AutoHotkey64.exe /validate`** | every script loads: syntax, `#Include`s, duplicate or missing definitions found at load time | CI, before the tests; locally on Windows | none |
-| **`tests/Run.ahk`** | the behaviour of `src/Lib/Routing.ahk`, `Core.ahk`'s name matching, `ScreenReader.ahk`'s recognition | CI, after the load check | `tests/` |
+| **`tests/RunTests.ahk`** | the behaviour of `src/Lib/Routing.ahk`, `Core.ahk`'s name matching, `Screen/`'s recognition | CI, after the load check | `tests/` |
 
 - **No linter, type checker, dead code finder or duplicate finder exists for AutoHotkey v2**, so the stack the template
   asks for can't be built for it. The load check and the unit tests stand in; the review rules in the root `AGENTS.md`
@@ -32,11 +32,11 @@ AutoHotkey has no linter to configure.
 - **`/validate` loads without running**, so it finds what breaks loading (a typo in a function name used at load
   time, a missing `#Include`), not what breaks at run time (an unset variable inside a function that hasn't run).
 - The load check covers `src/PoE2-CX-Optimizer.ahk` (and through it every `src/Lib/` file),
-  `src/content/Build-Content.ahk` and `tests/Run.ahk`.
+  `src/Content/Build-Content.ahk` and `tests/RunTests.ahk`.
 
 ```bat
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /validate src\PoE2-CX-Optimizer.ahk
-"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\Run.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunTests.ahk | more
 ```
 
 ## Python

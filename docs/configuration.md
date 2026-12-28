@@ -64,14 +64,14 @@ The tool writes these files next to `PoE2-CX-Optimizer.ahk`:
 | File | Content |
 |---|---|
 | `PoE2-CX-Optimizer.ini` | Settings, own rates, options, window position, calibration, gold costs read from the game |
-| `PoE2-CX-Optimizer-excluded.txt` | Excluded rates, one direction per line |
-| `PoE2-CX-Optimizer-api.txt` | The last fetched hour |
-| `PoE2-CX-Optimizer-debug.png` | The last screen area that could not be read |
-| `archived/PoE2-CX-Optimizer-history.csv` | One line for every pair read or typed |
-| `archived/api/<league>/` | The hourly GGG data, one CSV file per day, and `hours.txt` with the hours already stored |
-| `content/items.jsonl`, `content/icon/` | The item list and the icons (see [Item list and icons](content.md)) |
+| `PoE2-CX-Optimizer-Excluded.txt` | Excluded rates, one direction per line |
+| `PoE2-CX-Optimizer-API.txt` | The last fetched hour |
+| `PoE2-CX-Optimizer-Debug.png` | The last screen area that could not be read |
+| `Archived/PoE2-CX-Optimizer-History.csv` | One line for every pair read or typed |
+| `Archived/API/<league>/` | The hourly GGG data, one CSV file per day, and `Hours.txt` with the hours already stored |
+| `Content/Items.jsonl`, `Content/Icon/` | The item list and the icons (see [Item list and icons](content.md)) |
 
 The history files are CSV (*comma-separated values*): one row per line, with the columns separated by commas. Excel,
 LibreOffice or a few lines of Python open them directly, which makes them handy for charting prices over a league.
 
-**Clear** deletes the saved rates but keeps `archived/`. **Open history** opens `archived/`.
+**Clear** deletes the saved rates but keeps `Archived/`. **Open history** opens `Archived/`.

@@ -3,10 +3,10 @@
 ;
 ; "Fetch Rates" downloads every hour since the league started that is not on disk yet,
 ; newest first. It can be stopped at any time and carries on where it was next time.
-; Files, one folder per league in archived\api:
+; Files, one folder per league in Archived\API:
 ;   <yyyy-MM-dd>.csv Hour (UTC), Item A, Item B, Volume A, Volume B
 ;                    price of the hour: Volume A of item A changed hands for Volume B of item B
-;   hours.txt        the hours already stored, Unix time
+;   Hours.txt        the hours already stored, Unix time
 ; Called by Api.ahk: FillHistory, KeepHour, and StopHistory, which its Stop sets.
 
 #Requires AutoHotkey v2.0
@@ -86,7 +86,7 @@ StoredHours(league) {
         return cache[league]
     hours := Map()
     try
-        content := FileRead(LeagueFolder(league) "\hours.txt")
+        content := FileRead(LeagueFolder(league) "\Hours.txt")
     catch
         content := ""
     Loop Parse, content, "`n", "`r"
@@ -98,11 +98,11 @@ StoredHours(league) {
 
 MarkHour(league, hour) {
     StoredHours(league)[hour] := true
-    FileAppend(hour "`n", LeagueFolder(league) "\hours.txt")
+    FileAppend(hour "`n", LeagueFolder(league) "\Hours.txt")
 }
 
 LeagueFolder(league) {
-    folder := ArchiveDir "\api\" RegExReplace(league, '[\\/:*?"<>|]', "_")
+    folder := ArchiveDir "\API\" RegExReplace(league, '[\\/:*?"<>|]', "_")
     DirCreate(folder)
     return folder
 }

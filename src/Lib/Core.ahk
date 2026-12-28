@@ -11,7 +11,8 @@
 ;   noAvail, noComp   true if that list was empty
 ;   typed         true if entered by hand
 ; Other entry points: LoadItems, LoadRates, ClearRates, ResolveName, FuzzyMatcher, Setting, StoreGold;
-; UI.ahk and ScreenReader.ahk also use its smaller helpers (SetRate, Recount, CleanNumber and others).
+; The UI files and Screen\Reader.ahk also use its smaller helpers (SetRate, Recount, CleanNumber and others).
+; At the end: the wording and window helpers that several of the Lib\UI files share.
 
 #Requires AutoHotkey v2.0
 
@@ -163,7 +164,7 @@ StoreGold(item, amount, gold) {
     IniWrite(each, IniPath, "Gold", item)
 }
 
-; Fills KnownNames and GoldCosts from items.jsonl. Without the file only the preset items
+; Fills KnownNames and GoldCosts from Items.jsonl. Without the file only the preset items
 ; are known; others can still be read or typed.
 LoadItems() {
     KnownNames.Length := 0, ItemIds.Clear(), ItemGroups.Clear(), GoldCosts.Clear()   ; also called again after an update
@@ -310,7 +311,7 @@ LogRead(want, have, avail, comp, sure) {
             firstLine := RTrim(old.ReadLine(), "`r`n")
             old.Close()
             if (firstLine != header)                ; different columns: start a new file
-                FileMove(HistoryPath, StrReplace(HistoryPath, ".csv", "-until-" A_Now ".csv"))
+                FileMove(HistoryPath, StrReplace(HistoryPath, ".csv", "-Until-" A_Now ".csv"))
         }
         FileAppend((FileExist(HistoryPath) ? "" : header "`n") line "`n", HistoryPath, "UTF-8")
         return true
@@ -461,4 +462,124 @@ CleanNumber(t) {
         return 0
     whole := RegExReplace(m[1], "[.,]")
     return Number(m[2] = "" ? whole : whole "." m[2])
+}
+
+; ================================================================ wording
+
+RouteName(route) {
+    name := ""
+    for item in route.path
+        name .= (name = "" ? "" : " > ") ShortName(item)
+    return name
+}
+
+; Sources used by a route, such as "screen, api".
+RouteSources(route) {
+    seen := Map(), text := ""
+    for step in route.steps {
+        if seen.Has(step.source)
+            continue
+        seen[step.source] := true
+        text .= (text = "" ? "" : ", ") SourceName(step.source)
+    }
+    return text
+}
+
+SourceName(source) => source = "api" ? "API" : source
+
+ShortName(name) => Trim(StrReplace(StrReplace(name, "Orb of ", ""), " Orb", ""))
+
+; Written like the game: bought amount : sold amount, with one side as 1.
+Ratio(v) => v >= 1 ? Amount(v) " : 1" : "1 : " Amount(1 / v)
+
+Amount(v) => Format(v >= 1000 ? "{:.0f}" : "{:.2f}", v)
+
+; The trades of a route when starting with the min stock: how many of which item each trade
+; needs, and its ratio with the sold item first, such as 85 Augmentation at 85:1.
+TradeParts(route) {
+    parts := [], have := route.min
+    for i, step in route.steps {
+        bought := Floor(have * step.v + 0.0001)     ; whole items, as in MinStart
+        price := step.v >= 1 ? "1:" Short(step.v) : Short(1 / step.v) ":1"
+        parts.Push({count: Ceil(bought / step.v - 0.0001), item: route.path[i], bought: bought
+            , ratio: (step.est ? "~" : "") price (step.sure ? "" : "?")})
+        have := bought
+    }
+    return parts
+}
+
+; The same as text. The table shows pictures in place of the names.
+TradesText(route) {
+    text := ""
+    for part in TradeParts(route)
+        text .= (text = "" ? "" : ", ") part.count "x " ShortName(part.item) " " part.ratio
+    return text
+}
+
+; Like Amount, without zeros at the end: 24 instead of 24.00.
+Short(v) {
+    text := Amount(v)
+    return InStr(text, ".") ? RegExReplace(text, "\.?0+$") : text
+}
+
+ShowAge(route) {
+    minutes := (A_TickCount - route.t) // 60000
+    age := minutes < 60 ? minutes "m" : minutes < 1440 ? minutes // 60 "h" : minutes // 1440 "d"
+    return age (IsFresh(route) ? "" : " old")
+}
+
+GoldText(gold) => gold = "" ? "?" : Format(gold < 10 ? "{:.1f}" : "{:.0f}", gold)
+
+StockText(most) => most = "" ? "?" : most >= OutputCap ? OutputCap "+" : Floor(most + 0.0001)
+
+; An amount of an item, as in the Trades column: 20x, and 1000x+ for 1000+.
+Times(amount) => RegExReplace(amount, "^[\d.]+", "$0x")
+
+CountText(v) => v < 10 ? Format("{:.1f}", v) : Format("{:.0f}", v)
+
+Plain(v) => v = Round(v) ? Round(v) : Format("{:.2f}", v)
+
+; ================================================================ shared by the windows
+
+; Draws a thin frame around a section, from its first to its last control. Returns the
+; four lines with their resize rules, see BuildWindow. w is the width of the frame.
+AddFrame(target, w, first, last, moves, grows) {
+    first.GetPos(, &top), last.GetPos(, &lastY, , &lastH)
+    x := 8, y := top - 8, h := lastY + lastH + 8 - y
+    line := (spot) => target.AddText(spot " Background4A4A54")
+    return [
+        [line("x" x " y" y " w" w " h1"), 0, moves, 1, 0],
+        [line("x" x " y" (y + h - 1) " w" w " h1"), 0, moves + grows, 1, 0],
+        [line("x" x " y" y " w1 h" h), 0, moves, 0, grows],
+        [line("x" (x + w - 1) " y" y " w1 h" h), 1, moves, 0, grows]
+    ]
+}
+
+; Opens a dialog in the middle of another window, normally the app itself, so it is
+; always on the same screen.
+ShowOverApp(dlg, parent := 0) {
+    if !parent
+        parent := Win
+    dlg.Show("Hide AutoSize")
+    WinGetPos(&appX, &appY, &appW, &appH, parent.Hwnd)
+    WinGetPos(, , &w, &h, dlg.Hwnd)
+    x := appX + (appW - w) // 2, y := appY + (appH - h) // 2
+    Loop MonitorGetCount() {                        ; not past the edge of the app's screen
+        MonitorGetWorkArea(A_Index, &left, &top, &right, &bottom)
+        midX := appX + appW // 2, midY := appY + appH // 2
+        if (midX >= left && midX < right && midY >= top && midY < bottom) {
+            x := Max(left, Min(x, right - w)), y := Max(top, Min(y, bottom - h))
+            break
+        }
+    }
+    dlg.Show("x" x " y" y)
+}
+
+; One typed row, or 0 if it is not valid. One side of a ratio is normally 1.
+TypedRow(a, b, stock) {
+    a := CleanNumber(Trim(a)), b := CleanNumber(Trim(b)), stock := Trim(stock)
+    count := stock = "" ? 0 : CleanNumber(stock)
+    if (a <= 0 || b <= 0 || (stock != "" && (count <= 0 || count != Round(count))))
+        return 0
+    return {n: 1, a: a, b: b, s: count}
 }

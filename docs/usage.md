@@ -102,12 +102,12 @@ fetch or an error.
 | **Loop** | Looks for routes that start and end with the Buy item. The table then shows *Start : end* and *Profit* |
 | **Fetch Rates** | Downloads the last completed hour from the GGG exchange API, then the missing hours since the start of the league. A second press stops the download. At every start, the last hour is also fetched by itself, without the history and without a status message |
 | **Edit Rates** | Opens the list of saved rates |
-| **Clear** | Deletes every saved rate. The history in `archived/` is kept |
+| **Clear** | Deletes every saved rate. The history in `Archived/` is kept |
 | **Max gold per trade** | Ticked: routes whose *Gold per trade* is above the number are left out of the table. The direct trade always stays, and so does a route whose gold cost is unknown. The details below the table say how many were left out. Both the tick and the number are remembered |
 | **Average the rows within X %** | Next to Max gold per trade. Averages the trade rows within X % of the best row, weighted by stock. Unticked, only the best row counts |
 | **Calibrate** | Teaches the reader where to read (see [Calibration](#calibration)) |
 | **Show boxes** | Shows where the reader looks on the game screen |
-| **Open history** | Opens the `archived/` folder |
+| **Open history** | Opens the `Archived/` folder |
 | **Help** | Opens this documentation site in the default browser |
 | **<< < > >>** | Pages through the route table |
 
@@ -196,12 +196,12 @@ A dim sheet covers the game during calibration, so no click reaches the game. Th
 
 ## Working without screen reading
 
-`Lib/ScreenReader.ahk` (the library containing the screen reading logic) is optional. Without it, **F6**, **Calibrate** and **Show boxes** are switched off, the window's
+The `Lib/Screen/` folder (the screen reading logic) is optional. Without it, **F6**, **Calibrate** and **Show boxes** are switched off, the window's
 title says so, and rates come from **Fetch Rates** or **Edit Rates > Create**.
 
 That's why the tool comes in two versions. Each release has `PoE2-CX-Optimizer.exe` with screen capture, and
-`PoE2-CX-Optimizer-no-screen-capture.exe`, built without `Lib/ScreenReader.ahk`, which never reads the screen at all
-(see [Installation](installation.md#compiled-version)). For the script version, deleting or renaming `Lib/ScreenReader.ahk` does the
+`PoE2-CX-Optimizer-no-screen-capture.exe`, built without `Lib/Screen/`, which never reads the screen at all
+(see [Installation](installation.md#compiled-version)). For the script version, deleting or renaming `Lib/Screen/` does the
 same.
 
 Screen reading depends on the game's current font and layout: [Screen reading](screen-reader.md#limits) covers this and

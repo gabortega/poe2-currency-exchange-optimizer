@@ -1,5 +1,5 @@
 ; UITests.ahk  -  UI tests: start-up, the .ini settings, the hotkey dialog, the windows and the route details
-; Not a program of its own: tests\RunUI.ahk includes it. Locally, and on CI on main and release tags (ui-tests.yml):
+; Not a program of its own: tests\RunUITests.ahk includes it. Locally, and on CI on main and release tags (ui-tests.yml):
 ; every test starts the real app from a
 ; copy of src\ in a folder of its own under %TEMP% (code, item list and icons; never the user's data) and drives its
 ; windows through their own controls. The copy gets a fetched hour for the current hour (ApiFixture), so the start-up
@@ -9,6 +9,7 @@
 
 global UiRoot   := LongPath(A_Temp) "\PoE2-CX-Optimizer-UITests"
 global AppTitle := "PoE2 CX Optimizer"
+global StartPattern := "^(Choose what to buy|No rates yet|Screen capture is disabled)"   ; StartText, set last
 global KeyTitle := "PoE2 CX Optimizer - hotkeys not valid"
 global UiDirs   := []                           ; the copies the running test made (NewApp), checked after it
 
@@ -19,10 +20,11 @@ UITests := [
     UiTest("MaxTrades limits the routes; an unusable value falls back to the default", Test_MaxTrades),
     UiTest("Invalid hotkey: Use default keys resets them and restarts", Test_KeysDefault),
     UiTest("Invalid hotkey: OK closes the app", Test_KeysOk),
-    UiTest("Without ScreenReader.ahk: the title says so, Calibrate and Show boxes are off", Test_NoReader),
+    UiTest("Without Lib\Screen: the title says so, Calibrate and Show boxes are off", Test_NoReader),
     UiTest("Edit Rates and Create Rate open and close", Test_EditRates),
     UiTest("Max gold per trade: centred with Average, hides dearer routes, keeps the direct trade, is remembered", Test_MaxGold),
-    UiTest("No Exclude column; the picked route in detail, its trades lined up, the trade that runs short", Test_RouteDetails)
+    UiTest("No Exclude column; the picked route in detail, its trades lined up, the trade that runs short", Test_RouteDetails),
+    UiTest("The window shows only once the start-up is over: table filled, start text set", Test_ShownWhenReady)
 ]
 
 ; ================================================================ helpers
@@ -46,12 +48,20 @@ UiTest(name, test) => [name, () => Isolated(test)]
 
 Isolated(test) {
     global UiDirs := []
+    started := A_TickCount
     try
         test()
-    finally
+    catch as err {
+        ; A key pressed or the mouse used during a test reaches the app's window when it has the focus (a letter picks
+        ; another item in the Buy list, an arrow another route), so a failure then may be the input, not the app.
+        ; A_TimeIdlePhysical counts only real input, through the hooks RunUITests.ahk installs.
+        if (A_TimeIdlePhysical < A_TickCount - started)
+            err.Message .= "  [keyboard or mouse used during this test: run again without touching them]"
+        throw err
+    } finally
         StopApps()
     for dir in UiDirs
-        if (FileExist(dir "\PoE2-CX-Optimizer-api.txt") && InStr(FileRead(dir "\PoE2-CX-Optimizer-api.txt", "UTF-8"), "Test League`t") != 1)
+        if (FileExist(dir "\PoE2-CX-Optimizer-API.txt") && InStr(FileRead(dir "\PoE2-CX-Optimizer-API.txt", "UTF-8"), "Test League`t") != 1)
             throw Error("the app replaced the fixture with GGG's rates in " dir)
 }
 
@@ -65,9 +75,9 @@ NewApp(ini := "", reader := true) {
     source := A_ScriptDir "\..\src"
     FileCopy(source "\PoE2-CX-Optimizer.ahk", dir)
     DirCopy(source "\Lib", dir "\Lib")
-    DirCopy(source "\content", dir "\content")
+    DirCopy(source "\Content", dir "\Content")
     if !reader
-        FileDelete(dir "\Lib\ScreenReader.ahk")
+        DirDelete(dir "\Lib\Screen", true)
     ApiFixture(dir)
     if (ini != "")
         WriteIni(dir, ini)
@@ -85,7 +95,7 @@ ApiFixture(dir, divines := 100000) {
     if (left < 60)
         Sleep (left + 2) * 1000
     hour := DateDiff(A_NowUTC, "19700101", "Seconds") // 3600 * 3600 - 3600
-    handle := FileOpen(dir "\PoE2-CX-Optimizer-api.txt", "w", "UTF-8")
+    handle := FileOpen(dir "\PoE2-CX-Optimizer-API.txt", "w", "UTF-8")
     handle.Write("Test League`t" hour "`nChaos Orb|Exalted Orb`t17.5`t100000`nChaos Orb|Divine Orb`t0.05`t100000`n"
         . "Divine Orb|Exalted Orb`t400`t" divines "`n")
     handle.Close()
@@ -116,6 +126,20 @@ WaitWindow(title, dir, seconds := 30) {
         Sleep 250
     }
     throw Error('no window "' title '" within ' seconds " s")
+}
+
+; The main window once the start-up is over: its start text, which is set last. The window used to show before the
+; rates and the table were loaded, and a test that read it at once failed now and then (Test_MaxTrades: 0 rows); the
+; app now shows it last (Test_ShownWhenReady), and this check stays as a guard.
+WaitApp(dir, title := AppTitle, seconds := 30) {
+    win := WaitWindow(title, dir, seconds)
+    stop := A_TickCount + seconds * 1000
+    while (A_TickCount < stop) {
+        if HasText(win, StartPattern)
+            return win
+        Sleep 50
+    }
+    throw Error("no start text within " seconds " s")
 }
 
 FromFolder(pid, dir) {
@@ -163,7 +187,7 @@ RouteColumn(hwnd, column) => ListViewGetContent("Col" column, "SysListView321", 
 Test_StartUp() {
     dir := NewApp()
     Start(dir)
-    win := WaitWindow(AppTitle, dir)
+    win := WaitApp(dir)
     Sleep 1500                                      ; the quiet start-up fetch runs on a timer
     ExpectTrue(HasText(win, "^Choose what to buy and sell"), "start text still in the status line")
     ExpectFalse(HasText(win, "already have the latest hour|^Fetched |^Fetching"), "no fetch message")
@@ -183,7 +207,7 @@ Test_StartUp() {
 Test_SettingsWritten() {
     dir := NewApp()
     Start(dir)
-    WaitWindow(AppTitle, dir)
+    WaitApp(dir)
     defaults := [["League", ""], ["OwnRatesExpiryInMinutes", "10"], ["KeyRead", "F6"], ["KeyToggle", "F7"]
         , ["MaxTrades", "3"], ["StaleTyped", "60"], ["StaleApi", "120"], ["KeepDays", "7"]
         , ["OutputCap", "1000"], ["PresetItems", "Chaos Orb, Divine Orb, Exalted Orb"], ["DefaultBuy", "Exalted Orb"]
@@ -198,12 +222,12 @@ Test_SettingsWritten() {
 Test_OutputCap() {
     dir := NewApp()
     Start(dir)
-    win := WaitWindow(AppTitle, dir)
+    win := WaitApp(dir)
     ExpectTrue(InStr(RouteColumn(win, 6), "1000+"), "default: 1000+")
     StopApps()
     dir := NewApp("[Settings]`nOutputCap=500`n")
     Start(dir)
-    win := WaitWindow(AppTitle, dir)
+    win := WaitApp(dir)
     column := RouteColumn(win, 6)
     ExpectTrue(InStr(column, "500+") && !InStr(column, "1000+"), "OutputCap=500: 500+, got " column)
 }
@@ -214,7 +238,7 @@ Test_MaxTrades() {
     for value in ["", "1", "abc"] {
         dir := NewApp(value = "" ? "" : "[Settings]`nMaxTrades=" value "`n")
         Start(dir)
-        counts[value] := RouteRows(WaitWindow(AppTitle, dir))
+        counts[value] := RouteRows(WaitApp(dir))
         StopApps()
     }
     ExpectTrue(counts[""] >= 2, "default: the direct trade and the route through Divine")
@@ -231,9 +255,9 @@ Test_KeysDefault() {
     ControlGetPos(&defaultX, , , , Button(dlg, "Use default keys"))
     ExpectTrue(okX > 100 && defaultX > okX + okW, "buttons at the right, OK first")
     Press(dlg, "Use default keys")
-    ; The first app's main window exists already, behind the dialog: wait for that app to end before looking.
+    ; The first app is still running behind the dialog: wait for it to end before looking.
     ExpectTrue(ProcessWaitClose(first, 10) = 0 && !ProcessExist(first), "the first app has ended")
-    win := WaitWindow(AppTitle, dir)
+    win := WaitApp(dir)
     ExpectTrue(WinGetPID(win) != first, "started again")
     Expect(IniValue(dir, "Settings", "KeyRead"), "F6", "KeyRead back to the default")
     Expect(IniValue(dir, "Settings", "KeyToggle"), "F7", "KeyToggle back to the default")
@@ -251,18 +275,18 @@ Test_KeysOk() {
 Test_NoReader() {
     dir := NewApp(, false)
     Start(dir)
-    win := WaitWindow(AppTitle " - screen capture and F6 hotkey disabled", dir)
+    win := WaitApp(dir, AppTitle " - screen capture and F6 hotkey disabled")
     ExpectFalse(ControlGetEnabled(Button(win, "Calibrate")), "Calibrate off")
     ExpectFalse(ControlGetEnabled(Button(win, "Show boxes")), "Show boxes off")
     ExpectTrue(ControlGetEnabled(Button(win, "Help")), "Help on")
     ExpectTrue(HasText(win, "^Screen capture is disabled"), "the status line says why")
 }
 
-; The route through Divine costs gold (items.jsonl), so a limit of 1 leaves the direct trade alone.
+; The route through Divine costs gold (Items.jsonl), so a limit of 1 leaves the direct trade alone.
 Test_MaxGold() {
     dir := NewApp()
     Start(dir)
-    win := WaitWindow(AppTitle, dir)
+    win := WaitApp(dir)
     tick := Button(win, "Max gold per trade:")
     ExpectFalse(ControlGetChecked(tick), "off at first")
     ExpectTrue(RouteRows(win) >= 2, "off: the direct trade and the route through Divine")
@@ -290,7 +314,7 @@ Test_RouteDetails() {
     dir := NewApp()
     ApiFixture(dir, 2)
     Start(dir)
-    win := WaitWindow(AppTitle, dir)
+    win := WaitApp(dir)
     Expect(ListViewGetContent("Count Col", "SysListView321", win), 9, "nine columns, no Exclude?")
     ExpectTrue(HasText(win, "^Chaos > Divine > Exalted:  20\.00 : 1 \(Exalted : Chaos\), \+14\.3% against the direct trade"),
         "the top route, in detail")
@@ -346,7 +370,7 @@ GoldField(win) {
 Test_EditRates() {
     dir := NewApp()
     Start(dir)
-    win := WaitWindow(AppTitle, dir)
+    win := WaitApp(dir)
     Press(win, "Edit Rates")
     rates := WaitWindow("Edit Rates", dir)
     ExpectTrue(HasText(rates, "^3 of 3 rates$"), "the three fetched rates are listed")
@@ -357,4 +381,25 @@ Test_EditRates() {
     Press(rates, "Cancel")
     WaitGone(rates)
     ExpectTrue(WinExist(win), "the main window stays")
+}
+
+; The main window used to show before the start-up had loaded the rates and filled the table, so a click there (the
+; user's or a test's) found it empty. 20000 extra fetched pairs, between items no route uses, make LoadApi slow enough
+; that the window, caught at the first moment it shows, would be empty if it showed too early (it showed at 0.2 s,
+; the start text came at 5 s).
+Test_ShownWhenReady() {
+    dir := NewApp()
+    pairs := ""
+    Loop 20000
+        pairs .= "Test Item " A_Index "|Test Item " (A_Index + 1) "`t2`t100`n"
+    FileAppend(pairs, dir "\PoE2-CX-Optimizer-API.txt", "UTF-8")
+    pid := Start(dir)
+    stop := A_TickCount + 60000, win := 0
+    while (!win && A_TickCount < stop)              ; no Sleep, and by pid: FromFolder's first query takes seconds
+        for hwnd in WinGetList(AppTitle)
+            if (WinGetPID(hwnd) = pid)
+                win := hwnd
+    ExpectTrue(win, "the window shows")
+    ExpectTrue(HasText(win, StartPattern), "the start text is set when the window first shows")
+    ExpectTrue(RouteRows(win) >= 2, "the table is filled when the window first shows")
 }

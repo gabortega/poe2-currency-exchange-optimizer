@@ -2,7 +2,7 @@
 
 Pressing **F6** in the game makes the tool read the pair the Currency Exchange shows: the two item names, the Market
 Ratio, up to 5 rows of **Available Trades** and of **Competing Trades** (ratio and stock), the amount under Buying and
-the gold cost. All of it lives in `Lib/ScreenReader.ahk`, which is optional: without it, the tool works on fetched and
+the gold cost. All of it lives in the `Lib/Screen/` folder, which is optional: without it, the tool works on fetched and
 typed rates only (see [Working without screen reading](usage.md#working-without-screen-reading)).
 
 This page explains how the reader works, what it checks, and where it can go wrong. The screenshot under
@@ -88,7 +88,7 @@ higher cut-off can break a letter in two (the H of `THIRD` as `I I`), never join
 
 ### Turning the letters into an item
 
-The letters read are compared with the item list (`content/items.jsonl`, see [Item list and icons](content.md)) by
+The letters read are compared with the item list (`Content/Items.jsonl`, see [Item list and icons](content.md)) by
 *similarity*: the share of letters that match after the fewest changes, from 0 to 1. A name needs a similarity of at
 least 0.82, and its first word must be alike too, so a *Lesser* item is never taken for a *Greater* one. Punctuation and
 accents don't count against a name.
@@ -122,7 +122,7 @@ Some readings change nothing or are refused:
 - **No item chosen yet:** a side of the exchange that shows *Item Not Set* has nothing to read. The status line says
   which side to choose (Buying, Selling or both), and nothing is stored. *Item Not Set* is never taken for an item.
 - **Both lists empty:** nothing is stored, since the lists may still have been loading.
-- **No ratio at all, or an unknown pair:** nothing is stored, and the picture is saved as `PoE2-CX-Optimizer-debug.png`
+- **No ratio at all, or an unknown pair:** nothing is stored, and the picture is saved as `PoE2-CX-Optimizer-Debug.png`
   next to the tool, to show what the reader saw.
 - **Competing Trades unreadable:** a saved rate for that direction is deleted rather than kept, since an old value
   would mislead.
@@ -149,4 +149,4 @@ a picture that checks it (see [Development](development.md#unit-tests)).
 - **16:9, or calibrated.** Other window shapes need [Calibration](usage.md#calibration).
 - **Windowed Fullscreen.** In exclusive fullscreen, the picture comes back black.
 - **The game's font and layout.** The glyph data matches the current font. After a game update changes the font or the
-  window's layout, `Lib/ScreenReader.ahk` needs new glyph data, checked against new screenshots.
+  window's layout, `Lib/Screen/Constants.ahk` needs new glyph data, checked against new screenshots.

@@ -2,7 +2,9 @@
 
 **Module:** `src`
 **Package / Namespace:** `src/Lib/` (one global AutoHotkey namespace; included by `src/PoE2-CX-Optimizer.ahk`)
-**Files:** `Core.ahk`, `Routing.ahk`, `UI.ahk`, `Icons.ahk`, `Api.ahk`, `History.ahk`, `ScreenReader.ahk`
+**Files:** `Core.ahk`, `Routing.ahk`, `UI/` (one file per window), `Icons.ahk`, `Api.ahk`, `History.ahk`,
+`Screen/` (the optional screen reader)
+**Sub-packages:** `UI/` (see `UI/AGENTS.md`), `Screen/` (see `Screen/AGENTS.md`)
 
 ## Purpose
 
@@ -13,29 +15,41 @@ the others read the screen, draw windows, talk to GGG or write files.
 Each file's header comment lists its entry points; keep it in step when adding or removing one.
 
 **Including.** `Lib/` is AutoHotkey's local library folder (`A_ScriptDir "\Lib"`), so the main script includes the
-required files by library name: `#Include <Core>`. AutoHotkey searches the local library first, then the user library
+required files by library name: `#Include <Core>`, `#Include <UI\MainWindow>` for the window files. AutoHotkey searches the local library first, then the user library
 (`Documents\AutoHotkey\Lib`) and the standard library (next to `AutoHotkey64.exe`); a file missing here could be taken
-from one of those. Two exceptions use explicit paths: `ScreenReader.ahk`, because `*i` would also hide a library name
-it did not resolve, and `tests/RoutingTests.ahk`, whose own local library would be `tests\Lib`.
+from one of those. `Screen/Reader.ahk` uses an explicit path, because `*i` would also hide a library name it did not
+resolve (it includes the other `Screen/` files by `%A_LineFile%\..`). The test files in `tests/Lib/` include these
+files by explicit paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...`): the runners' own local library is
+`tests\Lib`.
 
 ## Files
 
 | File | Lines | Role | Entry points |
 |---|---:|---|---|
-| `Core.ahk` | ~465 | checks, stores and saves rates; item names; saved choices; the user settings | `StoreRead`, `LoadItems`, `LoadRates`, `ClearRates`, `ResolveName`, `Setting` |
+| `Core.ahk` | ~585 | checks, stores and saves rates; item names; saved choices; the user settings; the wording shared by the windows (`RouteName`, `Ratio`, `ShortName`, `TradesText`, ...) and their shared helpers (`AddFrame`, `ShowOverApp`, `TypedRow`) | `StoreRead`, `LoadItems`, `LoadRates`, `ClearRates`, `ResolveName`, `Setting` |
 | `Routing.ahk` | ~400 | which rate counts, routes, loops, stock, gold, the recommendation (no longer shown); **no screen, window or file** | `FindRoutes`, `SplitByStock`, `LimitGold`, `PickRoute`, `PickLoop`, `PickToCheck`, `LimitingStep` |
-| `UI.ahk` | ~1710 | main window, Edit Rates, Create Rate, the name prompt, **all wording** | `BuildWindow`, `RenderTable`, `RefreshAges`, `SetStatus`, `ShowRates`, `ManualEntry`, `AskName`, `AskDefaultKeys`, `OpenHelp` |
+| `UI/MainWindow.ahk` | ~380 | the main window: Buy and Sell lists, the settings row, frames, resizing, the status line, the invalid-hotkey message | `BuildWindow`, `ToggleWindow`, `SetStatus`, `StartText`, `AskDefaultKeys`, `OpenHelp`, `AddItem`, `ResetItems`, `SelectItems` |
+| `UI/RouteTable.ahk` | ~185 | the route table: filling, paging, sorting, the Age column | `RenderTable`, `RefreshAges` |
+| `UI/RouteDetail.ahk` | ~145 | the route in detail below the table, its wording | `ShowSummary` |
+| `UI/EditRates.ahk` | ~750 | Edit Rates: every saved rate, search, Exclude ticks, editing, pending changes | `ShowRates`, `TickInput` |
+| `UI/CreateRate.ahk` | ~130 | Create Rate: a pair typed as the exchange shows it | `ManualEntry` |
+| `UI/AskName.ahk` | ~35 | New item: asks for a name the reader is unsure of | `AskName` |
 | `Icons.ahk` | ~360 | content check at start-up, item icons, the custom-drawn tables, lists and text lines | `RequireContent`, `IconsMissing`, `ItemIcon`, `IconTable`, `IconCombo`, `DrawCell`, `Named`, `RichText`, `SetRich` |
 | `Api.ahk` | ~345 | GGG's exchange API, the league check, polite HTTP | `FetchRates`, `NewLeague`, `HttpGet`, `LoadApi`, `ClearApi` |
 | `History.ahk` | ~155 | the hourly history since the league started, on disk | `FillHistory` |
-| `ScreenReader.ahk` | ~1020 | **optional** screen reader: capture, glyph matching, calibration | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
+| `Screen/Reader.ahk` | ~105 | **optional** screen reader, its entry: includes the other `Screen/` files, one read from key press to `StoreRead` | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
+| `Screen/Constants.ahk` | ~210 | the built-in boxes, digit and letter shapes, name prints | globals (`RefBoxes`, `DigitShapes`, `LetterShapes`, `NamePrints`, ...) |
+| `Screen/Names.ahk` | ~305 | item names: name prints, letter by letter, learned prints | `ReadName`, `NameFromLetters` |
+| `Screen/Numbers.ahk` | ~250 | ratios, stock, the amount and gold | `ReadRows`, `ReadNumbers`, `LearnGold` |
+| `Screen/Capture.ahk` | ~90 | where to read (`LoadBoxes`), the picture of the game window | `CaptureGame` |
+| `Screen/Calibration.ahk` | ~110 | Show boxes and Calibrate | `ShowBoxes`, `Calibrate` |
 
 ### `Core.ahk`
 
 - **`StoreRead(want, have, avail, comp, sure, noAvail, noComp, typed)`** — the one way a read or typed pair gets in:
   rows `[{n, a: buying, b: selling, s: stock}]`, checked (`InOrder`, `JumpedFar`), summarised (`Summarise` in
   Routing), stored in `RateBook` both directions, saved (`SaveRate`) and logged (`LogRead`).
-- **`LoadItems()`** — fills `KnownNames`, `ItemIds`, `ItemGroups`, `GoldCosts` from `content/items.jsonl`; clears them
+- **`LoadItems()`** — fills `KnownNames`, `ItemIds`, `ItemGroups`, `GoldCosts` from `Content/Items.jsonl`; clears them
   first, so it can run again after an update. Without the file only the preset items are known.
 - **`ResolveName(raw)`** / **`FuzzyMatcher(text, list, threshold, &unclear)`** — exact name first, then similarity (0.82) against
   the known names. `FuzzyMatcher` runs twice and keeps the better score: on the text as given, and on both sides as
@@ -65,37 +79,18 @@ Works on globals only: `RateBook`, `ApiBook`, `GoldCosts`, `ExcludedRates`, `Exc
 - **`MinStart`**, **`EndAmount`**, **`GoldTotal`**, **`MinForProfit`** — whole items, rounded down after every trade,
   with a `0.0001` margin against float error.
 
-### `UI.ahk`
+### `UI/`
 
-- **Wording lives here**, in one place per message (`StartText`, `RouteHead`, `StepRows`, `OutputText`, ...).
-- **Columns are hard-coded by number**: titles (`ColumnTitles`), widths (`SizeColumns`), sort keys (`SortKey`), the Age
-  column in `RefreshAges`, and `RouteCell`/`RateCell`. Change them together.
-- **Window widths belong together:** one constant, `W` in `BuildWindow` (1252, set by the row under the table:
-  three buttons, both tickboxes with their fields, the page buttons); the frames are `W + 20`, the page buttons at
-  `18 + W - 286`, the tickboxes centred at `18 + (W - 640) / 2`, the Buy and Sell lists `(W - 102) / 2` each.
-- **The main table has 9 columns** (Route first) since its Exclude? column went; Edit Rates still has its own.
-- **Route details** (section 3): `ShowSummary` describes `PickedRoute` (set by `PickRow` on a click or arrow key,
-  kept across refills by `RouteKey`) or the top row: `RouteHead` (result, then what to check: fetched, `?`, old, `~`)
-  and the table of trades (`StepList`, a second ListView: `NoSort NoSortHdr`, so the trades keep their order and the
-  headers are not buttons; 7 columns Trade step, Sell, Buy, Ratio, In stock, Gold, Note). `StepRows` builds the rows,
-  `FillSteps` fills them only when they change (`RefreshAges` calls `ShowSummary` every 15 s), `StepCell` draws the
-  icons of Sell, Buy and In stock.
-- **Every item in the route details has its picture before its name** (a user rule). The lines `TxtRoute`, `TxtMin`,
-  `TxtWarn` are owner-drawn (`+0xD`, `RichText`/`SetRich`/`DrawRichText` in Icons.ahk): their wording marks each item
-  with `Named(item)` (`RouteNamed` for a route), and the control's own text is `PlainText` of it, so the UI tests and
-  anything else reading the window see plain words. Lines are one picture high (24) and cut with "...", never wrapped.
-  Every amount of an item there carries an x, as in the Trades column: `20x Chaos`, and `Times` turns `1000+` into
-  `1000x+` (a user rule).
-- **Tickboxes at the right** of Edit Rates' Exclude? column are drawn by `DrawCell` (Icons.ahk); `TickInput` and
-  `ShowHeaderTick` handle the clicks and the header, since Windows only supports tickboxes at the left.
+One file per window or view; see `UI/AGENTS.md` (functions, columns, widths, the route details, the
+tickboxes in Edit Rates).
 
 ### `Icons.ahk`
 
-- **`RequireContent()`** — the start-up contract with `content/Build-Content.ahk`: runs `auto` when `items.jsonl` or an
+- **`RequireContent()`** — the start-up contract with `Content/Build-Content.ahk`: runs `auto` when `Items.jsonl` or an
   icon is missing (mandatory: Cancel closes the app); offers `league` once per new league (optional). Reloads the items
-  after either. Compiled (`A_IsCompiled`), it runs `content/Build-Content.exe` directly instead: `A_AhkPath` is empty
+  after either. Compiled (`A_IsCompiled`), it runs `Content/Build-Content.exe` directly instead: `A_AhkPath` is empty
   where AutoHotkey isn't installed.
-- **`IconsMissing()`** — false when `icon/complete.txt` holds the current item count: the site has no picture for the
+- **`IconsMissing()`** — false when `Icon/Complete.txt` holds the current item count: the site has no picture for the
   rest.
 
 ### `Api.ahk`
@@ -115,34 +110,13 @@ Works on globals only: `RateBook`, `ApiBook`, `GoldCosts`, `ExcludedRates`, `Exc
 ### `History.ahk`
 
 `FillHistory(league, latest)` downloads every missing hour since the league start, newest first, into
-`archived/api/<league>/<date>.csv` (`Hour (UTC), Item A, Item B, Volume A, Volume B`) and `hours.txt`. Stoppable
+`Archived/API/<league>/<date>.csv` (`Hour (UTC), Item A, Item B, Volume A, Volume B`) and `Hours.txt`. Stoppable
 (`StopHistory`); carries on next time.
 
-### `ScreenReader.ahk`
+### `Screen/`
 
-Written for this app. It is **not** Descolada's OCR library, which was tried first
-and returned nothing for the game's text.
-
-- **One capture per F6** (`DoRead`), read through boxes measured at 1920x1080 (`RefBoxes`, scaled for 16:9) or
-  calibrated per window size (`Calibrate`, 9 boxes, stored in the `.ini`).
-- **Digits** by shape (`DigitShapes`, two of three brightness cut-offs must agree, `MaxShapeError`); **names** by
-  letter shapes and name prints (`LetterShapes`, `NamePrints`, `MaxNameError`), learned prints saved for next time.
-  Two digits that touch (the 71 of 371) are cut apart by `MatchPair`. Names: capitals, small capitals and the smaller
-  fonts of long names; Q, Z, J, the digits and brackets of a gem's level; apostrophes, hyphens, colons and accents (Í, Ó)
-  are marks found by position (`LetterParts`); digits are read only after "LEVEL" (`ReadPart`), the one place an item
-  name has them. `ReadLetters` reads a band taller than the name box (6 pixels above, 4 below at 1080p), since a long
-  name wraps onto two lines, and reads each line of text in it (`TextLines`, `ReadLine`); name prints still use the
-  box itself. A space is half a small letter wide (4 or 5 pixels). Of the three cut-offs, the reading with the fewest
-  spaces wins, then the lowest average error: a higher cut-off can break a letter in two (the H of THIRD), never join
-  two words. A digit may have several shapes (`DigitShapes`, split by `|`): the gold's 1 has two.
-- **"Item Not Set"** (F6 before an item is chosen): `ReadName` gives "" and sets `&notSet` when the letters read
-  match it; `DoRead` then names the side to choose and stores nothing. It reads clearly, so without that check it
-  passed as a new unlisted item.
-- **`ReadName`**: a known name print, else `NameFromLetters` on the letters read: a clear known name, a clear unlisted
-  one (`ResolveName`), or `AskName` for a level, a name one letter from another (`FuzzyMatcher`'s `unclear`) or an
-  unclear reading. Split from `ReadName` so the tests can give it a reading without a capture.
-- A failed read saves `PoE2-CX-Optimizer-debug.png`.
-- The user's explanation of all this is `docs/screen-reader.md`: keep it in step when the reading or its checks change.
+The optional screen reader; see `Screen/AGENTS.md` (how it is included, the built-in data, names, numbers,
+capture, calibration) and `docs/screen-reader.md`.
 
 ## Rules to Keep
 
@@ -179,8 +153,8 @@ and returned nothing for the game's text.
 
 **Interface**
 
-- `items.jsonl` and the icons are mandatory: `RequireContent` runs before the window opens.
-- The app must also work without `ScreenReader.ahk`. It then says explicitly that screen capture and the F6 hotkey are
+- `Items.jsonl` and the icons are mandatory: `RequireContent` runs before the window opens.
+- The app must also work without `Screen/`. It then says explicitly that screen capture and the F6 hotkey are
   disabled. Other files reach it only through `Reader`: a direct call to one of its functions loads without error but
   fails when it runs; CI (`tests.yml`) loads the app without the file under `#Warn VarUnset` to catch that.
 - Changes in Edit Rates wait for OK or Apply. Routes can no longer be excluded (the main table's Exclude? column was
@@ -209,18 +183,19 @@ and returned nothing for the game's text.
   "Error: Failed" at `GetText`. Functions that fill or loop over a table use `Critical`. `RenderTable` and `FillRates`
   also run inside a fetch, so they put the earlier state back; otherwise Stop would be blocked.
 - **A long `.ini` section gets cut off** when read whole with `IniRead` (about 65,000 characters). Large lists go in
-  their own files (excluded rates: `PoE2-CX-Optimizer-excluded.txt`).
+  their own files (excluded rates: `PoE2-CX-Optimizer-Excluded.txt`).
 - **A line that starts with `(`** may be taken as a continuation section.
 - **Global initialisers run in order**, at the place they appear: a function they call may only use globals declared
   above it (why the `Setting(...)` lines come after `IniPath`).
 
 ## Dependencies
 
-- **Consumed by:** `src/PoE2-CX-Optimizer.ahk` (includes all); `tests/RoutingTests.ahk` (`Routing.ahk`),
-  `tests/CoreTests.ahk` (`Core.ahk`), `tests/ScreenReaderTests.ahk` (`Core.ahk` and `ScreenReader.ahk`), each with
+- **Consumed by:** `src/PoE2-CX-Optimizer.ahk` (includes all); `tests/Lib/RoutingTests.ahk` (`Routing.ahk`),
+  `tests/Lib/CoreTests.ahk` (`Core.ahk`), `tests/Lib/ScreenReaderTests.ahk` (`Core.ahk` and `Screen/`), each with
   stand-ins for the rest (`NotInTests`).
 - **Depends on:** `Routing.ahk` on nothing; `Core.ahk` on Routing, UI (`SetStatus`, `AddItem`, `RenderTable`,
-  `SelectItems`, `ResetItems`, `ShortName`) and Api (`ClearApi`); `UI.ahk` on Core, Routing, Icons, Api (`FetchRates`);
+  `SelectItems`, `ResetItems`; `Win` in `ShowOverApp`) and Api (`ClearApi`); the `UI/` files on each other, Core,
+  Routing, Icons, Api (`FetchRates`);
   `Icons.ahk` on Api (`NewLeague`, `MarkLeague`) and Core (`LoadItems`); `Api.ahk` on Core, History, UI; `History.ahk`
-  on Api (`HttpGet`, `ReadMarkets`) and UI (`SetStatus`); `ScreenReader.ahk` on Core (`StoreRead`, `FuzzyMatcher`,
+  on Api (`HttpGet`, `ReadMarkets`) and UI (`SetStatus`); `Screen/` on Core (`StoreRead`, `FuzzyMatcher`,
   `ResolveName`, `StoreGold`, `CleanNumber`) and UI (`SetStatus`, `AskName`).

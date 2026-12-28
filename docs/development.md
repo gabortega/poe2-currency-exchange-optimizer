@@ -12,22 +12,24 @@ The unit tests cover three files:
   makes it easy to test.
 - `src/Lib/Core.ahk`, its name matching: how a name read from the screen is matched with the item list, and when it's
   unclear.
-- `src/Lib/ScreenReader.ahk`, its recognition, on 115 saved pictures of the Currency Exchange (see
+- `src/Lib/Screen/`, its recognition, on 115 saved pictures of the Currency Exchange (see
   [How the reader is tested](screen-reader.md#how-the-reader-is-tested)). Taking the picture and calibrating need the
   game, so they aren't tested.
 
-The other files need a window, the screen, files or the network, and have no unit tests; the UI tests below cover
+The other files need a window, the screen, files or the network, and have no unit tests;  the UI tests below cover
 parts of them.
 
 On Windows, from the repository root:
 
 ```bat
-"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\Run.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunTests.ahk | more
 ```
 
-AutoHotkey is a windowed program, so without `| more` or another redirection the output doesn't show up in the
-terminal. The *exit code* (the number a program hands back to whoever started it) is 0 when every test passes and 1
-otherwise. Started with a double-click, `tests\Run.ahk` shows the result in a message box instead.
+AutoHotkey is a windowed program, so without `| more` or another redirection the output doesn't show up in the terminal.
+The first line gives the number of tests, then each result shows as soon as that test is done. The *exit code* (the
+number a program hands back to whoever started it) is 0 when every test passes and 1 otherwise. Started with a
+double-click, `tests\RunTests.ahk` shows which test is running in a small note above the taskbar, and the result in a
+message box at the end.
 
 ## UI tests
 
@@ -37,7 +39,7 @@ desktop and use the network, so they run on a developer's Windows machine before
 `main` and releases (see [Continuous integration](#continuous-integration)):
 
 ```bat
-"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUI.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUITests.ahk | more
 ```
 
 Each test copies the tool to a folder of its own under `%TEMP%` (code, item list and icons, never the saved rates or
@@ -72,9 +74,9 @@ and publishes beside them, on its own.
 
 | Workflow | Runs on | Job | Steps |
 |---|---|---|---|
-| `tests.yml` | every push and pull request | AutoHotkey (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/ScreenReader.ahk` (no unset-variable warning, so no call into the missing file), runs the unit tests |
+| `tests.yml` | every push and pull request | AutoHotkey (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/Screen/` (no unset-variable warning, so no call into the missing file), runs the unit tests |
 | `ui-tests.yml` | after the tests, on pushes to `main` (merged pull requests included) and tags `v*` | UI tests (Windows) | Builds the item list and icons as the tool's first start does, then runs the UI tests. Only there, because both use the network |
-| `build.yml` | last: after the UI tests on `main` and tags `v*`, after the tests on pull requests | Compile to .exe (Windows) | Compiles the tool with Ahk2Exe twice, `PoE2-CX-Optimizer.exe` and, without `Lib/ScreenReader.ahk`, `PoE2-CX-Optimizer-no-screen-capture.exe`, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
+| `build.yml` | last: after the UI tests on `main` and tags `v*`, after the tests on pull requests | Compile to .exe (Windows) | Compiles the tool with Ahk2Exe twice, `PoE2-CX-Optimizer.exe` and, without `Lib/Screen/`, `PoE2-CX-Optimizer-no-screen-capture.exe`, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
 | `build.yml` | tags `v*` | Publish the release (Linux) | Zips the compiled folder and attaches it to the GitHub release named after the tag, creating the release when it does not exist |
 | `docs.yml` | every push and pull request, in parallel with the rest | Lint and build the site (Linux) | Runs the Python linters on the diagram scripts, generates the diagrams, builds this site with `--strict` |
 | `docs.yml` | pushes to `main` | Publish on GitHub Pages (Linux) | Publishes the site at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
@@ -89,12 +91,12 @@ The compiled folder runs without AutoHotkey installed:
 
 ```text
 PoE2-CX-Optimizer.exe                     ← the tool, with every Lib file compiled in
-PoE2-CX-Optimizer-no-screen-capture.exe   ← the same, without Lib/ScreenReader.ahk
-content/                                  app.ico, Build-Content.exe
+PoE2-CX-Optimizer-no-screen-capture.exe   ← the same, without Lib/Screen/
+Content/                                  App.ico, Build-Content.exe
 LICENSE
 ```
 
-The compiled tool starts `content/Build-Content.exe` where the script version starts `content/Build-Content.ahk`. To
+The compiled tool starts `Content/Build-Content.exe` where the script version starts `Content/Build-Content.ahk`. To
 publish a release, push a tag that starts with `v`:
 
 ```bash

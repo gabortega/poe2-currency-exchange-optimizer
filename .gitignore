@@ -63,9 +63,9 @@ __pycache__/
 # saved rates, options, calibration, excluded rates, the last fetched hour
 /src/PoE2-CX-Optimizer*.ini
 /src/PoE2-CX-Optimizer-*.txt
-/src/PoE2-CX-Optimizer-debug.png
+/src/PoE2-CX-Optimizer-Debug.png
 # history of every read, and the hourly GGG data
-/src/archived/
-# built at the first start by src/content/Build-Content.ahk: item list and icons
-/src/content/icon/
-/src/content/items.jsonl*
+/src/Archived/
+# built at the first start by src/Content/Build-Content.ahk: item list and icons
+/src/Content/Icon/
+/src/Content/Items.jsonl*

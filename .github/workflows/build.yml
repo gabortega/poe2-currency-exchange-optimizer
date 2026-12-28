@@ -43,23 +43,23 @@ jobs:
 
       # Ahk2Exe is a windowed program: /silent sends its messages to standard output instead of a dialog, and
       # Start-Process -Wait waits for it. The folder layout is the one the app expects next to its exe.
-      # Two app exes in one folder: with the screen reader, and without it (ScreenReader.ahk is an optional
-      # #Include "*i ...", removed from the checkout before that build). Both use the same data files and content.
+      # Two app exes in one folder: with the screen reader, and without it (Lib\Screen\Reader.ahk is an
+      # optional #Include "*i ...": the folder is removed from the checkout before that build). Both use the same data files and content.
       - name: Compile
         timeout-minutes: 5
         run: |
           $out = Join-Path $env:RUNNER_TEMP "PoE2-CX-Optimizer"
-          New-Item -ItemType Directory -Force "$out\content" | Out-Null
+          New-Item -ItemType Directory -Force "$out\Content" | Out-Null
           $log = Join-Path $env:RUNNER_TEMP "ahk2exe.log"
           $jobs = @(
             @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer.exe"),
-            @("src\content\Build-Content.ahk", "$out\content\Build-Content.exe"),
-            @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer-no-screen-capture.exe", "src\Lib\ScreenReader.ahk")
+            @("src\Content\Build-Content.ahk", "$out\Content\Build-Content.exe"),
+            @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer-no-screen-capture.exe", "src\Lib\Screen")
           )
           foreach ($job in $jobs) {
-            if ($job.Count -gt 2) { Remove-Item $job[2] }
+            if ($job.Count -gt 2) { Remove-Item -Recurse $job[2] }
             $arguments = @("/in", $job[0], "/out", $job[1], "/base", "$env:AHK_DIR\AutoHotkey64.exe",
-                           "/icon", "src\content\app.ico", "/silent", "verbose")
+                           "/icon", "src\Content\App.ico", "/silent", "verbose")
             $process = Start-Process "$env:AHK_DIR\Compiler\Ahk2Exe.exe" -ArgumentList $arguments -Wait -PassThru `
               -NoNewWindow -RedirectStandardOutput $log
             Get-Content $log -ErrorAction SilentlyContinue | Out-Host
@@ -68,7 +68,7 @@ jobs:
             }
             "$($job[1]): $((Get-Item $job[1]).Length) bytes"
           }
-          Copy-Item "src\content\app.ico" "$out\content\"
+          Copy-Item "src\Content\App.ico" "$out\Content\"
           Copy-Item "LICENSE" "$out\"
           Get-ChildItem -Recurse $out | Select-Object FullName, Length | Format-Table -AutoSize | Out-Host
 

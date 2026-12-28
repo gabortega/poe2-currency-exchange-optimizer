@@ -22,11 +22,11 @@ the screen over to the game, and other programs can't see what's on it.
 
 For anyone who'd rather not install AutoHotkey, each GitHub release has a zip with the compiled tool, which runs on its
 own. It holds two versions: `PoE2-CX-Optimizer.exe` with screen capture, and `PoE2-CX-Optimizer-no-screen-capture.exe`
-without it (built without `Lib/ScreenReader.ahk`, see [Usage](usage.md#working-without-screen-reading)). Both share the
+without it (built without `Lib/Screen/`, see [Usage](usage.md#working-without-screen-reading)). Both share the
 same data files, item list and icons in their folder, so switching between them keeps every saved rate.
 
-After unzipping, start either exe. The first start then goes as described below, with `content/Build-Content.exe` in
-place of `content/Build-Content.ahk`. The rest of this page is about the script version.
+After unzipping, start either exe. The first start then goes as described below, with `Content/Build-Content.exe` in
+place of `Content/Build-Content.ahk`. The rest of this page is about the script version.
 
 ## Folder layout
 
@@ -34,8 +34,8 @@ The tool is the `src/` folder of the repository. The folder can go anywhere, but
 
 ```text
 PoE2-CX-Optimizer.ahk   ← the script to start
-Lib/                    Core, Api, History, Routing, UI, Icons, ScreenReader (optional)
-content/                app.ico, Build-Content.ahk
+Lib/                    Core, Api, History, Routing, UI, Icons, Screen (optional)
+Content/                App.ico, Build-Content.ahk
 ```
 
 The tool saves its data in the same folder (see [Settings and saved data](configuration.md#saved-data)). Copying a new
@@ -46,8 +46,8 @@ version over an existing folder leaves the data where it is.
 1. Start `PoE2-CX-Optimizer.ahk`.
 2. The tool reports that the item list and the icons are missing, and asks to download them. **OK** starts the
    download. **Cancel** closes the tool.
-3. `content/Build-Content.ahk` builds `content/items.jsonl` from PoE2DB, then downloads one icon per item into
-   `content/icon/`. The download is 18 MB at most and can take several minutes.
+3. `Content/Build-Content.ahk` builds `Content/Items.jsonl` from PoE2DB, then downloads one icon per item into
+   `Content/Icon/`. The download is 18 MB at most and can take several minutes.
 4. The tool's window opens.
 
 If the download fails, the tool offers **Retry**. Anything already downloaded is kept, so a retry picks up where the

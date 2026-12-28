@@ -1,24 +1,23 @@
 ; CoreTests.ahk  -  unit tests for src\Lib\Core.ahk (the name matching so far: AlphaNumeric, EditDistance, FuzzyMatcher,
 ; ResolveName)
-; Not a program of its own: tests\Run.ahk includes it. The expected names are worked out by hand: Similarity is
+; Not a program of its own: tests\RunTests.ahk includes it. The expected names are worked out by hand: Similarity is
 ; 1 - edit distance / the longer length, after both sides are lowercased.
 
 #Requires AutoHotkey v2.0
 ; An explicit path from this file (A_LineFile), so it works whichever script includes it.
-#Include "%A_LineFile%\..\..\src\Lib\Core.ahk"
+#Include "%A_LineFile%\..\..\..\src\Lib\Core.ahk"
 
 ; What Core.ahk names from the rest of the app. The globals of the main script get harmless values (paths in the
-; temporary folder, empty lists); the functions of UI.ahk and Api.ahk throw if a test reaches them (NotInTests).
+; temporary folder, empty lists); the functions of the UI files and Api.ahk throw if a test reaches them (NotInTests).
 global ArchiveDir := A_Temp "\PoE2-CX-Optimizer-tests-archived", ExcludedPath := A_Temp "\PoE2-CX-Optimizer-tests-excluded.txt"
 global HistoryPath := A_Temp "\PoE2-CX-Optimizer-tests-history.csv", ItemsPath := A_Temp "\PoE2-CX-Optimizer-tests-items.jsonl"
 global DefaultGoldCap := 100000, KeepDays := 7, PresetItems := [], Items := [], LearnedNames := []
-global ItemGroups := Map(), ItemIds := Map()
+global ItemGroups := Map(), ItemIds := Map(), OutputCap := 1000, Win := 0   ; StockText, ShowOverApp
 AddItem(*) => NotInTests("AddItem")
 ClearApi(*) => NotInTests("ClearApi")
 RenderTable(*) => NotInTests("RenderTable")
 ResetItems(*) => NotInTests("ResetItems")
 SelectItems(*) => NotInTests("SelectItems")
-ShortName(*) => NotInTests("ShortName")
 
 CoreTests := [
     ["AlphaNumeric keeps letters, digits and single spaces", Test_AlphaNumeric],

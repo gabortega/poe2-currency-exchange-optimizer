@@ -1,20 +1,20 @@
-; ScreenReaderTests.ahk  -  tests for src\Lib\ScreenReader.ahk, on saved pictures of the Currency Exchange
-; Not a program of its own: tests\Run.ahk includes it. Each picture in tests\fixtures\exchange\gamepad is the Currency Exchange
+; ScreenReaderTests.ahk  -  tests for src\Lib\Screen\, on saved pictures of the Currency Exchange
+; Not a program of its own: tests\RunTests.ahk includes it. Each picture in tests\fixtures\exchange\gamepad is the Currency Exchange
 ; window cut from a 1920x1080 screenshot (controller layout), at CropX, CropY; the PNG files hold the picture only, no
 ; metadata. A test loads one into a bitmap, as a capture of the game would be, and reads it through the boxes the
 ; reader uses (RefBoxes, RowBox). The expected values are what the screenshot shows.
 
 #Requires AutoHotkey v2.0
 
-; What ScreenReader.ahk needs from the rest of the app to load. The globals have harmless values (no .ini: no learned
-; name prints); they come before the #Include, because ScreenReader.ahk reads IniPath as it loads (LoadNamePrints).
-; The Core.ahk functions it calls are the real ones (CoreTests.ahk tests them); the UI.ahk ones throw: the reading
+; What Screen\Reader.ahk needs from the rest of the app to load. The globals have harmless values (no .ini: no learned
+; name prints); they come before the #Include, because Screen\Reader.ahk reads IniPath as it loads (LoadNamePrints).
+; The Core.ahk functions it calls are the real ones (CoreTests.ahk tests them); the UI files' ones throw: the reading
 ; tested here calls none of them, so a test that reached one fails instead of passing on a stand-in.
 global IniPath := A_Temp "\PoE2-CX-Optimizer-tests-none.ini", GameTitle := "", KeyRead := "F6", RowsUsed := 5, KnownNames := []
 
 ; Explicit paths from this file (A_LineFile), so it works whichever script includes it; a file included twice loads once.
-#Include "%A_LineFile%\..\..\src\Lib\Core.ahk"
-#Include "%A_LineFile%\..\..\src\Lib\ScreenReader.ahk"
+#Include "%A_LineFile%\..\..\..\src\Lib\Core.ahk"
+#Include "%A_LineFile%\..\..\..\src\Lib\Screen\Reader.ahk"
 ; AskName is a recording fake instead (NameFromLetters is tested on what it asks): it answers "" as if the user closed
 ; the New item window, so nothing is learned or written.
 global Asked := []
@@ -304,7 +304,7 @@ for screen in Screens
     ScreenReaderTests.Push([screen.file ": numbers and both lists", Test_Numbers.Bind(screen)])
 
 global CropX := 140, CropY := 330                 ; where the pictures (606x578) were cut from the 1920x1080 screenshots
-global ScreenFolder := RegExReplace(A_LineFile, "\\[^\\]*$") "\fixtures\exchange\gamepad"   ; controller layout only
+global ScreenFolder := RegExReplace(A_LineFile, "\\[^\\]*$") "\..\fixtures\exchange\gamepad"   ; controller layout only
 
 ; ================================================================ helpers
 

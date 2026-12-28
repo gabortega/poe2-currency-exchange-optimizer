@@ -94,7 +94,7 @@ DoFetch() {
     RenderTable()
     return "Fetched " kept.Length " pairs for " league ", trades up to " HourText(hour) "."
         . (ApiLeague != "" && ApiLeague != league ? " No trades for '" ApiLeague "', so this is the busiest league." : "")
-        . (unknown ? " " unknown " items are not in items.jsonl." : "")
+        . (unknown ? " " unknown " items are not in Items.jsonl." : "")
 }
 
 ; The challenge league now running, if it differs from the one stored at the last start, or

@@ -6,7 +6,7 @@
 ## Purpose
 
 The folder the user copies to Windows and runs. Every path is built from `A_ScriptDir`, so its layout is fixed: the
-main script, `Lib/` and `content/` side by side, and the data files written next to the main script. Moving a file
+main script, `Lib/` and `Content/` side by side, and the data files written next to the main script. Moving a file
 inside `src/` changes the user's folder too.
 
 `Lib/Routing.ahk` is the core and depends on nothing else here; see `Lib/AGENTS.md` for the rest.
@@ -14,25 +14,26 @@ inside `src/` changes the user's folder too.
 ## Sub-packages
 
 - **`Lib/`** — the app's code, file by file (see `Lib/AGENTS.md`).
-- **`content/`** — `Build-Content.ahk`, the app icon, and the git-ignored item list and icons it builds (see
-  `content/AGENTS.md`).
+- **`Content/`** — `Build-Content.ahk`, the app icon, and the git-ignored item list and icons it builds (see
+  `Content/AGENTS.md`).
 
 ## `PoE2-CX-Optimizer.ahk`
 
 **Role:** settings, shared globals and start-up order. Includes `Lib/Core.ahk`, `Api.ahk`, `History.ahk`,
-`Routing.ahk`, `UI.ahk`, `Icons.ahk`, then `ScreenReader.ahk` with `#Include "*i ..."` (optional).
+`Routing.ahk`, the `UI/` files, `Icons.ahk`, then `Screen/` with `#Include "*i ..."` (optional).
 
 **Start-up order** (each step needs the one before):
 
 1. Internal settings and paths (`IniPath` before any global initialiser reads the `.ini`); then the user settings
    from `[Settings]` (`Setting`, `Lib/Core.ahk`), then the state (`LoadLeague`, `LoopMode`, `UseAverage`).
 2. `LoadItems()`, then `RequireContent()`: builds a missing item list or icons, and offers an update in a new league.
-3. The saved settings (`LoadRateGap`, `LoadOwnMinutes`, `LoadGoldCosts`, excluded rates), the window,
+3. The saved settings (`LoadRateGap`, `LoadOwnMinutes`, `LoadGoldCosts`, excluded rates), the window (built hidden),
    `LoadApi`, `LoadRates`.
 4. The hotkeys (F6 only when `Reader` exists, and only while the game is active), in a `try`: a key name AutoHotkey
-   doesn't know opens `AskDefaultKeys` (`Lib/UI.ahk`); OK exits, Use default keys deletes `KeyRead`/`KeyToggle` from
+   doesn't know opens `AskDefaultKeys` (`Lib/UI/MainWindow.ahk`); OK exits, Use default keys deletes `KeyRead`/`KeyToggle` from
    `[Settings]` and `Reload`s, so `Setting` writes the defaults again. Then `RefreshAges` every 15 s, the first table and
-   status.
+   status, and only then `Win.Show()`: shown earlier, a click (Edit Rates, the table) found the rates and the table
+   not loaded yet (`Test_ShownWhenReady`).
 5. `FetchRates(BtnFetch, false)`: GGG's last hour as the baseline, last so the saved rates and the window exist. Quiet
    (`manual` false): no history download and no status message, so the start text stays; on its own timer, and no
    request when the latest hour is already loaded. A press of the button (`manual` true) also fills the history.
@@ -81,19 +82,19 @@ Written next to the main script; git-ignored under `/src/` in `.gitignore`.
 | File | Content |
 |---|---|
 | `PoE2-CX-Optimizer.ini` | `[Settings]` (by hand), `[Options]` (remembered choices), `[Window] Pos`, `[Content] League`, `[Rates]` (8 fields each, as `SaveRate` writes them; other lines are skipped), `[Gold]`, `[Names]`, `[LeagueStart]`, calibration per window size (`[1920x1080]` …); PascalCase names |
-| `PoE2-CX-Optimizer-excluded.txt` | excluded rates, one `give\|get` per line (too many for the `.ini`) |
-| `PoE2-CX-Optimizer-api.txt` | the last fetched hour |
-| `PoE2-CX-Optimizer-debug.png` | the last capture that could not be read |
-| `archived/PoE2-CX-Optimizer-history.csv` | one line for every read or typed pair |
-| `archived/api/<league>/` | one CSV per day, and `hours.txt` with the hours already stored |
+| `PoE2-CX-Optimizer-Excluded.txt` | excluded rates, one `give\|get` per line (too many for the `.ini`) |
+| `PoE2-CX-Optimizer-API.txt` | the last fetched hour |
+| `PoE2-CX-Optimizer-Debug.png` | the last capture that could not be read |
+| `Archived/PoE2-CX-Optimizer-History.csv` | one line for every read or typed pair |
+| `Archived/API/<league>/` | one CSV per day, and `Hours.txt` with the hours already stored |
 
 The user edits `[Settings]` only (see "Settings" above). Section and key names are PascalCase; the `.ini` ignores case
 when reading. The app reads only its current file names and formats: there is no migration from older versions (the
-user removed it). `archived/` is created by whatever writes into it (`LogRead`, `OpenHistory`,
+user removed it). `Archived/` is created by whatever writes into it (`LogRead`, `OpenHistory`,
 `LeagueFolder`).
 
 ## Dependencies
 
 - **Consumed by:** the user (started directly), `tests/` (the unit tests include `Lib/Routing.ahk`, `Lib/Core.ahk` and
-  `Lib/ScreenReader.ahk`; the UI tests run a copy of the whole folder), CI (`/validate`).
+  `Lib/Screen/`; the UI tests run a copy of the whole folder), CI (`/validate`).
 - **Depends on:** AutoHotkey v2; at runtime the network for GGG, PoE2DB and RePoE.

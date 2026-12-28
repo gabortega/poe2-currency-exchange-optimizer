@@ -1,5 +1,5 @@
 ; Assert.ahk  -  a small test kit: checks that throw when they fail, and a runner
-; Not a program of its own: tests\Run.ahk includes it.
+; Not a program of its own: tests\RunTests.ahk and tests\RunUITests.ahk include it.
 
 #Requires AutoHotkey v2.0
 
@@ -8,34 +8,60 @@ global TestLog := []
 ; suites: Map of suite name -> array of [test name, function]. Runs every test, reports,
 ; and exits with 0 when all passed, 1 otherwise.
 RunTests(suites) {
-    passed := 0, failed := 0
+    passed := 0, failed := 0, total := 0, count := 0
+    for suite, tests in suites
+        total += tests.Length
+    Say("Running " total " tests" (A_ScriptName = "RunUITests.ahk" ? " (windows appear; leave the mouse and keyboard alone)" : "") "...")
     for suite, tests in suites
         for test in tests {
+            Progress(++count, total, suite " > " test[1])
             try {
                 test[2]()
                 passed += 1
-                TestLog.Push("  ok    " suite " > " test[1])
+                line := "  ok    " suite " > " test[1]
             } catch as err {
                 failed += 1
-                TestLog.Push("  FAIL  " suite " > " test[1] "`n          " err.Message
-                    . (err.Extra != "" ? " " err.Extra : "") "  (line " err.Line ")")
+                line := "  FAIL  " suite " > " test[1] "`n          " err.Message
+                    . (err.Extra != "" ? " " err.Extra : "") "  (line " err.Line ")"
             }
+            TestLog.Push(line)
+            Say(line)
         }
+    ToolTip()
     TestLog.Push("", passed " passed, " failed " failed")
     Report(failed)
     ExitApp(failed ? 1 : 0)
 }
 
-; To the console if there is one, as when run with "| more" or from a CI job. Double-clicked,
-; there is none, so a message box shows the failures.
-Report(failed) {
-    text := ""
-    for line in TestLog
-        text .= line "`n"
+; True when there is a console, as when run with "| more" or from a CI job; double-clicked, there is none.
+HasConsole() {
     out := DllCall("GetStdHandle", "int", -11, "ptr")
-    if (out != 0 && out != -1)
+    return out != 0 && out != -1
+}
+
+; A line to the console as soon as it is known, so a long run shows it is moving. Nothing when double-clicked.
+Say(line) {
+    if HasConsole()
+        try FileAppend(line "`n", "*", "UTF-8")
+}
+
+; Double-clicked, a tooltip in the corner shows which test runs (a tooltip never takes the focus from the app's
+; windows the UI tests drive). With a console, the lines Say writes do that.
+Progress(count, total, name) {
+    if HasConsole()
+        return
+    MonitorGetWorkArea(, , , &right, &bottom)       ; above the taskbar
+    CoordMode("ToolTip", "Screen")                  ; not relative to the active window, the default
+    ToolTip("Test " count " of " total ": " name, right - 560, bottom - 60)
+    Sleep -1                                        ; lets it paint: a test that keeps the thread busy would not
+}
+
+; Every result was written as it came when there is a console, so only the total is left. Double-clicked, a message
+; box shows the failures.
+Report(failed) {
+    if HasConsole()
         try {
-            FileAppend(text, "*", "UTF-8")
+            FileAppend("`n" TestLog[TestLog.Length] "`n", "*", "UTF-8")
             return
         }
     if !failed

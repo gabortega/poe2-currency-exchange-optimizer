@@ -1,16 +1,16 @@
 ; Icons.ahk  -  item pictures in the lists and tables of PoE2-CX-Optimizer.ahk
 ; Not a program of its own: PoE2-CX-Optimizer.ahk includes it from the "Lib" folder, its local library.
 ;
-; The pictures are the PNG files in content\icon, put there by content\Build-Content.ahk.
+; The pictures are the PNG files in Content\Icon, put there by Content\Build-Content.ahk.
 ; They are loaded when first needed and scaled to IconSize. RequireContent makes sure
-; they and items.jsonl are there before the window opens.
+; they and Items.jsonl are there before the window opens.
 ;
-; Called by UI.ahk: ComboStyle, IconCombo, IconTable, ItemIcon, Named, RichText, SetRich, Tell.
+; Called by the UI files: ComboStyle, IconCombo, IconTable, ItemIcon, Named, RichText, SetRich, Tell.
 ; Called by the main script: RequireContent.
 
 #Requires AutoHotkey v2.0
 
-global IconFolder := A_ScriptDir "\content\icon"
+global IconFolder := A_ScriptDir "\Content\Icon"
 global UseIcons   := FileExist(IconFolder "\*.png") != ""
 global IconSize   := Round(20 * A_ScreenDPI / 96)   ; pixels, follows the Windows scaling
 global IconCombos := Map()                          ; lists drawn here, by window handle
@@ -18,14 +18,14 @@ global RichTexts  := Map()                          ; text lines with pictures d
 
 ; ---- download
 
-; The app needs items.jsonl and the pictures. If either is missing, this has them built
+; The app needs Items.jsonl and the pictures. If either is missing, this has them built
 ; before the window opens, and closes the app if the user cancels. After a new league has
 ; started it offers to update both, which the user may skip.
 RequireContent() {
     global UseIcons
     title := "PoE2 CX Optimizer"
     ; Compiled, the app ships Build-Content.exe: A_AhkPath is empty where AutoHotkey isn't installed.
-    name := "content\Build-Content" (A_IsCompiled ? ".exe" : ".ahk"), tool := A_ScriptDir "\" name
+    name := "Content\Build-Content" (A_IsCompiled ? ".exe" : ".ahk"), tool := A_ScriptDir "\" name
     usable := FileExist(tool) && (A_IsCompiled || A_AhkPath != "")
     command := A_IsCompiled ? '"' tool '"' : '"' A_AhkPath '" "' tool '"'
     league := NewLeague()
@@ -72,7 +72,7 @@ RequireContent() {
 ; then the site has none for it.
 IconsMissing() {
     try
-        if (Trim(FileRead(IconFolder "\complete.txt"), " `r`n") = ItemIds.Count)
+        if (Trim(FileRead(IconFolder "\Complete.txt"), " `r`n") = ItemIds.Count)
             return false
     for id, unused in ItemIds
         if !FileExist(IconFolder "\" StrSplit(id, "/")[-1] ".png")
@@ -240,7 +240,7 @@ DrawCell(list, lParam, namesAt, ticks) {
 }
 
 ; The tickbox of a row, at the right of its cell. Windows only has it at the left, so clicks
-; on it are handled by TickInput in UI.ahk.
+; on it are handled by TickInput in UI/EditRates.ahk.
 DrawTick(dc, list, row, right, top, bottom) {
     boxes := Tell(list.Hwnd, 0x1002, 2, 0)          ; LVM_GETIMAGELIST: 0 is empty, 1 is ticked
     if !boxes

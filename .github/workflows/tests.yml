@@ -40,13 +40,13 @@ jobs:
       - name: Check that the scripts load
         timeout-minutes: 2
         run: |
-          foreach ($script in "src\PoE2-CX-Optimizer.ahk", "src\content\Build-Content.ahk", "tests\Run.ahk") {
+          foreach ($script in "src\PoE2-CX-Optimizer.ahk", "src\Content\Build-Content.ahk", "tests\RunTests.ahk") {
             & $env:AHK /ErrorStdOut /validate $script 2>&1 | Out-Host
             if ($LASTEXITCODE) { throw "$script does not load (exit code $LASTEXITCODE)" }
             "$script loads"
           }
 
-      # The app must also work without the optional Lib\ScreenReader.ahk. A call from another file to one of its
+      # The app must also work without the optional Lib\Screen folder. A call from another file to one of its
       # functions still loads (AutoHotkey v2 fails only when the line runs), but #Warn VarUnset reports it; StdOut keeps
       # the warning out of a dialog, which would hang the job. The check script sits next to the main script, so
       # A_ScriptDir and the Lib paths are the app's own.
@@ -56,16 +56,27 @@ jobs:
           foreach ($variant in "with", "without") {
             $dir = Join-Path $env:RUNNER_TEMP "app-$variant-screen-reader"
             Copy-Item -Recurse src $dir
-            if ($variant -eq "without") { Remove-Item "$dir\Lib\ScreenReader.ahk" }
+            if ($variant -eq "without") { Remove-Item -Recurse "$dir\Lib\Screen" }
             Set-Content "$dir\WarnCheck.ahk" "#Warn VarUnset, StdOut`n#Include `"%A_ScriptDir%\PoE2-CX-Optimizer.ahk`"" -Encoding utf8
             $output = & $env:AHK /ErrorStdOut /validate "$dir\WarnCheck.ahk" 2>&1 | Out-String
             $output | Out-Host
-            if ($LASTEXITCODE -or $output -match "Warning|Error") { throw "The app does not load $variant ScreenReader.ahk" }
-            "The app loads $variant ScreenReader.ahk"
+            if ($LASTEXITCODE -or $output -match "Warning|Error") { throw "The app does not load $variant the screen reader" }
+            "The app loads $variant the screen reader"
           }
+
+      # The same for the unit tests: RunTests.ahk double-clicked shows a warning dialog for a global the tests don't declare
+      # (Core.ahk's OutputCap and Win did); run from a terminal, it never shows.
+      - name: Check that the unit tests load without warnings
+        timeout-minutes: 2
+        run: |
+          Set-Content "tests\WarnCheck.ahk" "#Warn VarUnset, StdOut`n#Include `"%A_ScriptDir%\RunTests.ahk`"" -Encoding utf8
+          $output = & $env:AHK /ErrorStdOut /validate "tests\WarnCheck.ahk" 2>&1 | Out-String
+          $output | Out-Host
+          Remove-Item "tests\WarnCheck.ahk"
+          if ($LASTEXITCODE -or $output -match "Warning|Error") { throw "The unit tests load with warnings" }
 
       - name: Run the unit tests
         timeout-minutes: 5
         run: |
-          & $env:AHK /ErrorStdOut tests\Run.ahk 2>&1 | Out-Host
+          & $env:AHK /ErrorStdOut tests\RunTests.ahk 2>&1 | Out-Host
           if ($LASTEXITCODE) { throw "Tests failed (exit code $LASTEXITCODE)" }

@@ -4,10 +4,10 @@
 ;
 ; Setup
 ;   1. Install AutoHotkey v2.
-;   2. Keep the "Lib" folder, with Core.ahk, Api.ahk, History.ahk, Routing.ahk, UI.ahk and
-;      Icons.ahk, and the "content" folder, with Build-Content.ahk, next to this file. The first
-;      start builds content\items.jsonl (all exchange items) and content\icon\ with it.
-;      Lib\ScreenReader.ahk is optional. Without it, screen capture and the F6 hotkey are both
+;   2. Keep the "Lib" folder, with Core.ahk, Api.ahk, History.ahk, Routing.ahk, Icons.ahk and
+;      the "UI" folder, and the "Content" folder, with Build-Content.ahk, next to this file. The first
+;      start builds Content\Items.jsonl (all exchange items) and Content\Icon\ with it.
+;      The Lib\Screen folder is optional. Without it, screen capture and the F6 hotkey are both
 ;      disabled, and rates come from Fetch Rates or Edit Rates > Create.
 ;   3. Run the game in Windowed Fullscreen, open the Currency Exchange, pick a pair.
 ;   4. Press F6. Positions are built in for 16:9 screens (measured at 1920x1080).
@@ -17,8 +17,8 @@
 ; and it reads once per press of F6 (no timer-driven reading).
 ;
 ; This file: settings and start-up. Core.ahk keeps and saves the data, Routing.ahk finds
-; and compares the routes, UI.ahk is the window, Icons.ahk the content check and pictures,
-; Api.ahk and History.ahk fetch from GGG, ScreenReader.ahk reads the screen.
+; and compares the routes, UI\ holds one file per window, Icons.ahk the content check and pictures,
+; Api.ahk and History.ahk fetch from GGG, Screen\ reads the screen.
 
 #Requires AutoHotkey v2.0
 #SingleInstance Force
@@ -26,7 +26,12 @@
 #Include <Api>                                    ; fetches hourly rates from GGG
 #Include <History>                                ; keeps the hourly data since the league start
 #Include <Routing>                                ; finds and compares routes
-#Include <UI>                                     ; window, dialogs and wording
+#Include <UI\MainWindow>                          ; the main window
+#Include <UI\RouteTable>                          ; its route table
+#Include <UI\RouteDetail>                         ; and the route in detail
+#Include <UI\EditRates>                           ; Edit Rates window
+#Include <UI\CreateRate>                          ; Create Rate dialog
+#Include <UI\AskName>                             ; New item dialog (unclear names)
 #Include <Icons>                                  ; item pictures in the lists and tables
 
 ; ---------------------------------------------------------------- settings
@@ -40,10 +45,10 @@ global DefaultRateGap := 5               ; rows priced more than this % worse th
 global MinEdge    := 1.0                 ; % a route must beat the direct trade by for PickRoute (Routing.ahk), which the
                                          ; window no longer uses: the table's order decides
 global DefaultGoldCap := 100000          ; "Max gold per trade" in the window until another number is typed there
-global ArchiveDir  := A_ScriptDir "\archived"     ; history files go here
-global HistoryPath := ArchiveDir "\PoE2-CX-Optimizer-history.csv"   ; every read, one line each
-global ApiPath    := A_ScriptDir "\PoE2-CX-Optimizer-api.txt"
-global ExcludedPath := A_ScriptDir "\PoE2-CX-Optimizer-excluded.txt"  ; excluded rates, too many for the .ini
+global ArchiveDir  := A_ScriptDir "\Archived"     ; history files go here
+global HistoryPath := ArchiveDir "\PoE2-CX-Optimizer-History.csv"   ; every read, one line each
+global ApiPath    := A_ScriptDir "\PoE2-CX-Optimizer-API.txt"
+global ExcludedPath := A_ScriptDir "\PoE2-CX-Optimizer-Excluded.txt"  ; excluded rates, too many for the .ini
 global IniPath    := A_ScriptDir "\PoE2-CX-Optimizer.ini"
 
 ; The settings meant for editing by hand, under [Settings] in the .ini (Setting, Core.ahk). These are the defaults,
@@ -64,7 +69,7 @@ global OwnFirst   := 10                  ; minutes a rate of your own counts bef
 
 ; Every item on the Currency Exchange with its gold cost, one JSON object per line.
 ; Add or correct lines there when a new league brings new items.
-global ItemsPath   := A_ScriptDir "\content\items.jsonl"
+global ItemsPath   := A_ScriptDir "\Content\Items.jsonl"
 global ItemIds     := Map()               ; id used by the exchange API -> item name
 global KnownNames  := []                  ; filled from that file
 global ItemGroups  := Map()               ; item -> {group, search}: its group, and that with its category
@@ -96,11 +101,11 @@ global UseAverage   := IniRead(IniPath, "Options", "Average", "1") = "1"
 global GoldCapOn    := IniRead(IniPath, "Options", "MaxGoldOn", "0") = "1"   ; "Max gold per trade" ticked
 global GoldCap      := LoadGoldCap()         ; its limit: routes costing more leave the table
 
-; The screen reader is optional. ScreenReader.ahk fills in Reader; without it, Reader stays 0.
+; The screen reader is optional. Screen\Reader.ahk fills in Reader; without it, Reader stays 0.
 global Reader       := 0
-; An explicit path, not <ScreenReader>: *i would also hide a library name it did not resolve, and the
+; An explicit path, not <Screen\Reader>: *i would also hide a library name it did not resolve, and the
 ; screen reader would then be off without an error.
-#Include "*i %A_ScriptDir%\Lib\ScreenReader.ahk"
+#Include "*i %A_ScriptDir%\Lib\Screen\Reader.ahk"
 
 SetTitleMatchMode 3
 CoordMode "Mouse", "Screen"
@@ -108,7 +113,7 @@ CoordMode "ToolTip", "Screen"
 ; Per-monitor DPI awareness, so coordinates are real pixels on every display.
 try DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 
-try TraySetIcon(A_ScriptDir "\content\app.ico")  ; tray, and the windows opened after this
+try TraySetIcon(A_ScriptDir "\Content\App.ico")  ; tray, and the windows opened after this
 LoadItems()
 RequireContent()                              ; builds a missing item list or icons, offers an update in a new league
 LoadRateGap()
@@ -138,4 +143,5 @@ OnExit SavePosition
 SetTimer RefreshAges, 15000                   ; updates ages only, the table is not redrawn
 RenderTable()
 SetStatus(StartText())
-FetchRates(BtnFetch, false)                   ; GGG's last hour as the baseline, quietly: no history, no status
+Win.Show()                                    ; only now: shown earlier, a click found the rates and the table not loaded
+FetchRates(BtnFetch, false)                  ; GGG's last hour as the baseline, quietly: no history, no status

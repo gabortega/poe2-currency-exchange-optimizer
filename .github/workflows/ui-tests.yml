@@ -1,6 +1,6 @@
-# The UI tests (tests\RunUI.ahk) on Windows: they start the real app and drive its windows. Unlike tests.yml, this needs
+# The UI tests (tests\RunUITests.ahk) on Windows: they start the real app and drive its windows. Unlike tests.yml, this needs
 # the network: Build-Content.ahk downloads the item list and icons (PoE2DB, RePoE; never committed, see
-# src/content/AGENTS.md), and the app asks GGG for the league list at every start. So ci.yml runs it only on main (a
+# src/Content/AGENTS.md), and the app asks GGG for the league list at every start. So ci.yml runs it only on main (a
 # merged pull request is a push to main) and on release tags, after the tests passed; never on other branches or open
 # pull requests. The build waits for it.
 name: UI tests
@@ -36,20 +36,20 @@ jobs:
           "AHK=$exe" >> $env:GITHUB_ENV
           (Get-Item $exe).VersionInfo.ProductVersion
 
-      # As at the app's first start (RequireContent): "auto" builds items.jsonl, then downloads the icons. Exit code 1
+      # As at the app's first start (RequireContent): "auto" builds Items.jsonl, then downloads the icons. Exit code 1
       # when a download fails. Piping the output makes PowerShell wait for AutoHotkey, a windowed program.
       - name: Build the item list and icons
         timeout-minutes: 10
         run: |
-          & $env:AHK /ErrorStdOut src\content\Build-Content.ahk auto 2>&1 | Out-Host
+          & $env:AHK /ErrorStdOut src\Content\Build-Content.ahk auto 2>&1 | Out-Host
           if ($LASTEXITCODE) { throw "Build-Content.ahk failed (exit code $LASTEXITCODE)" }
-          $items = (Get-Content src\content\items.jsonl | Measure-Object).Count - 1
-          $icons = (Get-ChildItem src\content\icon\*.png).Count
-          "$items items, $icons icons, complete.txt: $(Get-Content src\content\icon\complete.txt)"
+          $items = (Get-Content src\Content\Items.jsonl | Measure-Object).Count - 1
+          $icons = (Get-ChildItem src\Content\Icon\*.png).Count
+          "$items items, $icons icons, Complete.txt: $(Get-Content src\Content\Icon\Complete.txt)"
           if ($items -lt 100) { throw "Only $items items: the PoE2DB page may have changed" }
 
       - name: Run the UI tests
         timeout-minutes: 8
         run: |
-          & $env:AHK /ErrorStdOut tests\RunUI.ahk 2>&1 | Out-Host
+          & $env:AHK /ErrorStdOut tests\RunUITests.ahk 2>&1 | Out-Host
           if ($LASTEXITCODE) { throw "UI tests failed (exit code $LASTEXITCODE)" }
