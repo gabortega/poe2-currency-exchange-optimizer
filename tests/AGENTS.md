@@ -27,9 +27,8 @@ the code under test by paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...
   tests need AutoHotkey, so they run on Windows only; nothing is skipped.
 - No mocks: `Routing.ahk` works on globals, so each test sets them (`Reset`) and builds real rates.
 
-The Routing tests were written without AutoHotkey (expected values checked against a Python port of `Routing.ahk`, not
-kept) and have since run on Windows. Last run: `RunCoreTests.ahk` 33 passed (26 Routing, 7 Core);
-`RunScreenTests.ahk` 1262 passed (260 controller and 367 keyboard pictures), in 15 minutes; the UI runner: 12 passed,
+Last run: `RunCoreTests.ahk` 34 passed (26 Routing, 8 Core);
+`RunScreenTests.ahk` 1275 passed (262 controller and 371 keyboard pictures), in 23 s; the UI runner: 17 passed,
 in 69 s.
 
 ## Test Files
@@ -47,7 +46,7 @@ to the Map.
 
 The screen reader's runner: includes `Lib/Assert.ahk`, `Lib/ScreenReaderGamepadTests.ahk` and
 `Lib/ScreenReaderKeyboardTests.ahk`, calls `RunTests(Map("ScreenReader gamepad", ..., "ScreenReader keyboard", ...))`.
-Exits 2 without `src/Content/Items.jsonl`. About 7 minutes, most of it the item pictures against the 728 icons. On
+Exits 2 without `src/Content/Items.jsonl`. About half a minute (23 s). On
 CI: `.github/workflows/screen-tests.yml`, beside `core-tests.yml`, after building the item list and icons.
 
 ### `RunUITests.ahk` (~20 lines)
@@ -58,7 +57,7 @@ The UI tests start the real app and show its windows for a moment, and the leagu
 list (their one network use, besides the content). **Run them before every commit**, with the unit tests, and tell the
 user to run them too. Needs `src/Content/Items.jsonl` and the icons (exit code 2 without them).
 
-**On CI:** `.github/workflows/ui-tests.yml`, the second stage of `ci.yml` (after both test stages, before the build), on
+**On CI:** `.github/workflows/ui-tests.yml`, the second stage of `ci.yml` (after both test stages, before the two builds), on
 pushes to `main` (a merged pull request is one) and `v*` tags only, never on other branches or open pull requests,
 since the app asks GGG for the league list. It takes the item list and icons `screen-tests.yml` built in the same run (the
 `content` artifact: `Build-Content.ahk auto` downloads them from PoE2DB and RePoE as the app's first start does), then
@@ -76,7 +75,7 @@ On Windows, from the repository root:
 :: The unit tests (output needs a redirection: AutoHotkey is a windowed program)
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunCoreTests.ahk | more
 
-:: The screen reader's tests, about 7 minutes; they need the item list and icons
+:: The screen reader's tests, about half a minute; they need the item list and icons, and the DLLs
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenTests.ahk | more
 
 :: Load check only

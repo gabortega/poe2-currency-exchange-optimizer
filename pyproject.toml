@@ -9,6 +9,9 @@
 docs = ["mkdocs==1.6.1", "mkdocs-material==9.8.3", "graphviz==0.21"]
 # pylint for its duplicate code checker only; the type checker resolves imports, so the lint group lists what the code imports
 lint = ["ruff==0.17.8", "deadcode==2.7.0", "pyrefly==1.5.3", "pylint==4.2.1", "graphviz==0.21"]
+# clang-tidy, the C linter of the DLLs' sources (lint/clang_tidy.py, .clang-tidy); Windows, with Visual Studio's
+# C++ build tools
+c-lint = ["clang-tidy==23.1.8"]
 
 # ruff: its default rule set (ruff check --show-settings lists it), plus the families below. E is every pycodestyle error: the
 # defaults leave out E501, so line-length alone enforces nothing

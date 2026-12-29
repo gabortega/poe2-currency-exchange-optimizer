@@ -27,7 +27,8 @@ files by explicit paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...`): t
 | File | Lines | Role | Entry points |
 |---|---:|---|---|
 | `Core.ahk` | ~565 | checks, stores and saves rates; item names; saved choices; the user settings; the wording shared by the windows (`RouteName`, `Ratio`, `ShortName`, `TradesText`, ...) and their shared helpers (`AddFrame`, `ShowOverApp`, `TypedRow`) | `StoreRead`, `LoadItems`, `LoadRates`, `ClearRates`, `ResolveName`, `Setting` |
-| `Routing.ahk` | ~400 | which rate counts, routes, loops, stock, gold, the recommendation (no longer shown); **no screen, window or file** | `FindRoutes`, `SplitByStock`, `LimitGold`, `PickRoute`, `PickLoop`, `PickToCheck`, `LimitingStep` |
+| `Match.c` | ~175 | the item-name matching in C (exports declared in `Match.h`, with the records `Name`, `Text`, `WorkCount`), built into `Match.dll` (`Build-DLLs.cmd`), **required**: `Core.ahk` loads it (`MatchMissing`), the main script exits without it | `FuzzyMatch`, `EditDistance` (called by `FuzzyMatcher`, `EditDistance` in `Core.ahk`); `Work`, the cells worked out against a full count (`Test_FuzzyWork`) |
+| `Routing.ahk` | ~400 | which rate counts, routes, loops, stock, gold, route picks (tested, not called by the window); **no screen, window or file** | `FindRoutes`, `SplitByStock`, `LimitGold`, `PickRoute`, `PickLoop`, `PickToCheck`, `LimitingStep` |
 | `UI/MainWindow.ahk` | ~380 | the main window: Buy and Sell lists, the settings row, frames, resizing, the status line, the invalid-hotkey message | `BuildWindow`, `ToggleWindow`, `SetStatus`, `StartText`, `AskDefaultKeys`, `OpenHelp`, `AddItem`, `ResetItems`, `SelectItems` |
 | `UI/RouteTable.ahk` | ~185 | the route table: filling, paging, sorting, the Age column | `RenderTable`, `RefreshAges` |
 | `UI/RouteDetail.ahk` | ~145 | the route in detail below the table, its wording | `ShowSummary` |
@@ -58,8 +59,15 @@ files by explicit paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...`): t
   colon, bracket or accent costs nothing. `&unclear` (the ambiguity check): the match isn't exact and another name is
   at most one edit further (Bear/Boar Idol, Fox/Ox Idol, levels), counting every name, even those the first-word rule
   keeps from being picked. `ReadName` then asks (New item), `ResolveName` returns "" (asked, never learned as a new
-  item). The competitors are counted with `EditDistance(s, t, limit)`, which stops once a name is past the limit (by length,
-  or a whole row over it): 47 to 125 ms against the 728 names, against 0.3 to 1.1 s computed in full.
+  item). The matching runs in `Match.dll` (`Match.c`, `FuzzyMatch`): `FuzzyMatcher` only packs the names, each made
+  once and kept (`NameForms`/`NameRecord`: the name, its lowercase and lowercase `AlphaNumeric` forms, their lengths and
+  first words; 48 bytes, the `Name` struct of `Match.h`). The competitors are counted with `EditDistance(s, t, limit)`
+  (also in `Match.dll`, each text packed by `TextPack`), which stops once a name is past the limit (by length, or a
+  whole row over it) and works out only the cells within the limit of the diagonal (over it: always limit + 1); A-Z
+  alike in either case, as
+  AutoHotkey's `=` (`Fold`), and a rival is another name only if it differs from the match that way (`Same`,
+  `Test_FuzzyRivalCase`). The scores use a limit too, one edit past what could still pass, so they are Similarity's
+  exactly. About 1 ms a reading against the 728 names.
 - **`Setting(name, default, lowest)`** — a user setting from `[Settings]`; a missing one is written with its default,
   an unusable one falls back to it.
 
@@ -136,12 +144,12 @@ capture, calibration) and `docs/screen-reader.md`.
 
 - The window names no best route: the table's order and the row clicked decide. A route that uses a fetched rate says
   so in its details (read those pairs in the game first), because fetched averages produce false profits. `PickRoute`,
-  `PickLoop` and `PickToCheck` stay in `Routing.ahk`, tested, but the window no longer calls them.
+  `PickLoop` and `PickToCheck` are in `Routing.ahk`, tested, but the window doesn't call them.
 - Fetched rates can't be edited, deleted or refreshed. They can be excluded.
 - Refreshing a rate resets its age and never changes its source.
 - Excluding works per direction, and an excluded rate isn't estimated from the opposite one either.
 - Gold costs aren't editable by the user, and come from `Items.jsonl` (PoE2DB) only: never read from the screen (a
-  user decision), and an old `[Gold]` section in the `.ini` is ignored.
+  user decision).
 
 **Route numbers** (whole items, rounded down after every trade)
 
@@ -159,8 +167,8 @@ capture, calibration) and `docs/screen-reader.md`.
 - The app must also work without `Screen/`. It then says explicitly that screen capture and the F6 hotkey are
   disabled. Other files reach it only through `Reader`: a direct call to one of its functions loads without error but
   fails when it runs; CI (`core-tests.yml`) loads the app without the file under `#Warn VarUnset` to catch that.
-- Changes in Edit Rates wait for OK or Apply. Routes can no longer be excluded (the main table's Exclude? column was
-  removed at the user's request): `Excluded` stays empty, and an old `[Excluded]` section in the `.ini` is ignored.
+- Changes in Edit Rates wait for OK or Apply. Rates can be excluded, routes can't (a user decision): `Excluded`
+  stays empty.
 - Dark theme, with thin frames around sections. The bottom buttons (Calibrate and so on, OK/Cancel/Apply, Save/Close)
   are outside the frames.
 
@@ -168,11 +176,12 @@ capture, calibration) and `docs/screen-reader.md`.
 
 - Search-as-you-type in the Create Rate lists (clunky). Names are validated strictly instead.
 - Typing rates in the main window instead of the Create Rate pop-up.
-- An option for the route with the lowest gold cost. (**Max gold per trade** is something else, and was asked for: a
-  limit that hides dearer routes, `LimitGold`; the direct trade and unknown gold always stay.)
+- An option for the route with the lowest gold cost. (**Max gold per trade** is something else, and wanted: a limit
+  that hides dearer routes, `LimitGold`; the direct trade and unknown gold always stay.)
 - An always-on-top window.
-- Trusting a gem's level read letter by letter. `NameFromLetters` keeps asking (`HasLevel`): a misread digit gives
-  another valid name exactly (14 as 4), which nothing else would catch. Once confirmed, the name print matches.
+- Deciding a gem's level from a loose reading or a saved name picture: a misread digit gives another valid name (14
+  as 4), which nothing else would catch. `NameFromLetters` names a level only when the letters spell it exactly, and
+  asks otherwise; `MatchName` skips names with a level.
 - The Available and Competing lines in the main window.
 
 ## AutoHotkey Pitfalls Met Here

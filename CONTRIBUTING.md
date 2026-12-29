@@ -63,25 +63,28 @@ it in small steps, and `main` is kept releasable at all times.
 
 Unfinished work is never kept on a branch for long: it lands on `main` in pieces that are complete in themselves.
 
-`ci.yml` runs its stages in order, each only when the ones before it passed: **Core tests and Screen tests side by side,
-then UI tests, then Compile and publish .exe**. `docs.yml` runs beside it, on its own.
+`ci.yml` runs its stages in order, each only when the ones before it passed: **C lint, then Core tests and Screen tests
+side by side, then UI tests, then the two builds side by side**. `docs.yml` runs beside it, on its own.
 
 | Stage (workflow) | Runs on |
 |---|---|
-| Core tests (`core-tests.yml`) | every push and pull request, and by hand; the load checks and the Routing and Core tests, on Windows |
-| Screen tests (`screen-tests.yml`) | the same, at the same time; builds the item list and icons (PoE2DB, RePoE), runs the screen reader's tests, and hands them on as the run's `content` artifact |
+| C lint (`c-lint.yml`) | every push and pull request, and by hand, first: clang-tidy on the C files (`python lint/clang_tidy.py`), on Windows. Every test job waits for it |
+| Core tests (`core-tests.yml`) | after C lint; the load checks, then the DLLs (`Build-DLLs.cmd`) and the Routing and Core tests, on Windows |
+| Screen tests (`screen-tests.yml`) | the same, at the same time; builds the item list and icons (PoE2DB, RePoE) and the DLLs, runs the screen reader's tests, and hands the item list and icons on as the run's `content` artifact |
 | UI tests (`ui-tests.yml`) | after both test stages, on pushes to `main` (a merged pull request is one) and `v*` tags only; takes the screen tests' item list and icons (the run's `content` artifact), then runs the UI tests. Never on other branches or open pull requests: the app asks GGG for the league list |
-| Compile and publish .exe (`build.yml`) | after the UI tests on `main` and `v*` tags, after the two test stages on pull requests and runs by hand; compiles the exes and uploads them as the `PoE2-CX-Optimizer` artifact. A `v*` tag also attaches the zip to the release of that name, creating it when it does not exist |
+| Compile and publish .exe (`build.yml` and `build-no-screen-capture.yml`, side by side) | after the UI tests on `main` and `v*` tags, after the two test stages on pull requests and runs by hand; each compiles one package and uploads it as an artifact, `PoE2-CX-Optimizer` and `PoE2-CX-Optimizer-no-screen-capture`. A `v*` tag also attaches each zip to the release of that name, creating it when it does not exist |
 | Docs (`docs.yml`, its own workflow) | every push and pull request, and by hand; the Python linters, the diagrams and a strict build of the site, on Linux. On `main` it also publishes the site on GitHub Pages (Settings > Pages > Source: GitHub Actions, once) |
 
 A release is made by a maintainer: publish a release on GitHub with a new `v*` tag on `main` (or push the tag), and
-once the tests and UI tests pass, `build.yml` attaches `PoE2-CX-Optimizer-<tag>.zip`. A draft creates no tag, so it starts no build.
+once the tests and UI tests pass, the two builds attach `PoE2-CX-Optimizer-<tag>.zip` and
+`PoE2-CX-Optimizer-no-screen-capture-<tag>.zip`. A draft creates no tag, so it starts no build.
 
 ## Repository layout
 
 | Path | Content |
 |---|---|
 | `src/` | The tool: `PoE2-CX-Optimizer.ahk`, `Lib/`, `Content/`. Its layout is the layout of the folder the tool runs from |
+| `Build-DLLs.cmd` | Builds the four DLLs from their C files beside them: `src/Lib/Match.c` and `src/Lib/Screen/Pixels.c`, `Names.c`, `Numbers.c` |
 | `tests/` | Unit tests for `src/Lib/Routing.ahk`, `Core.ahk` (name matching) and `Screen/` (on saved pictures), and the local UI tests |
 | `docs/`, `mkdocs.yml` | The documentation site |
 | `lint/`, `pyproject.toml` | Linting notes, and the pinned Python tools for the docs and the linters |
@@ -93,10 +96,11 @@ once the tests and UI tests pass, `build.yml` attaches `PoE2-CX-Optimizer-<tag>.
 - **Upgrading a dependency:** follow `AGENTS.md`, "Dependency Upgrades": change it, update every place it is written,
   run the full check, and trace every failure to the changed source.
 - **Data and build output are never committed:** the item list and icons (`src/Content/Items.jsonl`,
-  `src/Content/Icon/`), the app's own files (`PoE2-CX-Optimizer*.ini`, `Archived/`, and the other data files listed in
-  `src/AGENTS.md`, "Saved Data"), the exes and zips, `venv/` and `site/`.
+  `src/Content/Icon/`, `src/Content/Grids.bin`), the app's own files (`PoE2-CX-Optimizer*.ini`, `Archived/`, and the
+  other data files listed in `src/AGENTS.md`, "Saved Data"), the DLLs, the exes and zips, `venv/` and `site/`.
 - **The tool works without the screen reader:** `src/Lib/Screen/` is optional, and no other file calls it
-  except through the global `Reader`. CI checks this on every push.
+  except through the global `Reader`. CI checks this on every push. The screen reader is off when one of its DLLs is
+  missing; the tool itself does not start without `src/Lib/Match.dll`.
 - **Workflow:** small changes straight to `main`, or through short-lived branches and pull requests into it
   ("Contributing: the trunk-based workflow" above). Releases are tagged from `main`.
 
@@ -107,7 +111,9 @@ None of them is in the repository. The tool and CI fetch them when they need the
 | Source | Used for | Notes |
 |---|---|---|
 | [AutoHotkey v2](https://github.com/AutoHotkey/AutoHotkey/releases) | Runs the tool and the tests | CI downloads the latest stable v2 from GitHub: autohotkey.com answers runners with a Cloudflare challenge |
-| [Ahk2Exe](https://github.com/AutoHotkey/Ahk2Exe/releases) | Compiles the exes | `build.yml` downloads the latest release |
+| [Ahk2Exe](https://github.com/AutoHotkey/Ahk2Exe/releases) | Compiles the exes | `build.yml` and `build-no-screen-capture.yml` download the latest release |
+| Visual Studio's C++ build tools (MSVC) | Build the DLLs (`Build-DLLs.cmd`), and give clang-tidy the C headers | On GitHub's Windows runners already; locally a free download ("Desktop development with C++") |
+| [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) | Lints the C files (`python lint/clang_tidy.py`, `.clang-tidy`) | pip, pinned in `pyproject.toml` (`c-lint`) |
 | [PoE2DB](https://poe2db.tw/us/Currency_Exchange) | The item list | Read by `src/Content/Build-Content.ahk` on the user's computer, never committed (CC BY-NC-SA 3.0) |
 | [RePoE](https://repoe-fork.github.io/poe2) | Item identifiers and icons | `base_items.min.json` and the item art, downloaded on the user's computer; the artwork belongs to Grinding Gear Games |
 | GGG's public exchange API | Hourly rates and history | Formats in `src/Lib/AGENTS.md` ("Api.ahk"); every request goes through `HttpGet` |
@@ -115,13 +121,14 @@ None of them is in the repository. The tool and CI fetch them when they need the
 - **Never patch around a changed source.** When PoE2DB, RePoE or the API changes its format, compare it with the
   patterns in `src/Content/AGENTS.md` or `src/Lib/AGENTS.md`, update the parser, and check it against a saved answer
   before the code changes (`AGENTS.md`, "Dependency Upgrades").
-- **Screen reading depends on the game:** its font and the controller (gamepad) layout of the Currency Exchange. A
-  game update that changes either needs new glyph data in `src/Lib/Screen/Constants.ahk`, checked with the game open.
+- **Screen reading depends on the game:** its fonts and the two layouts of the Currency Exchange (controller, and
+  keyboard and mouse). A game update that changes them needs new glyph data or boxes in
+  `src/Lib/Screen/Constants.ahk`, checked against new screenshots and with the game open.
 
 ## Build details
 
-Nothing is built to run the scripts: AutoHotkey runs them as they are. `build.yml` compiles three programs with
-Ahk2Exe, on the latest AutoHotkey v2 as base, with `src/Content/App.ico` as their icon:
+AutoHotkey runs the scripts as they are; only their DLLs are built (`Build-DLLs.cmd`, MSVC, once). The two build
+workflows compile three programs with Ahk2Exe, on the latest AutoHotkey v2 as base, with `src/Content/App.ico` as their icon:
 
 | Exe | From |
 |---|---|
@@ -129,8 +136,11 @@ Ahk2Exe, on the latest AutoHotkey v2 as base, with `src/Content/App.ico` as thei
 | `PoE2-CX-Optimizer-no-screen-capture.exe` | the same, after `src/Lib/Screen/` is removed from the CI checkout: the screen reader's code is not in it at all |
 | `Content/Build-Content.exe` | `src/Content/Build-Content.ahk` |
 
-Both app exes sit in one folder and share its data files, item list and icons, since the file names are fixed in the
-main script, not taken from the exe's name. Compiled, `A_ScriptDir` is the exe's folder and `A_AhkPath` may be empty:
+Each app exe has a package of its own: `build.yml` makes `PoE2-CX-Optimizer` (its exe, `Content/Build-Content.exe`,
+`Match.dll` and the screen reader's `Pixels.dll`, `Names.dll` and `Numbers.dll`), and `build-no-screen-capture.yml`
+makes `PoE2-CX-Optimizer-no-screen-capture` (its exe, `Content/Build-Content.exe` and `Match.dll`, nothing of the screen
+reader). The data file names are fixed in the main script, not taken from the exe's name, so the data files of one
+package work in the other. Compiled, `A_ScriptDir` is the exe's folder and `A_AhkPath` may be empty:
 code that starts another script checks `A_IsCompiled` (see `RequireContent` in `src/Lib/Icons.ahk`). The local
 compile command is in `AGENTS.md`, "Compile to .exe".
 
@@ -139,7 +149,7 @@ compile command is in `AGENTS.md`, "Compile to .exe".
 Three layers, kept in step: a change that affects behaviour updates all three in the same change.
 
 - **`AGENTS.md` files** (agents): the [root guide](AGENTS.md) links to one per folder (`src/`, `src/Lib/`,
-  `src/Content/`, `tests/`, `docs/`, `lint/`). When a file, an option, a saved file or a window is added, renamed or
+  `src/Lib/UI/`, `src/Lib/Screen/`, `src/Content/`, `tests/`, `tests/Lib/`, `docs/`, `lint/`). When a file, an option, a saved file or a window is added, renamed or
   removed, update the nearest `AGENTS.md`.
 - **`README.md`** (people): what the tool does, how to start it, and a look at it; screenshots are in
   `docs/assets/screenshots/`.
@@ -162,29 +172,33 @@ Three layers, kept in step: a change that affects behaviour updates all three in
 
 ## CI
 
-`ci.yml` holds the triggers and the order (Core tests and Screen tests side by side → UI tests → Compile and publish
-.exe); `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml` and `build.yml` are its stages, reusable workflows
+`ci.yml` holds the triggers and the order (C lint → Core tests and Screen tests side by side → UI tests → the two
+builds side by side); `c-lint.yml`, `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`, `build.yml` and `build-no-screen-capture.yml` are its stages, reusable workflows
 (`workflow_call`) that do not start on their own. A stage runs only when the stages before it passed; where the UI
-tests do not run (pull requests, other branches), the build follows the two test stages directly. `docs.yml` is separate and runs in parallel.
+tests do not run (pull requests, other branches), the builds follow the two test stages directly. `docs.yml` is separate and runs in parallel.
+
+`c-lint.yml` runs first, on `windows-latest`: it installs the pinned clang-tidy (`pip install --group c-lint`) and runs
+`python lint/clang_tidy.py` on the C files; a finding stops the pipeline before any test runs.
 
 `core-tests.yml` has one job. The `core-tests` job, on `windows-latest`, downloads AutoHotkey v2, checks that every script
 loads (`/validate`), checks that the tool loads with and without `src/Lib/Screen/` under `#Warn VarUnset` (a
-call into the missing file is reported there, though AutoHotkey would only fail when the line runs), and runs the
-Routing and Core tests (`tests/RunCoreTests.ahk`).
+call into the missing file is reported there, though AutoHotkey would only fail when the line runs), builds the DLLs
+(the name matching is in `Match.dll`), and runs the Routing and Core tests (`tests/RunCoreTests.ahk`).
 
 `screen-tests.yml`, at the same time, builds the item list and icons with `src/Content/Build-Content.ahk auto` (the
 screen reader's tests compare the item pictures with the icons), or takes that week's from the Actions cache (the
-first run of a week downloads them again), keeps them as the run's `content` artifact (one day),
+first run of a week downloads them again), keeps them as the run's `content` artifact (one day), builds the DLLs,
 and runs the screen reader's tests (`tests/RunScreenTests.ahk`).
 
 `ui-tests.yml` runs on `windows-latest` for pushes to `main` and `v*` tags, after both test stages. It takes the item list and
-icons `screen-tests.yml` built in the same run (the `content` artifact), and runs the UI tests
+icons `screen-tests.yml` built in the same run (the `content` artifact), builds the DLLs, and runs the UI tests
 (`tests/RunUITests.ahk`).
 Any other test that queries an outside API belongs there, not in `core-tests.yml` or `screen-tests.yml`.
 
-`build.yml`, last, compiles the exes on `windows-latest` and uploads the folder as the `PoE2-CX-Optimizer` artifact; on a `v*`
-tag, its `release` job zips the folder on `ubuntu-latest` and attaches it to the release, keeping the notes of a
-release made by hand.
+`build.yml` and `build-no-screen-capture.yml`, last and side by side, each compile one package on `windows-latest` and
+upload its folder as an artifact; on a `v*` tag, each `release` job zips its folder on `ubuntu-latest` and attaches it
+to the release, keeping the notes of a release made by hand. The two may reach the release at the same moment: the one
+that cannot create it attaches its zip to the one the other created.
 
 `docs.yml` runs on its own, on every push and pull request, so a documentation problem fails it without holding up the
 tests or the build. Its job, on `ubuntu-latest`, installs Graphviz and the pinned tools, runs ruff, deadcode, Pyrefly

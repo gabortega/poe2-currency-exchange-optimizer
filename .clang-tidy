@@ -1,0 +1,29 @@
+# clang-tidy, the C linter: settings for the DLLs' sources (src/Lib/Match.c and its header, src/Lib/Screen/*.c and
+# their headers). lint/clang_tidy.py runs it, locally and on CI (c-lint.yml); the version is pinned in
+# pyproject.toml (the c-lint group). See lint/AGENTS.md ("C").
+#
+# Every family below is on, and any finding fails the run. Two checks are off, both the repository's style on purpose
+# (a user decision; AGENTS.md, "Code Style"):
+#   readability-braces-around-statements  a single statement under if, for or while has no braces, as in the
+#                                         AutoHotkey files
+#   readability-isolate-declaration       related variables share one declaration (int top = 0, size = 0): the
+#                                         condensed style
+Checks: >-
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  misc-*,
+  performance-*,
+  portability-*,
+  readability-*,
+  -readability-braces-around-statements,
+  -readability-isolate-declaration
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*[/\\]src[/\\]Lib[/\\].*\.h$'
+CheckOptions:
+  # Short names (a user decision): coordinates and sizes (x, y, w, h), indices and counts (i, j, c, k), the two sides
+  # of a comparison (a, b). Any other name under 3 characters is flagged.
+  readability-identifier-length.IgnoredVariableNames: '^[xywhijckab]$'
+  readability-identifier-length.IgnoredParameterNames: '^[xywhijckab]$'
+  readability-identifier-length.IgnoredLoopCounterNames: '^[xywhijckab]$'

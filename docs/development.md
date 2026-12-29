@@ -11,8 +11,9 @@ The unit tests cover two files, and a second set covers the screen reader:
   stock and gold. It's the part every number on screen comes from, and it has no window, screen or file access, which
   makes it easy to test.
 - `src/Lib/Core.ahk`, its name matching: how a name read from the screen is matched with the item list, and when it's
-  unclear.
-- `src/Lib/Screen/`, its recognition, on 627 saved pictures of the Currency Exchange, in both of the game's layouts (see
+  unclear. The matching itself is C, in `Match.dll`, so the unit tests need it built (`Build-DLLs.cmd`; without
+  it the exit code is 2).
+- `src/Lib/Screen/`, its recognition, on 633 saved pictures of the Currency Exchange, in both of the game's layouts (see
   [How the reader is tested](screen-reader.md#how-the-reader-is-tested)). Taking the picture and calibrating need the
   game, so they aren't tested.
 
@@ -27,7 +28,7 @@ On Windows, from the repository root, the unit tests, then the screen reader's t
 ```
 
 The screen reader's tests compare the item pictures with the icons, so they need the item list and icons (the first
-start of the tool builds them; without them the exit code is 2). They take about 7 minutes.
+start of the tool builds them), and the four DLLs (`Build-DLLs.cmd`); without any of them the exit code is 2. They take about half a minute.
 
 AutoHotkey is a windowed program, so without `| more` or another redirection the output doesn't show up in the terminal.
 The first line gives the number of tests, then each result shows as soon as that test is done. The *exit code* (the
@@ -50,8 +51,8 @@ Each test copies the tool to a folder of its own under `%TEMP%` (code, item list
 settings), starts it there, and closes it again. Windows appear for a moment, so the mouse and keyboard are best left
 alone for the minute and a half it takes; a failed test says when they were used during it. The tests cover the start-up, the
 settings in the `.ini`, the route table and its details, the invalid-hotkey message, the version without screen
-reading, and opening and closing Edit Rates and Create Rate. The item list and icons must exist first (the first start of the tool builds them). The exit code is 0
-when every test passes, 1 otherwise, and 2 without the item list.
+reading, the start text when the screen reader's DLLs are missing, the message when `Match.dll` is missing, opening and closing Edit Rates and Create Rate, and the name Create Rate suggests for an item not in the list. The item list and icons must exist first (the first start of the tool builds them). The exit code is 0
+when every test passes, 1 otherwise, and 2 without the item list or one of the DLLs.
 
 Locally, the only network use is the league check at start-up, a request of a few hundred bytes to GGG: every copy
 gets a fetched hour of its own, so the start-up fetch has nothing to download. On CI, the item list and the icons are
@@ -72,33 +73,52 @@ language can't make sense of) in every included file:
 right away rather than by a user. Here, the server is GitHub Actions, and each *workflow* is a YAML file in
 `.github/workflows/` that lists the steps to run.
 
-The workflows run in a fixed order, each only after the ones before it passed: **Core tests and Screen tests side by
-side, then UI tests, then Compile and publish .exe**, controlled by `ci.yml`. A broken test therefore never reaches a release. The documentation site builds
+The workflows run in a fixed order, each only after the ones before it passed: **C lint, then Core tests and Screen
+tests side by side, then UI tests, then the two builds side by side** (with and without screen capture), controlled by `ci.yml`. A broken test therefore never reaches a release. The documentation site builds
 and publishes beside them, on its own.
 
 | Workflow | Runs on | Job | Steps |
 |---|---|---|---|
-| `core-tests.yml` | every push and pull request | Core tests (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/Screen/` (no unset-variable warning, so no call into the missing file), runs the unit tests |
-| `screen-tests.yml` | every push and pull request, beside the core tests | Screen tests (Windows) | Builds the item list and icons (PoE2DB, RePoE) as the tool's first start does, or takes that week's from the cache, hands them on to the UI tests, runs the screen reader's tests |
-| `ui-tests.yml` | after both test stages, on pushes to `main` (merged pull requests included) and tags `v*` | UI tests (Windows) | Takes the item list and icons the screen tests built in the same run, then runs the UI tests. Only there, because they ask GGG for the league list |
-| `build.yml` | last: after the UI tests on `main` and tags `v*`, after the two test stages on pull requests | Compile to .exe (Windows) | Compiles the tool with Ahk2Exe twice, `PoE2-CX-Optimizer.exe` and, without `Lib/Screen/`, `PoE2-CX-Optimizer-no-screen-capture.exe`, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
-| `build.yml` | tags `v*` | Publish the release (Linux) | Zips the compiled folder and attaches it to the GitHub release named after the tag, creating the release when it does not exist |
-| `docs.yml` | every push and pull request, in parallel with the rest | Lint and build the site (Linux) | Runs the Python linters on the diagram scripts, generates the diagrams, builds this site with `--strict` |
+| `c-lint.yml` | every push and pull request, first | C lint (Windows) | Installs the pinned clang-tidy, runs `python lint/clang_tidy.py` on the C files; the test jobs wait for it |
+| `core-tests.yml` | every push and pull request, after C lint | Core tests (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/Screen/` (no unset-variable warning, so no call into the missing file), builds the DLLs, runs the unit tests |
+| `screen-tests.yml` | every push and pull request, after C lint, beside the core tests | Screen tests (Windows) | Builds the item list and icons (PoE2DB, RePoE) as the tool's first start does, or takes that week's from the cache, hands them on to the UI tests, builds the DLLs, runs the screen reader's tests |
+| `ui-tests.yml` | after both test stages, on pushes to `main` (merged pull requests included) and tags `v*` | UI tests (Windows) | Takes the item list and icons the screen tests built in the same run, builds the DLLs, then runs the UI tests. Only there, because they ask GGG for the league list |
+| `build.yml` | last: after the UI tests on `main` and tags `v*`, after the two test stages on pull requests | Compile to .exe (Windows) | Compiles `PoE2-CX-Optimizer.exe` with Ahk2Exe, builds the DLLs beside it, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
+| `build-no-screen-capture.yml` | the same, at the same time | Compile to .exe, without screen capture (Windows) | Removes `Lib/Screen/`, compiles `PoE2-CX-Optimizer-no-screen-capture.exe`, puts `Match.dll` alone beside it (and fails if any of the screen reader's DLLs is there), and uploads the folder as the `PoE2-CX-Optimizer-no-screen-capture` artifact |
+| `build.yml`, `build-no-screen-capture.yml` | tags `v*` | Publish the release (Linux) | Each zips its folder and attaches it to the GitHub release named after the tag, creating the release when it does not exist yet |
+| `docs.yml` | every push and pull request, in parallel with the rest | Lint and build the site (Linux) | Runs the Python linters on the Python scripts (the diagrams, `lint/clang_tidy.py`), generates the diagrams, builds this site with `--strict` |
 | `docs.yml` | pushes to `main` | Publish on GitHub Pages (Linux) | Publishes the site at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
 
 A *linter* is a tool that reads code without running it and flags likely mistakes and style problems. AutoHotkey v2
-has none, which is why the load check and the unit tests stand in for one.
+has none, which is why the load check and the unit tests stand in for one. The C files have one, clang-tidy, which
+comes from pip and runs through Python; it reads Visual Studio's C headers, so it runs on Windows:
+
+```bat
+pip install --group c-lint
+python lint/clang_tidy.py
+```
+
+Its checks are in `.clang-tidy`, and any finding fails it. The compiler's own warnings count too: `Build-DLLs.cmd`
+builds at warning level 4 and must show none.
 
 ## Compiled version
 
 Ahk2Exe, AutoHotkey's compiler, packs each script together with the AutoHotkey v2 interpreter into a standalone `.exe`.
-The compiled folder runs without AutoHotkey installed:
+Each compiled folder runs without AutoHotkey installed. There are two, one per version:
 
 ```text
-PoE2-CX-Optimizer.exe                     ← the tool, with every Lib file compiled in
-PoE2-CX-Optimizer-no-screen-capture.exe   ← the same, without Lib/Screen/
-Content/                                  App.ico, Build-Content.exe
-LICENSE
+PoE2-CX-Optimizer/
+  PoE2-CX-Optimizer.exe        ← the tool, with every Lib file compiled in
+  Match.dll                    ← the name matching, which the tool needs to start
+  Pixels.dll, Names.dll, Numbers.dll   ← the screen reader's compiled code
+  Content/                     App.ico, Build-Content.exe
+  LICENSE
+
+PoE2-CX-Optimizer-no-screen-capture/
+  PoE2-CX-Optimizer-no-screen-capture.exe   ← the same, without Lib/Screen/
+  Match.dll
+  Content/                     App.ico, Build-Content.exe
+  LICENSE
 ```
 
 The compiled tool starts `Content/Build-Content.exe` where the script version starts `Content/Build-Content.ahk`. To
@@ -110,7 +130,7 @@ git push origin v1.0.0
 ```
 
 A *tag* is a name pinned to one commit, such as `v1.0.0`. Pushing it starts the pipeline for that exact commit: the
-tests, the UI tests, then `build.yml`, which builds it and attaches the zip to a GitHub release of the same name. A
+tests, the UI tests, then the two builds, which attach their zips to a GitHub release of the same name. A
 failing test stops the release.
 
 ## Documentation
@@ -125,7 +145,8 @@ python docs/diagrams/generate_all.py
 mkdocs build --strict
 ```
 
-The diagrams need the Graphviz `dot` program (for example `brew install graphviz` or `apt install graphviz`). The built
+The diagrams need the Graphviz `dot` program (`winget install Graphviz.Graphviz` on Windows, `brew install graphviz`
+on macOS, `apt install graphviz` on Linux). The built
 site lands in `site/`: opening `site/index.html` in a browser shows it without a server.
 
 Every push to `main` also publishes the site on GitHub Pages, at

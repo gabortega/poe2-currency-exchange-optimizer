@@ -50,6 +50,15 @@ jobs:
           "$items items, $icons icons"
           if ($items -lt 100 -or $icons -lt 100) { throw "The content artifact is incomplete" }
 
+      # The DLLs, with MSVC, which the runner has: Match.dll, the item-name matching (src/Lib/Match.c), and the screen
+      # reader's Pixels.dll, Names.dll and Numbers.dll (its pixel loops, letters and digits, src/Lib/Screen/*.c). Build
+      # output, never committed; the reader is off without its three, and the app needs Match.dll to start.
+      - name: Build the DLLs
+        timeout-minutes: 5
+        run: |
+          cmd /c ".\Build-DLLs.cmd"
+          if ($LASTEXITCODE) { throw "Build-DLLs.cmd failed (exit code $LASTEXITCODE)" }
+
       - name: Run the UI tests
         timeout-minutes: 8
         run: |

@@ -26,14 +26,15 @@ inside `src/` changes the user's folder too.
 
 1. Internal settings and paths (`IniPath` before any global initialiser reads the `.ini`); then the user settings
    from `[Settings]` (`Setting`, `Lib/Core.ahk`), then the state (`LoadLeague`, `LoopMode`, `UseAverage`).
-2. `LoadItems()`, then `RequireContent()`: builds a missing item list or icons, and offers an update in a new league.
+2. `MatchMissing` (`Lib/Core.ahk`): without `Lib/Match.dll` (beside the exe when compiled), a message names it and the
+   app exits (`Test_NoMatch`). Then `LoadItems()`, then `RequireContent()`: builds a missing item list or icons, and offers an update in a new league.
 3. The saved settings (`LoadRateGap`, `LoadOwnMinutes`, excluded rates), the window (built hidden),
    `LoadApi`, `LoadRates`.
 4. The hotkeys (F6 only when `Reader` exists, and only while the game is active), in a `try`: a key name AutoHotkey
    doesn't know opens `AskDefaultKeys` (`Lib/UI/MainWindow.ahk`); OK exits, Use default keys deletes `KeyRead`/`KeyToggle` from
    `[Settings]` and `Reload`s, so `Setting` writes the defaults again. Then `RefreshAges` every 15 s, the first table and
-   status, and only then `Win.Show()`: shown earlier, a click (Edit Rates, the table) found the rates and the table
-   not loaded yet (`Test_ShownWhenReady`). It shows greyed out (`FreezeWindow`), the status line saying it is loading
+   status, and only then `Win.Show()`, so a click (Edit Rates, the table) always finds the rates and the table loaded
+   (`Test_ShownWhenReady`). It shows greyed out (`FreezeWindow`), the status line saying it is loading
    (`LoadingText`), until the start-up tasks are done: `StartUpLeft` counts them, each calls `StartUpDone`, and the
    last gives the controls back and sets the start text (`Test_GridsAtStartUp`). F6 does nothing meanwhile
    (`UseReader`).
@@ -71,14 +72,14 @@ comma-separated. The defaults are in the main script, one line each; the docs li
 | `ApiMinUnits` / `ApiMaxGap` | 10 / 10 | fetched pairs: least units traded of both items / % from the items' usual price |
 | `RowsUsed` | 5 | rows read from each trade list |
 | `DefaultRateGap` | 5 | % worse than the best row that still counts (changeable in the window, saved as `[Options] Gap`) |
-| `MinEdge` | 1.0 | % a route must beat the direct trade by for `PickRoute`; no longer used by the window, so no longer in `[Settings]` (a `MinEdge` line left there is ignored) |
+| `MinEdge` | 1.0 | % a route must beat the direct trade by for `PickRoute`, which the window doesn't call; internal, not in `[Settings]` |
 | `DefaultGoldCap` | 100000 | "Max gold per trade" until another number is typed (saved as `[Options] MaxGold`, the tick as `MaxGoldOn`) |
 
 ### Shared state
 
 `RateBook` and `ApiBook` (`"give|get"` → rate, see `Lib/AGENTS.md`, "Routing.ahk"), `GoldCosts`, `ItemIds`,
 `KnownNames`, `ItemGroups`, `LearnedNames`, `Items`, `BuyName`/`SellName`, `Shown` (what the table shows),
-`Excluded` (routes: always empty now), `ExcludedRates`, `Reader` (0 without the screen reader).
+`Excluded` (routes: always empty; routes can't be excluded), `ExcludedRates`, `Reader` (0 without the screen reader).
 
 ## Saved Data
 
@@ -92,10 +93,10 @@ Written next to the main script; git-ignored under `/src/` in `.gitignore`.
 | `PoE2-CX-Optimizer-Debug.png` | the last capture that could not be read |
 | `Archived/PoE2-CX-Optimizer-History.csv` | one line for every read or typed pair |
 | `Archived/API/<league>/` | one CSV per day, and `Hours.txt` with the hours already stored |
+| `Content/Grids.bin` | the icons as grids for the screen reader (`IconGrids`, `Lib/Screen/IconMatch.ahk`), made at start-up, made again when its stamp changes |
 
 The user edits `[Settings]` only (see "Settings" above). Section and key names are PascalCase; the `.ini` ignores case
-when reading. The app reads only its current file names and formats: there is no migration from older versions (the
-user removed it). `Archived/` is created by whatever writes into it (`LogRead`, `OpenHistory`,
+when reading. The app reads only its current file names and formats, with no migration (a user decision). `Archived/` is created by whatever writes into it (`LogRead`, `OpenHistory`,
 `LeagueFolder`).
 
 ## Dependencies

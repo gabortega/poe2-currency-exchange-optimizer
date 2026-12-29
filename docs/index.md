@@ -32,8 +32,8 @@ Rates come from three places:
     The tool only *reads* the screen, and only when **F6** is pressed: once per press, never on a timer. It never sends
     a key or a click to the game.
 
-    Screen reading works with the controller (gamepad) layout of the Currency Exchange only. The keyboard-and-mouse
-    layout can't be read yet; its rates can still be typed in or fetched from GGG.
+    Screen reading works with both layouts of the Currency Exchange: the controller (gamepad) one and the
+    keyboard-and-mouse one (see [The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)).
 
 The tool comes in two versions: `PoE2-CX-Optimizer.exe` with screen capture, and
 `PoE2-CX-Optimizer-no-screen-capture.exe` without it. The second one has no **F6** hotkey and takes its rates only from
@@ -42,7 +42,9 @@ GGG and from typing (see [Installation](installation.md#compiled-version)).
 ## Quick start
 
 1. Install [AutoHotkey v2](https://www.autohotkey.com/).
-2. Copy the `src/` folder of the repository anywhere.
+2. Copy the `src/` folder of the repository anywhere, after building its DLLs once with `Build-DLLs.cmd` at the
+   repository's root: `Lib/Match.dll` (needed to start) and the three in `Lib/Screen/` (for screen reading; see
+   [Installation](installation.md#requirements)). Or use the compiled version, which has them all.
 3. Start `PoE2-CX-Optimizer.ahk`. The first start downloads the item list and the item icons. Every start then
    fetches GGG's rates for every pair as a baseline (see [Reading rates](usage.md#reading-rates) for why); the window
    stays greyed out, saying it's loading, until that's done.
@@ -50,7 +52,8 @@ GGG and from typing (see [Installation](installation.md#compiled-version)).
 5. In the tool's window, pick what to buy and what to sell. Sort the routes by the column that matters, and click one
    to see its trades in detail.
 
-The compiled `.exe` skips step 1, since it runs without AutoHotkey. [Installation](installation.md) covers the
+The compiled `.exe` skips steps 1 and 2, since it runs without AutoHotkey and comes with its DLLs (two zips, one per
+version). [Installation](installation.md) covers the
 requirements and the first start in detail.
 
 ## Contents

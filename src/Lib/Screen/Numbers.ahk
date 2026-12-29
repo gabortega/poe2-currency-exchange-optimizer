@@ -97,111 +97,67 @@ ReadShapes(gray, w, h, cutoff) {
 
 IsDot(p) => p.x2 - p.x1 <= 4 && p.y2 - p.y1 <= 4
 
-; Groups of touching bright pixels, left to right. x2 and y2 are exclusive.
+; Groups of touching bright pixels, left to right. x2 and y2 are exclusive. In Pixels.dll (Shapes).
 FindShapes(gray, w, h, cutoff) {
-    seen := Buffer(w * h, 0), found := []
-    Loop w {
-        x := A_Index - 1
-        Loop h {
-            y := A_Index - 1, at := y * w + x
-            if (NumGet(seen, at, "uchar") || NumGet(gray, at, "uchar") <= cutoff)
-                continue
-            NumPut("uchar", 1, seen, at)
-            stack := [at], size := 0
-            x1 := x, x2 := x, y1 := y, y2 := y
-            while stack.Length {
-                cell := stack.Pop(), size += 1
-                px := Mod(cell, w), py := cell // w
-                x1 := Min(x1, px), x2 := Max(x2, px), y1 := Min(y1, py), y2 := Max(y2, py)
-                Loop 9 {
-                    nx := px + Mod(A_Index - 1, 3) - 1
-                    ny := py + (A_Index - 1) // 3 - 1
-                    if (nx < 0 || ny < 0 || nx >= w || ny >= h)
-                        continue
-                    next := ny * w + nx
-                    if (NumGet(seen, next, "uchar") || NumGet(gray, next, "uchar") <= cutoff)
-                        continue
-                    NumPut("uchar", 1, seen, next)
-                    stack.Push(next)
-                }
-            }
-            if (size >= 2)
-                found.Push({x1: x1, y1: y1, x2: x2 + 1, y2: y2 + 1})
-        }
+    most := w * h // 2 + 1, shapes := Buffer(16 * most), found := []
+    Loop DllCall("Pixels\Shapes", "ptr", PicturePack(gray, w, h), "int", cutoff, "ptr", shapes, "int", most, "int") {
+        at := (A_Index - 1) * 16
+        found.Push({x1: NumGet(shapes, at, "int"), y1: NumGet(shapes, at + 4, "int"), x2: NumGet(shapes, at + 8, "int")
+            , y2: NumGet(shapes, at + 12, "int")})
     }
     return found
 }
 
-; Shrinks an area to a grid of brightness levels from 0 to 9, row by row.
+; Shrinks an area to a grid of brightness levels from 0 to 9, row by row. In Pixels.dll (Shrink).
 ShrinkShape(gray, w, p, cols, rows) {
-    pw := p.x2 - p.x1, ph := p.y2 - p.y1, grid := []
-    Loop rows {
-        j := A_Index - 1
-        ya := p.y1 + j * ph // rows
-        yb := Max(ya + 1, p.y1 + ((j + 1) * ph + rows - 1) // rows)
-        Loop cols {
-            i := A_Index - 1
-            xa := p.x1 + i * pw // cols
-            xb := Max(xa + 1, p.x1 + ((i + 1) * pw + cols - 1) // cols)
-            sum := 0
-            Loop yb - ya {
-                line := (ya + A_Index - 1) * w
-                Loop xb - xa
-                    sum += NumGet(gray, line + xa + A_Index - 1, "uchar")
-            }
-            level := (sum // ((yb - ya) * (xb - xa)) - 50) * 10 // 160
-            grid.Push(Min(9, Max(0, level)))
-        }
-    }
+    levels := Buffer(cols * rows), grid := [], layout := Buffer(16, 0)   ; the Grid of Glyph.h: cols, rows, levels
+    NumPut("int", cols, "int", rows, "ptr", levels.Ptr, layout)
+    DllCall("Pixels\Shrink", "ptr", PicturePack(gray, w), "ptr", BoxPack(p), "ptr", layout)
+    Loop cols * rows
+        grid.Push(NumGet(levels, A_Index - 1, "uchar"))
     return grid
 }
 
-; Returns the closest digit, or "" if none is close. bestError: how far it is.
+; Returns the closest digit, or "" if none is close. bestError: how far it is. In Numbers.dll (MatchDigit, Numbers.c).
 MatchDigit(gray, w, p, &bestError := 0) {
-    grid := ShrinkShape(gray, w, p, 8, 10)
-    best := "", bestError := MaxShapeError
-    for digit, shapes in DigitShapes
-        for shape in StrSplit(shapes, "|") {
-            err := 0
-            Loop Parse, shape
-                err += (grid[A_Index] - Integer(A_LoopField)) ** 2
-            if (err < bestError)
-                best := digit, bestError := err
-        }
-    return best
+    bestError := 0
+    digit := DllCall("Numbers\MatchDigit", "ptr", PicturePack(gray, w), "ptr", BoxPack(p), "ptr", DigitTable
+        , "int*", &bestError, "int")
+    return digit ? Chr(digit) : ""
 }
 
 ; Two digits that touch at this brightness cut-off: tries every column to cut at and keeps the cut where both halves
 ; are digits, closest in total. Each half is the bright part on its side of the cut. "" if no cut gives two digits.
+; In Numbers.dll (MatchPair, with BrightPart; Numbers.c).
 MatchPair(gray, w, p, cutoff) {
-    best := "", bestError := 2 * MaxShapeError
-    cut := p.x1 + 3
-    while (cut <= p.x2 - 3) {
-        left := BrightPart(gray, w, p, p.x1, cut, cutoff), right := BrightPart(gray, w, p, cut, p.x2, cutoff)
-        if (left && right) {
-            a := MatchDigit(gray, w, left, &leftError), b := MatchDigit(gray, w, right, &rightError)
-            if (a != "" && b != "" && leftError + rightError < bestError)
-                best := a b, bestError := leftError + rightError
-        }
-        cut += 1
-    }
-    return best
+    pair := Buffer(6, 0)
+    return DllCall("Numbers\MatchPair", "ptr", PicturePack(gray, w), "ptr", BoxPack(p), "int", cutoff, "ptr", DigitTable
+        , "ptr", pair, "int") ? StrGet(pair, "UTF-16") : ""
 }
 
-; The box around the pixels brighter than cutoff in the columns from..to of a shape, or 0 if there are none.
-BrightPart(gray, w, p, from, to, cutoff) {
-    x1 := to, x2 := from, y1 := p.y2, y2 := p.y1
-    y := p.y1
-    while (y < p.y2) {
-        x := from
-        while (x < to) {
-            if (NumGet(gray, y * w + x, "uchar") > cutoff)
-                x1 := Min(x1, x), x2 := Max(x2, x + 1), y1 := Min(y1, y), y2 := Max(y2, y + 1)
-            x += 1
-        }
-        y += 1
-    }
-    return x2 > x1 && y2 - y1 >= 8 ? {x1: x1, x2: x2, y1: y1, y2: y2} : 0
+; DigitShapes as Numbers.dll reads them (ShapePack): in MatchDigit's order, digit by digit, each digit's shapes in their
+; order (split by |).
+DigitShapePack() {
+    shapes := []
+    for digit, grids in DigitShapes
+        for grid in StrSplit(grids, "|")
+            shapes.Push([digit, grid])
+    return ShapePack(shapes)
+}
+
+; The Picture of Glyph.h (16 bytes) that the DLLs read: the brightness values in gray (a Buffer), w wide and h high (0
+; where only a part is read).
+PicturePack(gray, w, h := 0) {
+    picture := Buffer(16, 0)
+    NumPut("ptr", gray.Ptr, "int", w, "int", h, picture)
+    return picture
+}
+
+; The Box of Glyph.h (16 bytes) from a box {x1, y1, x2, y2}.
+BoxPack(p) {
+    packed := Buffer(16)
+    NumPut("int", p.x1, "int", p.y1, "int", p.x2, "int", p.y2, packed)
+    return packed
 }
 
 ; One box of the capture as brightness values, resized to its 1080p size.
@@ -220,11 +176,7 @@ GrayPixels(frame, box, w, h) {
         , "ptr", srcDC, "int", box.x, "int", box.y, "int", box.w, "int", box.h, "uint", 0x00CC0020)
     DllCall("GdiFlush")
     gray := Buffer(w * h, 0)
-    Loop w * h {
-        c := NumGet(bits, (A_Index - 1) * 4, "uint")
-        red := (c >> 16) & 255, green := (c >> 8) & 255, blue := c & 255
-        NumPut("uchar", (red * 77 + green * 150 + blue * 29) >> 8, gray, A_Index - 1)
-    }
+    DllCall("Pixels\Gray", "ptr", bits, "ptr", gray, "int", w * h)       ; (red * 77 + green * 150 + blue * 29) >> 8
     DllCall("SelectObject", "ptr", srcDC, "ptr", oldSrc, "ptr")
     DllCall("SelectObject", "ptr", dstDC, "ptr", oldDst, "ptr")
     DllCall("DeleteObject", "ptr", dib)

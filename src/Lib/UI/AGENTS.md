@@ -30,6 +30,10 @@ the frames and resizing, the status line, and the invalid-hotkey message.
 - **`AskDefaultKeys(err)`** — the invalid-hotkey message: OK exits, Use default keys rewrites them and `Reload`s.
 - **`AddItem`**, **`AddItems`**, **`ResetItems`**, **`SelectItems`** — the Buy and Sell lists, called by Core and Api.
 - **`ToggleWindow`**, **`SavePosition`**, **`OpenHelp`** — the hotkey, the saved position, the Help button.
+  `ToggleWindow` toggles between this window and the game: it brings the window forward (`WinActivate`: Windows keeps
+  a background app from taking the focus with `Show` alone), and pressed again activates the game (`GameTitle`,
+  restored if minimised), or without the game the window that had the focus before, and only then hides this window:
+  the app in front can hand the focus on, a hidden one can't (`Test_ToggleFocus`).
 
 **Window widths belong together:** one constant, `W` in `BuildWindow` (1252, set by the row under the table: three
 buttons, both tickboxes with their fields, the page buttons); the frames are `W + 20`, the page buttons at
@@ -45,8 +49,7 @@ buttons, both tickboxes with their fields, the page buttons); the frames are `W 
 - **`SortBy(column)`**, **`PickRow(...)`** — header clicks (the first puts the most useful end on top), the picked row.
 
 **Columns are hard-coded by number:** titles (`ColumnTitles`), widths (`SizeColumns`), sort keys (`SortKey`), the Age
-column in `RefreshAges`, and `RouteCell`. Change them together. The table has 9 columns (Route first) since its
-Exclude? column went.
+column in `RefreshAges`, and `RouteCell`. Change them together. The table has 9 columns, Route first.
 
 ### `RouteDetail.ahk`
 

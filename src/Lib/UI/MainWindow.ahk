@@ -176,7 +176,10 @@ ResizeWindow(state, extraW, extraH) {
 StartText() {
     toggle := " " KeyToggle " shows or hides this window."
     if !Reader {
-        why := FileExist(A_ScriptDir "\Lib\Screen\Reader.ahk") ? "the Lib\Screen folder is not the one for this script"
+        why := ScreenDllMissing != "" ? ScreenDllMissing ", the screen reader's compiled code, "
+            . (InStr(ScreenDllMissing, ",") ? "are missing (build them" : "is missing (build it")
+            . " with Build-DLLs.cmd, at the root of the repository, or use a release)"
+            : FileExist(A_ScriptDir "\Lib\Screen\Reader.ahk") ? "the Lib\Screen folder is not the one for this script"
             : "Lib\Screen\Reader.ahk not found"
         return "Screen capture is disabled, and so is the " KeyRead " hotkey: " why ". Add rates with Fetch Rates, or with Edit Rates > Create." toggle
     }
@@ -186,14 +189,28 @@ StartText() {
 }
 
 ; Brings the window to the front, or hides it if it is already in front.
+; KeyToggle (F7) toggles between this window and the game: it brings the window to the front, and pressed again hides
+; it and gives the focus to the game (GameTitle), or, without the game, back to the app that had it (Test_ToggleFocus).
+; WinActivate, not Show alone: Windows keeps a background app from taking the focus, and WinActivate works around it.
 ToggleWindow() {
+    static inUse := 0
     if WinActive(Win.Hwnd) {
+        ; The game first, while this window still has the focus: Windows lets the app in front hand it on, and a hidden
+        ; window has nothing to hand on. Then hide this one.
+        target := WinExist(GameTitle) || (inUse && WinExist(inUse))
+        if target {
+            if (WinGetMinMax(target) = -1)
+                try WinRestore(target)
+            try WinActivate(target)
+        }
         Win.Hide()
         return
     }
+    inUse := WinExist("A")
     if (WinGetMinMax(Win.Hwnd) = -1)
         Win.Restore()
     Win.Show()
+    try WinActivate(Win.Hwnd)
 }
 
 ; A hotkey in [Settings] that AutoHotkey doesn't know (err from Hotkey). True: put back the default keys.

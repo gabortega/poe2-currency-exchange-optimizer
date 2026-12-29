@@ -71,3 +71,9 @@ __pycache__/
 /src/Content/Items.jsonl*
 # made by the app from the icons (src/Lib/Screen/IconMatch.ahk)
 /src/Content/Grids.bin
+# built from src/Lib/Screen/Pixels.c, Names.c and Numbers.c by Build-DLLs.cmd, at the root (CI builds them for the release)
+/src/Lib/Screen/Pixels.dll
+/src/Lib/Screen/Names.dll
+/src/Lib/Screen/Numbers.dll
+# built from src/Lib/Match.c by the same script; the app needs it to start
+/src/Lib/Match.dll

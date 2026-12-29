@@ -28,8 +28,9 @@ CoreTests := [
     ["FuzzyMatcher: the letters-only run rescues a name with punctuation", Test_FuzzyPunctuation],
     ["FuzzyMatcher: exact names, the threshold and the first word", Test_FuzzyLimits],
     ["FuzzyMatcher: unclear when another name is one edit further", Test_FuzzyUnclear],
+    ["FuzzyMatcher (Match.dll): a rival must differ from the match as AutoHotkey's = has it", Test_FuzzyRivalCase],
     ["ResolveName asks for an unclear name, never learns it", Test_ResolveUnclear],
-    ["FuzzyMatcher stays quick against 728 names", Test_FuzzySpeed]
+    ["FuzzyMatcher stops early: a fraction of the work in full, against 728 names", Test_FuzzyWork]
 ]
 
 Test_AlphaNumeric() {
@@ -48,6 +49,11 @@ Test_EditDistance() {
     Expect(EditDistance("bexr idol", "boar idol", 1), 2, "over the limit: limit + 1")
     Expect(EditDistance("bexr idol", "jiquani's soul core of rallying", 3), 4, "lengths too far apart")
     Expect(EditDistance("", "abc"), 3, "empty")
+    ; "xyab" to "abzw": 4 (drop x and y, add z and w). Every row keeps a cell at 2, so no row stops it; over a limit of 2
+    ; it is still limit + 1, as promised (it was 4 before the band); at a limit of 4 or none, exact.
+    Expect(EditDistance("xyab", "abzw", 2), 3, "over the limit with no row all over it: limit + 1")
+    Expect(EditDistance("xyab", "abzw", 4), 4, "within a wider band: exact")
+    Expect(EditDistance("xyab", "abzw"), 4, "no limit: exact")
 }
 
 ; "OISIN S OATN" (a missed accent and apostrophe, H read as N) against "Oisín's Oath": as given, 3 edits in 12
@@ -111,17 +117,30 @@ SpeedNames() {
     return names
 }
 
+; Two names alike as AutoHotkey's = has them (A-Z alike in either case) are one name: the second is no rival, and the
+; match isn't unclear. "BEXR IDOL" is 1 edit from both; the first in the list wins, as with every tie. A name that
+; differs, Boar Idol at 2 edits, is a rival (the AutoHotkey matcher compared with name != best; Match.c with Same).
+Test_FuzzyRivalCase() {
+    Expect(FuzzyMatcher("BEXR IDOL", ["Bear Idol", "BEAR IDOL"], 0.82, &unclear), "Bear Idol", "the first of a tie")
+    ExpectFalse(unclear, "the same name in capitals is no rival")
+    Expect(FuzzyMatcher("BEXR IDOL", ["Bear Idol", "BEAR IDOL", "Boar Idol"], 0.82, &unclear), "Bear Idol", "and with a rival")
+    ExpectTrue(unclear, "Boar Idol one edit further")
+}
+
 ; Four readings, each one letter off, so the check for a name one letter further runs every time (the names are the
-; first 7 prefixes x 13 nouns x 8 endings: Concentrated isn't among them). Measured on the development machine
-; (three runs each): 940 to 1060 ms with EditDistance's limit, 2980 to 3560 ms without it. The made-up
-; names share their first words more than the real ones, so they cost more (the real list: 47 to 125 ms a reading).
-; 2000 ms leaves room for a slower machine and still fails if the early stop is lost; raise it if CI is that slow.
-Test_FuzzySpeed() {
-    names := SpeedNames(), found := [], start := A_TickCount
+; first 7 prefixes x 13 nouns x 8 endings: Concentrated isn't among them). The work is counted, not timed (Work in
+; Match.c): the cells worked out, against the cells a full count of the same distances needs. Exact and the same on
+; every machine, so a busy CPU can't fail it (the time limit it replaced did: issues/fuzzy-speed-timing.md). Counted
+; on 29 December: 247893 of 3965808 cells (6.25 %); with every limit removed, all of them (100 %, seen failing).
+; A quarter leaves room for other names or rules, and is far from the 100 % of a lost early stop.
+Test_FuzzyWork() {
+    names := SpeedNames(), found := [], count := Buffer(16, 0)   ; the WorkCount of Match.h: worked, full
+    DllCall("Match\Work", "ptr", 0)                 ; start counting
     for reading in ["GREATER RUNX OF HASTE", "PERFECT ESSENCE OF WINTEX", "ANCIENT CATALYST OF THE BODX", "REFINED IDOL OF GREEX"]
         found.Push(FuzzyMatcher(reading, names, 0.82))
-    took := A_TickCount - start
+    DllCall("Match\Work", "ptr", count)
+    worked := NumGet(count, 0, "int64"), full := NumGet(count, 8, "int64")
     Expect(found[1], "Greater Rune of Haste", "first")
     Expect(found[4], "Refined Idol of Greed", "last")
-    ExpectTrue(took < 2000, "4 readings in " took " ms, under 2000")
+    ExpectTrue(full > 0 && worked < full / 4, worked " of " full " cells worked out, under a quarter")
 }

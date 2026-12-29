@@ -1,12 +1,14 @@
-# The pipeline: Core tests and Screen tests side by side, then UI tests, then Compile and publish the .exe. Each stage
-# is a reusable workflow of its own (core-tests.yml, screen-tests.yml, ui-tests.yml, build.yml) and runs only when the
-# stages before it passed. docs.yml runs beside it, on its own.
+# The pipeline: C lint, then Core tests and Screen tests side by side, then UI tests, then the two builds side by side.
+# Each stage is a reusable workflow of its own (c-lint.yml, core-tests.yml, screen-tests.yml, ui-tests.yml, build.yml
+# and build-no-screen-capture.yml) and runs only when the stages before it passed. docs.yml runs beside it, on its own.
+#   C lint         every push and pull request, and by hand: clang-tidy on the DLLs' C sources
 #   Core tests     every push and pull request, and by hand: load checks, Routing and Core
 #   Screen tests   the same, at the same time: builds the item list and icons (PoE2DB, RePoE), tests the screen reader,
 #                  hands them on to the UI tests
 #   UI tests       main and v* tags only (a merged pull request is a push to main): the app asks GGG for the leagues
-#   Build          main, pull requests, v* tags and by hand; on a v* tag it also publishes the release
-# Where the UI tests are skipped (a pull request), the build follows the two test stages directly.
+#   Build          main, pull requests, v* tags and by hand, two at once: with screen capture (build.yml) and without
+#                  it (build-no-screen-capture.yml), each its own package; on a v* tag each publishes its zip
+# Where the UI tests are skipped (a pull request), the builds follow the two test stages directly.
 name: CI
 
 on:
@@ -18,12 +20,18 @@ permissions:
   contents: read
 
 jobs:
+  c-lint:
+    name: C lint
+    uses: ./.github/workflows/c-lint.yml
+
   core-tests:
     name: Core tests
+    needs: c-lint
     uses: ./.github/workflows/core-tests.yml
 
   screen-tests:
     name: Screen tests
+    needs: c-lint
     uses: ./.github/workflows/screen-tests.yml
 
   ui-tests:
@@ -33,7 +41,7 @@ jobs:
     uses: ./.github/workflows/ui-tests.yml
 
   build:
-    name: Compile and publish .exe
+    name: Compile and publish .exe, with screen capture
     needs: [core-tests, screen-tests, ui-tests]
     # Runs after the UI tests passed, or after the two test stages where the UI tests don't run (skipped).
     if: >-
@@ -41,5 +49,17 @@ jobs:
       && (needs.ui-tests.result == 'success' || needs.ui-tests.result == 'skipped')
       && (github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     uses: ./.github/workflows/build.yml
+    permissions:
+      contents: write                                # the release job attaches the zip to the GitHub release
+
+  build-no-screen-capture:
+    name: Compile and publish .exe, without screen capture
+    needs: [core-tests, screen-tests, ui-tests]
+    # The same condition as build, so the two run side by side.
+    if: >-
+      !cancelled() && needs.core-tests.result == 'success' && needs.screen-tests.result == 'success'
+      && (needs.ui-tests.result == 'success' || needs.ui-tests.result == 'skipped')
+      && (github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    uses: ./.github/workflows/build-no-screen-capture.yml
     permissions:
       contents: write                                # the release job attaches the zip to the GitHub release

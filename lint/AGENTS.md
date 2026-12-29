@@ -1,8 +1,8 @@
 # lint/ — Linting & Static Analysis
 
 The checks for every language in the repository, and why each is set as it is. The Python tool settings live in the
-root `pyproject.toml` (one file for the pins and the settings); this folder holds no configuration of its own, because
-AutoHotkey has no linter to configure.
+root `pyproject.toml` (one file for the pins and the settings), and clang-tidy's in `.clang-tidy` at the root; this
+folder holds no configuration of its own, because AutoHotkey has no linter to configure.
 
 ## Policy
 
@@ -42,7 +42,8 @@ AutoHotkey has no linter to configure.
 
 ## Python
 
-The only Python is the documentation's diagram scripts (`docs/diagrams/`).
+The only Python is the documentation's diagram scripts (`docs/diagrams/`) and the C linter's runner
+(`lint/clang_tidy.py`, see "C" below).
 
 | Tool | Checks | Config |
 |---|---|---|
@@ -62,15 +63,51 @@ The only Python is the documentation's diagram scripts (`docs/diagrams/`).
 - **pylint** runs with every check disabled but `similarities`: shared code goes to one module rather than being copied.
 - **Types:** `graphviz.Digraph.subgraph()` has two overloads; used as a context manager its type is `None` to Pyrefly,
   so clusters are built as their own `Digraph` and added with `graph.subgraph(cluster)`.
-- **No Python tests**, so no pytest or coverage: the diagram scripts are checked by running them (CI regenerates every
-  diagram and builds the site with `--strict`).
+- **No Python tests**, so no pytest or coverage: the scripts are checked by running them (CI regenerates every
+  diagram and builds the site with `--strict`; `c-lint.yml` runs `lint/clang_tidy.py`).
 
 ```bash
 pip install --group lint                          # in the virtual environment (pip 25.1 or later)
 ruff check && deadcode . && pyrefly check && pylint .
 ```
 
-Checked on macOS: all four pass on `docs/diagrams/`.
+Checked on macOS and Windows: all four pass on `docs/diagrams/`.
+
+## C
+
+The DLLs' sources: `src/Lib/Match.c` and `Match.h`; `src/Lib/Screen/Pixels.c`, `Names.c`, `Numbers.c`, their headers,
+and `Glyph.h`, which they share.
+
+| Tool | Checks | When | Config |
+|---|---|---|---|
+| **clang-tidy** (`lint/clang_tidy.py`) | the families `bugprone`, `cert`, `clang-analyzer`, `misc`, `performance`, `portability`, `readability`; every finding an error | CI (`c-lint.yml`, the first stage: every test job waits for it); locally on Windows | `.clang-tidy`; pinned in `pyproject.toml` (`c-lint`) |
+| **MSVC `cl /W4`** | the compiler's warnings, level 4 | every build: `Build-DLLs.cmd`, locally and in CI | `Build-DLLs.cmd` |
+| **`tests/RunScreenTests.ahk`**, **`RunCoreTests.ahk`** | every value the DLLs give the AutoHotkey code, on the saved pictures and the name tests | CI and locally | `tests/` |
+
+- **Two checks are off, and only these** (a user decision, the reason in `.clang-tidy`): braces around a single
+  statement (`readability-braces-around-statements`) and one declaration per variable
+  (`readability-isolate-declaration`), the repository's condensed style. Short names allowed:
+  `x, y, w, h, i, j, c, k, a, b` (`readability-identifier-length`); any other name under 3 characters is a finding.
+- **Nothing is suppressed in the code**, no `NOLINT` (a user decision). The findings that shaped the code: the DLLs'
+  exports are declared in a header per file (`Match.h`, `Pixels.h`, `Names.h`, `Numbers.h`); related arguments travel
+  in structs (`Picture`, `Box`, `Grid`, `ShapeTable` in `Glyph.h`; `Text`, `WorkCount` in `Match.h`; `IconSizes`,
+  `IconSet` in `Pixels.h`), so no two neighbouring parameters can be swapped by mistake; numbers are named constants;
+  `SplitPart` fills a table level by level rather than recursing; `Shapes`' flood fill is split into helpers.
+- **clang-tidy comes from pip and runs through Python**, like the Python linters: `lint/clang_tidy.py` finds it in
+  the same environment. It reads MSVC's headers (the code uses `wcscpy_s` and `memcpy_s`), so the script takes the
+  environment `vcvars64.bat` sets (Visual Studio found with vswhere, as `Build-DLLs.cmd` finds it): Windows only, with
+  Visual Studio's C++ build tools; elsewhere it says so and exits 1. The script itself is Python, checked by ruff,
+  deadcode, pylint and Pyrefly.
+- **The build must show no warning:** a warning is fixed, never silenced with a `#pragma` or a lower level.
+- **Style:** as the C files are: 120 columns, 4-space indentation, full-word names (but the short ones above), a
+  comment above every function saying what it does and which AutoHotkey function calls it; `static` for what isn't
+  exported, `static __inline` for the helpers in `Glyph.h` (an unused `static` function is a `/W4` warning).
+
+```bat
+pip install --group c-lint
+python lint/clang_tidy.py
+Build-DLLs.cmd
+```
 
 ## Other files
 

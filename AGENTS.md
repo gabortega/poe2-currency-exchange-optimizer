@@ -7,7 +7,7 @@ It collects exchange rates (read from the screen with F6, typed in, or fetched h
 compares the direct trade with routes through up to two other items, and finds loops that end with more than they
 started with. The entry point is `src/PoE2-CX-Optimizer.ahk` (settings, globals, start-up order); state is saved in
 `PoE2-CX-Optimizer.ini` and a few text and CSV files next to it. The user documentation is a MkDocs Material site
-(`docs/`); the only Python is its diagram scripts.
+(`docs/`); the only Python is its diagram scripts and the C linter's runner (`lint/clang_tidy.py`).
 
 ### Module Structure
 
@@ -31,9 +31,10 @@ import boundaries.
 ### Key Files
 
 - **`src/PoE2-CX-Optimizer.ahk`** — settings and shared globals, start-up order (the user settings first, then
-  `LoadItems`, `RequireContent`, the window, the saved rates, the hotkeys, then, the window greyed out until
+  the `Match.dll` check, `LoadItems`, `RequireContent`, the window, the saved rates, the hotkeys, then, the window greyed out until
   both are done, the reader's icon grids and a first `FetchRates`).
-- **`src/Lib/`** — `Core.ahk` (rates in and out, saving), `Routing.ahk` (route logic), `UI/` (one file per window),
+- **`src/Lib/`** — `Core.ahk` (rates in and out, saving), `Match.c` (item-name matching, built into the required
+  `Match.dll`), `Routing.ahk` (route logic), `UI/` (one file per window),
   `Icons.ahk` (content check, icons, custom drawing), `Api.ahk` (GGG API, league check), `History.ahk` (hourly
   history), `Screen/` (optional screen reader).
 - **`src/Content/Build-Content.ahk`** — a separate script: builds `Items.jsonl` and downloads the icons.
@@ -55,10 +56,11 @@ import boundaries.
 | Change screen reading or calibration | `src/Lib/Screen/AGENTS.md`, `tests/Lib/AGENTS.md` ("The screen reader's tests"), `docs/screen-reader.md` |
 | Change fetching from GGG or the league check | `src/Lib/AGENTS.md` ("Api.ahk", "History.ahk", "Game and API") |
 | Change the item list or icon download | `src/Content/AGENTS.md` |
+| Change a C file (a DLL) | "Package-Specific Source Notes" (`src/Lib/`) and "Code Style" below, `lint/AGENTS.md` ("C"), `src/Lib/AGENTS.md` (`Match.c`) or `src/Lib/Screen/AGENTS.md` ("The three DLLs"); build with `Build-DLLs.cmd` |
 | Change a setting, a saved file or start-up | `src/AGENTS.md` |
 | Add or fix a test | `tests/AGENTS.md` (runners, rules), `tests/Lib/AGENTS.md` (the test files) |
 | Change the docs site or a diagram | `docs/AGENTS.md` |
-| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`, `build.yml`; "How to Build & Run" ("Compile to .exe") |
+| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `c-lint.yml`, `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`, `build.yml`, `build-no-screen-capture.yml`; "How to Build & Run" ("Compile to .exe") |
 
 ## Core Principles
 
@@ -89,7 +91,7 @@ import boundaries.
 - **Do not modify source code** unless the user has explicitly asked for it, or a run exposes a bug in the code
   (Core Principle 2). Every such fix comes with a regression test that fails without it, where the code is testable.
 - **`src/Lib/Routing.ahk`** houses every number the user acts on (which rate counts, routes, min and max stock, gold;
-  also the recommendation, which the window no longer shows). **Exercise extra caution** before making any changes — verify thoroughly against the test suite
+  also `PickRoute`, `PickLoop` and `PickToCheck`, tested but not used by the window). **Exercise extra caution** before making any changes — verify thoroughly against the test suite
   before proposing edits.
 - **The game and GGG's servers are shared resources.** Read the screen only on F6, never send input to the game, and
   keep every request to GGG behind `HttpGet` (pause between requests, `Retry-After`, rate-limit headers).
@@ -139,7 +141,14 @@ import boundaries.
 - **`src/`** — every path is built from `A_ScriptDir`; the data files are written next to the main script, so the
   layout of `src/` is the layout the user's folder must keep.
 - **`src/Lib/`** — the app must also work without `Screen/` (`#Include "*i ..."`); reach it only through the
-  global `Reader`.
+  global `Reader`. It needs `Match.dll` (`Match.c`) to start; the screen reader needs `Screen/`'s three DLLs
+  (`Pixels.c`, `Names.c`, `Numbers.c`, sharing `Glyph.h`). A C function gives exactly the values its AutoHotkey caller
+  relies on: keep a `.c` file, its header and its caller in step. The records AutoHotkey packs for them: `Name` and
+  `Text` of `Match.h` (`NameRecord`, `TextPack` in `Core.ahk`; 48 and 16 bytes), `WorkCount` (`CoreTests.ahk`);
+  `Picture`, `Box`, `Grid`, `ShapeTable`, `Shape` of `Glyph.h` (`PicturePack`, `BoxPack` in `Screen/Numbers.ahk`,
+  `ShapeTablePack`, `ShapePack` in `Screen/Names.ahk`); `IconSizes`, `IconSet` of `Pixels.h` (`IconMatch.ahk`). And
+  check a change to either against the screen tests (all saved pictures) and, for a rewrite, against the code it
+  rewrites, value for value, before it goes.
 - **`src/Content/`** — `Build-Content.ahk` is a separate program the app runs with `RunWait`; its modes and exit codes
   are a contract with `RequireContent` in `src/Lib/Icons.ahk`.
 
@@ -147,7 +156,11 @@ import boundaries.
 
 - **AutoHotkey v2** follows the style of the existing files; there is no formatter or linter for AutoHotkey v2 (see
   `lint/AGENTS.md`). The load check (`/validate`) and the unit tests run in CI.
-- **Python** (the diagram scripts only) follows PEP 8 at 120 columns, enforced by ruff (`pyproject.toml`).
+- **Python** (the diagram scripts and `lint/clang_tidy.py` only) follows PEP 8 at 120 columns, enforced by ruff (`pyproject.toml`).
+- **C** (the DLLs only: `src/Lib/Match.c`, `src/Lib/Screen/*.c`, their headers) follows the C files' style at 120
+  columns, with no clang-tidy finding (`.clang-tidy`) and no MSVC `/W4` warning (`Build-DLLs.cmd`), x64, `/MT` (only
+  `KERNEL32.dll` at run time); each exported function is declared in its file's header and named after the AutoHotkey
+  function that calls it; related arguments travel in a struct, numbers are named constants.
 - **Full words for names**: `rate`, `route`, `stock`, not `r`, `s`. Existing short names in the AutoHotkey files
   (`m` for a match, `c` for a candidate, `a`/`b` for the two sides of a ratio) stay as they are; new code uses full
   words. AutoHotkey names ignore case: a new local must not share its name with a global, a function or a keyword
@@ -169,6 +182,9 @@ See **`lint/AGENTS.md`** for the tools, their settings and the commands.
 
 - **AutoHotkey:** no linter exists for v2; `/validate` (every script loads, CI) and the unit tests stand in for it.
 - **Python:** ruff, deadcode, pylint (duplicates only) and Pyrefly, pinned in `pyproject.toml`, run in CI.
+- **C:** clang-tidy (`python lint/clang_tidy.py`: pinned in `pyproject.toml`'s `c-lint` group, settings in
+  `.clang-tidy`; Windows, with Visual Studio's C++ build tools), on CI as its own workflow, `c-lint.yml`, before every test job; and MSVC's `/W4`, with
+  which `Build-DLLs.cmd` must build without a warning.
 - **Findings are fixed, not silenced.** A finding the code can't avoid is suppressed at its line, with the reason in a
   comment, and **only with the person's approval**; never by turning a rule off or widening an exclusion list.
 - Run every tool before reporting work as done; CI runs them too.
@@ -199,7 +215,8 @@ Python linters run there and on Linux CI; the AutoHotkey checks run on Windows C
 3. **GGG's API:** the formats the app relies on are described in `src/Lib/AGENTS.md` ("Api.ahk"); a change there is
    checked against a saved answer before the code changes.
 4. **Python tools:** bump the pins in `pyproject.toml`, reinstall the groups, run the linters, the diagram scripts and
-   `mkdocs build --strict`.
+   `mkdocs build --strict`; for clang-tidy (`c-lint`), `python lint/clang_tidy.py` on Windows, and read the release
+   notes for new checks in the families `.clang-tidy` turns on.
 
 ## Generated Artifacts
 
@@ -209,7 +226,10 @@ Python linters run there and on Linux CI; the AutoHotkey checks run on Windows C
 | `src/Content/Icon/*.png` (git-ignored) | `src/Content/Build-Content.ahk` | RePoE's item art |
 | `docs/assets/diagrams/*.gv.png` (committed) | `python docs/diagrams/generate_all.py` | `docs/diagrams/*.py` |
 | `site/` (git-ignored; published on GitHub Pages by `.github/workflows/docs.yml`) | `mkdocs build` | `mkdocs.yml`, `docs/` |
-| `PoE2-CX-Optimizer.exe`, `PoE2-CX-Optimizer-no-screen-capture.exe`, `Content/Build-Content.exe` (CI artifact, release zip) | `.github/workflows/build.yml` (Ahk2Exe) | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/` (without `Screen/` for the second), `src/Content/Build-Content.ahk` |
+| `src/Lib/Screen/Pixels.dll`, `Names.dll`, `Numbers.dll` (git-ignored; beside the exe in the release; the reader is off without any of them) | `Build-DLLs.cmd` (MSVC, `/MT`: needs only `KERNEL32.dll`) | `src/Lib/Screen/Pixels.c`, `Names.c`, `Numbers.c`, sharing `Glyph.h` |
+| `src/Lib/Match.dll` (git-ignored; beside the exes in the release; the app doesn't start without it) | `Build-DLLs.cmd` (the same) | `src/Lib/Match.c` |
+| `src/Content/Grids.bin` (git-ignored) | the app, at start-up (`IconGrids`) | `src/Content/Icon/`, `Items.jsonl` |
+| `PoE2-CX-Optimizer.exe`, `PoE2-CX-Optimizer-no-screen-capture.exe`, `Content/Build-Content.exe` (CI artifacts, release zips: two packages) | `.github/workflows/build.yml` and `build-no-screen-capture.yml` (Ahk2Exe) | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/` (without `Screen/` for the second), `src/Content/Build-Content.ahk` |
 
 ## Documentation
 
@@ -239,15 +259,15 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
   hand-computed expected values where possible.
 - **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
 - **External programs and sites are not called** by the tests themselves. The unit tests (`RunCoreTests.ahk`) need
-  nothing. The screen reader's tests (`RunScreenTests.ahk`) need the item list and icons, as they compare the item
-  pictures with them (a user decision): locally the ones the app built, on CI `screen-tests.yml` builds them first with
+  only `Match.dll`, built from `src/Lib/Match.c`. The screen reader's tests (`RunScreenTests.ahk`) need the four DLLs, and the item list and icons, as they compare the
+  item pictures with them (a user decision): locally the ones the app built, on CI `screen-tests.yml` builds them first with
   `Build-Content.ahk auto` (PoE2DB's page, RePoE's icons), on every push and pull request; no logins or keys. **Any
   other test that queries an outside API goes with the UI tests** (GGG's league list): on CI they run only on `main`
   and release tags (`ui-tests.yml`).
 - Run the tests (unit and UI), then the full check, before reporting work as done or committing; report failures as
   they are.
 - `Routing.ahk` is unit-tested, `Core.ahk`'s name matching, and `Screen/`'s recognition on saved screenshots
-  (`tests/fixtures/exchange/gamepad/`, no metadata); the other files need a window, the screen, files or the network. The UI suite
+  (`tests/fixtures/exchange/gamepad/` and `keyboard/`, no metadata); the other files need a window, the screen, files or the network. The UI suite
   (`tests/RunUITests.ahk`, locally and in `ui-tests.yml`) runs the real app from a copy and drives its windows. Parsing in
   `Build-Content.ahk` could be tested against saved pages once its functions move to an includable file.
 
@@ -264,15 +284,16 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
 | Requirement | Version |
 |---|---|
 | **Windows** | 10 or later (to run the app and the AutoHotkey tests) |
-| **AutoHotkey** | v2 (CI uses the latest v2 release) |
-| **Python** | 3.12 or later, pip 25.1 or later (docs and lint only) |
+| **AutoHotkey** | v2, 64-bit (`AutoHotkey64.exe`: the four DLLs are x64); CI uses the latest v2 release |
+| **MSVC** | Visual Studio 2022 or its Build Tools, "Desktop development with C++" (to build the four DLLs; GitHub's runners have it) |
+| **Python** | 3.12 or later, pip 25.1 or later (docs and linters only) |
 | **Graphviz** | the `dot` program, for the diagrams |
 
 ### Dependencies
 
 The app has none beyond AutoHotkey. The Python tools are pinned in `pyproject.toml` as dependency groups:
-`pip install --group docs` (mkdocs, mkdocs-material, graphviz) and `pip install --group lint` (ruff, deadcode,
-pyrefly, pylint).
+`pip install --group docs` (mkdocs, mkdocs-material, graphviz), `pip install --group lint` (ruff, deadcode,
+pyrefly, pylint) and, on Windows, `pip install --group c-lint` (clang-tidy).
 
 ## How to Build & Run
 
@@ -297,7 +318,17 @@ source "$ACT"
 
 ### Build the project
 
-Nothing to build: AutoHotkey runs the scripts as they are. Check that every script loads (Windows):
+AutoHotkey runs the scripts as they are. The loops that took the time are C, each file built once into a DLL beside
+its source: the item-name matching (`src/Lib/Match.c` → `Match.dll`; the app doesn't start without it) and the screen
+reader's pixel loops, letters and digits (`src/Lib/Screen/Pixels.c`, `Names.c`, `Numbers.c` → `Pixels.dll`,
+`Names.dll`, `Numbers.dll`; the screen reader is off without any of them). Without them the test runners exit 2
+(`RunCoreTests.ahk` needs `Match.dll`, the other two all four):
+
+```bat
+Build-DLLs.cmd
+```
+
+Check that every script loads (Windows):
 
 ```bat
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /validate src\PoE2-CX-Optimizer.ahk
@@ -317,8 +348,8 @@ Copy `src/` to a folder of its own and start `PoE2-CX-Optimizer.ahk` there (doub
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunCoreTests.ahk | more
 ```
 
-The screen reader's tests (about 7 minutes, most of it the item pictures against the 728 icons; they need the item list
-and icons, exit code 2 without them):
+The screen reader's tests (about half a minute: 23 s on 29 December; they need the item list and icons and the DLLs,
+exit code 2 without them):
 
 ```bat
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenTests.ahk | more
@@ -343,6 +374,13 @@ pip install --group lint
 ruff check && deadcode . && pyrefly check && pylint .
 ```
 
+The C linter, on Windows with Visual Studio's C++ build tools:
+
+```bat
+pip install --group c-lint
+python lint/clang_tidy.py
+```
+
 ### Run the full check
 
 ```bash
@@ -350,25 +388,28 @@ pip install --group docs --group lint
 ruff check && deadcode . && pyrefly check && pylint . && python docs/diagrams/generate_all.py && mkdocs build --strict
 ```
 
-then, on Windows, the load check and the three test runners above. CI (`.github/workflows/ci.yml`) runs **Core
-tests and Screen tests side by side, then UI tests, then Compile and publish .exe**, each stage only after the ones before
-passed. Core tests (`core-tests.yml`, every push and pull request, Windows): the load checks and the Routing and Core tests.
+then, on Windows, the C linter (`python lint/clang_tidy.py`), the load check and the three test runners above. CI (`.github/workflows/ci.yml`) runs **C lint, then Core
+tests and Screen tests side by side, then UI tests, then the two builds side by side** (with and without screen capture), each stage only after the ones before
+passed. C lint (`c-lint.yml`, every push and pull request, Windows, first): clang-tidy on the C files. Core tests
+(`core-tests.yml`, after it, Windows): the load checks and the Routing and Core tests.
 Screen tests (`screen-tests.yml`, the same, at the same time): the item list and icons (built with
 `Build-Content.ahk auto`, cached for the week, kept as the run's `content` artifact) and the screen reader's tests. UI tests
-(`ui-tests.yml`, `main` and `v*` tags only): takes that artifact, runs the UI tests. Build (`build.yml`): see below; on
-pull requests it follows the two test stages directly. In parallel and
+(`ui-tests.yml`, `main` and `v*` tags only): takes that artifact, runs the UI tests. Builds (`build.yml` and `build-no-screen-capture.yml`, side by side): see below; on
+pull requests they follow the two test stages directly. In parallel and
 independent of it, `docs.yml` (every push and pull request, Linux) runs the Python linters, the diagrams and the strict
 site build, and publishes the site from `main`: a docs problem fails that workflow, never the app's pipeline.
 
 ### Compile to .exe
 
-`.github/workflows/build.yml` compiles both scripts (the app and `Build-Content.ahk`) with Ahk2Exe (latest release of `AutoHotkey/Ahk2Exe`, on the
-latest AutoHotkey v2 as base) on pushes to `main`, pull requests and `v*` tags, as the last stage of `ci.yml` (after
-the tests, and on `main` and tags after the UI tests), and uploads the folder as the
-`PoE2-CX-Optimizer` artifact, with a second app exe built without `Screen/`
-(`PoE2-CX-Optimizer-no-screen-capture.exe`, same folder and data files); a `v*` tag also attaches the folder as a
-release zip (to the release made on GitHub, or a new one). Locally, on Windows, with Ahk2Exe
-installed:
+Two workflows, side by side, as the last stage of `ci.yml` (on pushes to `main`, pull requests and `v*` tags, after
+the tests, and on `main` and tags after the UI tests), each compiling the app and `Build-Content.ahk` with Ahk2Exe
+(latest release of `AutoHotkey/Ahk2Exe`, on the latest AutoHotkey v2 as base) into a package of its own:
+`.github/workflows/build.yml` the `PoE2-CX-Optimizer` artifact (`PoE2-CX-Optimizer.exe`, the four DLLs), and
+`build-no-screen-capture.yml` the `PoE2-CX-Optimizer-no-screen-capture` artifact
+(`PoE2-CX-Optimizer-no-screen-capture.exe`, built after `src\Lib\Screen` is removed, and `Match.dll` alone: none of the
+reader's DLLs, which the job checks). A `v*` tag also attaches each folder as a release zip (to the release made on
+GitHub, or a new one; whichever workflow comes second attaches to the release the first made). Locally, on Windows,
+with Ahk2Exe installed:
 
 ```bat
 "C:\Program Files\AutoHotkey\Compiler\Ahk2Exe.exe" /in src\PoE2-CX-Optimizer.ahk /out PoE2-CX-Optimizer.exe /base "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /icon src\Content\App.ico
@@ -389,14 +430,19 @@ poe2-currency-exchange-optimizer/
 ├── .gitattributes                    ← LF line endings everywhere
 ├── pyproject.toml                    ← Python tool pins and settings (docs and lint groups)
 ├── mkdocs.yml                        ← Documentation site config (docs_dir: docs)
-├── .github/workflows/ci.yml          ← The pipeline: triggers and order, Core tests + Screen tests -> UI tests -> Build
-├── .github/workflows/core-tests.yml       ← Stage 1: load checks, Routing and Core tests (Windows)
-├── .github/workflows/screen-tests.yml ← Stage 1, beside it: item list and icons, the screen reader's tests
-├── .github/workflows/ui-tests.yml    ← Stage 2: UI tests with the screen tests' content artifact; main and v* tags only
-├── .github/workflows/build.yml       ← Stage 3: compile to .exe with Ahk2Exe; release zip on v* tags
+├── Build-DLLs.cmd                    ← Builds the four DLLs from their C files (MSVC): Match, and Screen's Pixels, Names, Numbers
+├── .clang-tidy                       ← The C linter's checks (clang-tidy), run by lint/clang_tidy.py
+├── .github/workflows/ci.yml          ← The pipeline: triggers and order, C lint -> Core + Screen tests -> UI tests -> the two builds
+├── .github/workflows/c-lint.yml      ← Stage 1: clang-tidy on the C files (Windows); every test job waits for it
+├── .github/workflows/core-tests.yml       ← Stage 2: load checks, Routing and Core tests (Windows)
+├── .github/workflows/screen-tests.yml ← Stage 2, beside it: item list and icons, the screen reader's tests
+├── .github/workflows/ui-tests.yml    ← Stage 3: UI tests with the screen tests' content artifact; main and v* tags only
+├── .github/workflows/build.yml       ← Stage 4: compile the package with screen capture; its release zip on v* tags
+├── .github/workflows/build-no-screen-capture.yml ← Stage 4, beside it: the package without Lib/Screen or its DLLs
 ├── .github/workflows/docs.yml        ← In parallel: Python linters and strict site build on every push and PR; publishes (main)
 ├── lint/
-│   └── AGENTS.md                     ← Linting & static analysis guidelines
+│   ├── AGENTS.md                     ← Linting & static analysis guidelines
+│   └── clang_tidy.py                 ← Runs clang-tidy on the C files in Visual Studio's environment
 ├── docs/
 │   └── AGENTS.md                     ← Documentation guidelines
 ├── tests/
@@ -417,7 +463,7 @@ poe2-currency-exchange-optimizer/
 
 ## Not Tested
 
-Run on Windows: the load check, the core tests (33 passed), the screen tests (1262 passed) and the UI suite (12 passed; see
+Run on Windows: the load check, the core tests (34 passed), the screen tests (1275 passed) and the UI suite (17 passed; see
 `tests/Lib/AGENTS.md` for what it covers); `Build-Content.ahk` had built the item list and icons (728 each). The user's
 screenshots show that the icons, paging, sorting and loops work. No confirmation yet for:
 
@@ -428,28 +474,34 @@ screenshots show that the icons, paging, sorting and loops work. No confirmation
 5. The Trades column with icons, and Gold per trade.
 6. The dark Create Rate window, especially the background of the two item fields.
 7. The first-start download (rename `src\Content\Icon` or `src\Content\Items.jsonl` for a moment to test it).
-8. The layout after the Available and Competing lines were removed.
+8. The main window's layout.
 9. Hide API rates, and the search filter menu.
 10. The new-league check: set `[Content] League` in the `.ini` to an old name, then start the app. Also try it offline.
 11. `Build-Content.ahk`'s other modes: `league`, and a run by hand that asks before replacing `Items.jsonl`.
-12. The order in `ci.yml` (stages as reusable workflows) on GitHub. The UI tests have run there once, as their own
-    workflow: content built, 9 of 10 passed; the restart test's failure (an 8.3 short `TEMP`) is fixed and checked
-    locally, not yet on the runner.
-13. The build workflow and the compiled exe: the Ahk2Exe command line, the first-start download through
-    `Build-Content.exe`, and a release from a `v*` tag.
+12. The order in `ci.yml` (stages as reusable workflows) on GitHub, and the UI tests on the runner, whose `TEMP` is an
+    8.3 short path (`LongPath` in `UITests.ahk`, checked locally with a short `TEMP`).
+13. The two build workflows (`build.yml`, `build-no-screen-capture.yml`, side by side) and the compiled exes: the
+    Ahk2Exe command line, each package's DLLs (`Match.dll` alone without screen capture), the first-start download
+    through `Build-Content.exe`, and a release from a `v*` tag, both zips attached (the two release jobs may race to
+    create it: the loser attaches to it).
 14. The Pages workflow (`docs.yml`) and the published site.
-15. The keyboard-and-mouse layout in the game: tested on 367 screenshots, not yet with F6 (the layout detection on a live
+15. The keyboard-and-mouse layout in the game: tested on 371 screenshots, not yet with F6 (the layout detection on a live
     window, the hover popup, the first read's 1.2 s to build the icon grids (later sessions load `Grids.bin` in 4 ms), the New item window offering a group).
-16. The item pictures in the controller layout with F6, and Calibrate with 7 boxes (amount and gold no longer asked).
-17. `StoreRead`'s `oneSide` (the keyboard layout keeps the saved reverse rate): no test, since `StoreRead` calls the
+16. The item pictures in the controller layout with F6, and Calibrate (7 boxes).
+17. The controller layout's "No Stock" pairs stored as no trades in the game (the recognition is tested on 183 saved
+    pictures, the storing path of `DoRead` only read).
+18. `StoreRead`'s `oneSide` (the keyboard layout keeps the saved reverse rate): no test, since `StoreRead` calls the
     window and the stand-ins of `CoreTests.ahk` throw; read in the code only.
 
 ## Known Limits
 
 - Without internet at the first start, the app can't open, because the item list and icons are mandatory.
+- Without `Lib/Match.dll` (beside the exe when compiled) the app doesn't start (a user decision): run from a copy of
+  `src/`, it needs `Build-DLLs.cmd` and MSVC once. Under 32-bit AutoHotkey the 64-bit DLL can't load, and the
+  message says it is missing.
 - `[Options] SearchIn` and other remembered choices are written by the app; there is no settings window (`[Settings]` is edited in Notepad).
-- Twice, `UI.ahk` (now split into `Lib/UI/`) turned out to contain a small change that Claude had not knowingly made (button order and pending
-  edits in Edit Rates; the split Group filter). Both were reviewed and kept. The cause is unknown.
+- Twice, the window code (`Lib/UI/`) turned out to contain a small change that Claude had not knowingly made (button
+  order and pending edits in Edit Rates; the split Group filter). Both were reviewed and kept. The cause is unknown.
 
 ## Ideas Offered, Not Requested
 

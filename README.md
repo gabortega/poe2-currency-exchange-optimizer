@@ -5,8 +5,8 @@ A Windows tool, written in AutoHotkey v2, for the Currency Exchange of Path of E
 routes through one or two other items. It also finds loops that end with more of an item than they started with.
 
 The tool only reads the screen, and only when the user presses **F6**: there is no automatic or timed capture. It never
-sends a key or a click to the game. Screen reading currently supports only the controller (gamepad) layout of the
-Currency Exchange; the keyboard-and-mouse layout cannot be read yet.
+sends a key or a click to the game. Screen reading supports both layouts of the Currency Exchange: the controller
+(gamepad) one and the keyboard-and-mouse one.
 
 The tool is offered in two versions: `PoE2-CX-Optimizer.exe` with screen capture, and
 `PoE2-CX-Optimizer-no-screen-capture.exe` without it, which takes its rates only from GGG's API and from rates typed by
@@ -16,16 +16,32 @@ hand.
 
 ## Quick start
 
-The compiled tool, which needs no AutoHotkey, is attached to each GitHub release: extract the zip and start
-`PoE2-CX-Optimizer.exe`, or `PoE2-CX-Optimizer-no-screen-capture.exe` for the version without screen capture. To run
-the scripts instead:
+The compiled tool, which needs no AutoHotkey, is attached to each GitHub release as two zips, one per version: extract
+`PoE2-CX-Optimizer-<version>.zip` and start `PoE2-CX-Optimizer.exe`, or extract
+`PoE2-CX-Optimizer-no-screen-capture-<version>.zip` and start `PoE2-CX-Optimizer-no-screen-capture.exe` for the version
+without screen capture. To run the scripts instead:
 
 1. Install [AutoHotkey v2](https://www.autohotkey.com/) on Windows.
-2. Copy the `src/` folder to any location.
-3. Start `PoE2-CX-Optimizer.ahk`. The first start downloads the item list and the item icons, and every start fetches
+2. Build the DLLs once with `Build-DLLs.cmd`, at the repository's root (it needs Visual Studio's free C++ build tools):
+   `Match.dll`, which the tool needs to start, and the screen reader's three. The
+   [installation page](https://gabortega.github.io/poe2-currency-exchange-optimizer/installation.html) explains why.
+3. Copy the `src/` folder to any location.
+4. Start `PoE2-CX-Optimizer.ahk`. The first start downloads the item list and the item icons, and every start fetches
    GGG's rates for every pair: the baseline every comparison starts from.
-4. In the game (Windowed Fullscreen), open the Currency Exchange, pick a pair and press **F6** to check it against
+5. In the game (Windowed Fullscreen), open the Currency Exchange, pick a pair and press **F6** to check it against
    live prices.
+
+## Hotkeys
+
+| Key | What it does |
+|---|---|
+| **F6** | Reads the pair the Currency Exchange shows: both item names, the Market Ratio, and the first rows of the trade lists with their stock. Works only while the game window is active, once per press. In the keyboard-and-mouse layout of the exchange, the mouse rests on the Market Ratio while F6 is pressed, so the list of offers shows. Not present in the version without screen capture |
+| **F7** | Toggles between the tool and the game: brings the tool's window to the front, and pressed again hides it and puts the game back in front (or, when the game isn't running, the app that was in use). Works from any window |
+
+Both keys also work with Shift, Ctrl or Alt held. They can be changed under `[Settings]` in `PoE2-CX-Optimizer.ini`
+(`KeyRead` for F6, `KeyToggle` for F7), with [AutoHotkey's key names](https://www.autohotkey.com/docs/v2/KeyList.htm);
+a name AutoHotkey doesn't know stops the start-up with a message offering to go back to the defaults. The
+[settings page](https://gabortega.github.io/poe2-currency-exchange-optimizer/configuration.html) lists every setting.
 
 ## See it in action
 

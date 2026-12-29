@@ -294,6 +294,12 @@ global KeyScreens := [
     ; Bear and Boar Idol: one letter apart. Essences of all four tiers. Verisium: a stock of seven digits in row 3.
     {file: "bear-idol-for-boar-idol-no-stock", want: "Bear Idol", have: "Boar Idol", market: "", avail: [], noStock: true},
     {file: "boar-idol-for-bear-idol-no-stock", want: "Boar Idol", have: "Bear Idol", market: "", avail: [], noStock: true},
+    ; The same pair (29 December): Market Ratio still "Retrieving Info...", neither a ratio nor No Stock, and no list;
+    ; then No Stock with the game's notice over the title.
+    {file: "bear-idol-for-boar-idol-retrieving", want: "Bear Idol", have: "Boar Idol", market: "", avail: []},
+    {file: "boar-idol-for-bear-idol-retrieving", want: "Boar Idol", have: "Bear Idol", market: "", avail: []},
+    {file: "bear-idol-for-boar-idol-no-stock-tooltip", want: "Bear Idol", have: "Boar Idol", market: "", avail: [], noStock: true},
+    {file: "boar-idol-for-bear-idol-no-stock-tooltip", want: "Boar Idol", have: "Bear Idol", market: "", avail: [], noStock: true},
     {file: "alacrity-for-lesser-alacrity-no-stock", want: "Essence of Alacrity", have: "Lesser Essence of Alacrity", market: "", avail: [], noStock: true},
     {file: "lesser-alacrity-for-alacrity-no-stock", want: "Lesser Essence of Alacrity", have: "Essence of Alacrity", market: "", avail: [], noStock: true},
     {file: "greater-alacrity-for-alacrity-no-stock", want: "Greater Essence of Alacrity", have: "Essence of Alacrity", market: "", avail: [], noStock: true},
@@ -571,7 +577,7 @@ Test_NameInGroup() {
     Expect(Asked.Length, 0, "nothing asked so far")
     flux := ["Thaumaturgic Flux (Level 7)", "Thaumaturgic Flux (Level 17)"]
     Expect(NameFromLetters({text: "THAUMATURGIC FLUX (LEVEL 17)", average: 10, worst: 20}, "Buying", print, 1080, flux)
-        , "Thaumaturgic Flux (Level 17)", "a level spelled exactly: named")   ; asked before (a user decision)
+        , "Thaumaturgic Flux (Level 17)", "a level spelled exactly: named")   ; not asked (a user decision)
     Expect(Asked.Length, 0, "not asked")
     Expect(NameFromLetters({text: "THAUMATURGIC FLUX (LEVEL 1T)", average: 90, worst: 300}, "Buying", print, 1080, flux)
         , "", "a level misread: asked")
@@ -642,7 +648,7 @@ Test_IconKeyNames(screen) {
             group := IconGroup(frame, icon)
             ExpectTrue(InGroup(side[2], group), side[1] ": " side[2] " among the picture's " group.Length " names")
             name := ReadName(frame, box, icon, side[1], 1080, , , true)
-            if HasLevel(side[2])                        ; asked before (a user decision): now read from its digits
+            if HasLevel(side[2])                        ; read from its digits (KeyLevel), not asked (a user decision)
                 ExpectTrue(name = side[2] && !Asked.Length, side[1] ": the level named " name ", expected " side[2])
             else if (name = "")
                 ExpectTrue(Asked.Length && InGroup(side[2], Asked[-1].names), side[1] ": " side[2] " among the names offered")

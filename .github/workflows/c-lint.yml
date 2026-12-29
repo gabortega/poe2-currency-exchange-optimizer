@@ -1,0 +1,37 @@
+# The C linter: clang-tidy on the DLLs' sources (src/Lib/Match.c, src/Lib/Screen/*.c and their headers), with the
+# checks in .clang-tidy; any finding fails it. clang-tidy is pinned in pyproject.toml (the c-lint group) and runs
+# through Python (lint/clang_tidy.py); it reads MSVC's headers, which the Windows runner has.
+# In ci.yml: the first stage, on every push and pull request; the core and screen tests wait for it.
+name: C lint
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  c-lint:
+    name: C lint
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install clang-tidy
+        run: |
+          python -m pip install --upgrade "pip>=25.1"
+          pip install --group c-lint
+
+      - name: Lint the C files
+        timeout-minutes: 5
+        run: |
+          python lint/clang_tidy.py
+          if ($LASTEXITCODE) { throw "clang-tidy found problems (exit code $LASTEXITCODE)" }

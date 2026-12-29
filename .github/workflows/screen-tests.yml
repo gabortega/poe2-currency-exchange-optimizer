@@ -3,7 +3,8 @@
 # first as the app's first start does (Build-Content.ahk auto: PoE2DB's page, RePoE's icons; never committed, see
 # src/Content/AGENTS.md), or takes this week's from the Actions cache, and hands them on to ui-tests.yml, the next
 # stage, as the run's "content" artifact.
-# In ci.yml: every push and pull request, at the same time as core-tests.yml; the UI tests wait for both.
+# In ci.yml: every push and pull request, after c-lint.yml, at the same time as core-tests.yml; the UI tests wait
+# for both.
 name: Screen tests
 
 on:
@@ -86,6 +87,15 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      # The DLLs, with MSVC, which the runner has: Match.dll, the item-name matching (src/Lib/Match.c), and the screen
+      # reader's Pixels.dll, Names.dll and Numbers.dll (its pixel loops, letters and digits, src/Lib/Screen/*.c). Build
+      # output, never committed; the reader is off without its three, and the app needs Match.dll to start.
+      - name: Build the DLLs
+        timeout-minutes: 5
+        run: |
+          cmd /c ".\Build-DLLs.cmd"
+          if ($LASTEXITCODE) { throw "Build-DLLs.cmd failed (exit code $LASTEXITCODE)" }
+
       # The runner double-clicked would show a warning dialog for a global its files don't declare; from a terminal
       # it never shows. StdOut keeps it out of a dialog, which would hang the job.
       - name: Check that the screen tests load without warnings
@@ -97,7 +107,7 @@ jobs:
           Remove-Item "tests\WarnCheck.ahk"
           if ($LASTEXITCODE -or $output -match "Warning|Error") { throw "The screen tests load with warnings" }
 
-      # About 7 minutes locally, most of it the item pictures against the 728 icons.
+      # About half a minute locally (23 s on 29 December, with Names.dll and Numbers.dll).
       - name: Run the screen reader's tests
         timeout-minutes: 25
         run: |

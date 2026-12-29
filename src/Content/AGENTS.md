@@ -46,9 +46,8 @@ relative to its own folder, so both forms behave the same.
 ending `_OLD`; then prefers items that stack in the currency tab (`stack_size_currency_tab` > 0); then ids without
 `Bench`; then the id the current file already has. A tie left over is reported as "several ids possible".
 
-Checked with a Python port against the PoE2DB page and RePoE export of the time: it reproduced all 728
-lines of the previous file exactly, and every id even without the previous file. The AutoHotkey script has since run on
-the development machine: `Items.jsonl` with 728 items, 728 icons, `Icon/Complete.txt` at 728.
+On the development machine the script builds `Items.jsonl` with 728 items, 728 icons and `Icon/Complete.txt` at 728;
+CI builds them the same way (`screen-tests.yml`, `Build-Content.ahk auto`), cached for the week.
 
 ## `Items.jsonl`
 
@@ -63,8 +62,7 @@ One JSON object per line. The first line is metadata (`source`, `fetched`, `lice
 | `gold` | integer | gold charged per item bought |
 
 Read by `LoadItems` (`src/Lib/Core.ahk`) with regular expressions, line by line: keep one item per line and these exact
-key names. Its `gold` is the only gold cost the app uses (the screen isn't read for it; an old `[Gold]` in the `.ini` is
-ignored).
+key names. Its `gold` is the only gold cost the app uses (the screen isn't read for it).
 
 ## Dependencies
 

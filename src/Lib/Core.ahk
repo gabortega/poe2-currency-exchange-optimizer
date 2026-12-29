@@ -339,6 +339,10 @@ Setting(name, default, lowest := 0) {
 
 ; ================================================================ item names and numbers
 
+; Match.dll does the name matching (Match.c, built here by Build-DLLs.cmd at the repository's root, or by CI next
+; to the exe). The app doesn't start without it (PoE2-CX-Optimizer.ahk).
+global MatchMissing := !DllCall("LoadLibrary", "str", A_IsCompiled ? A_ScriptDir "\Match.dll" : A_LineFile "\..\Match.dll", "ptr")
+
 ResolveName(raw) {
     ; An exact name wins, which also covers names with levels, accents and colons.
     exact := Trim(RegExReplace(StrReplace(raw, Chr(0x2019), "'"), "\s+", " "))
@@ -372,34 +376,43 @@ HasLevel(name) => RegExMatch(name, "\d") > 0
 ; the text as given, then on both sides as letters, digits and spaces only (AlphaNumeric), so a misread apostrophe,
 ; colon, bracket or accent costs nothing. unclear: the match isn't exact and another name is at most one edit further
 ; ("BEXR IDOL": Bear Idol 1 edit, Boar Idol 2), so one misread letter could have chosen it; the caller asks.
+; The matching is in Match.dll (FuzzyMatch, Match.c); here the names are only prepared (NameForms).
 FuzzyMatcher(text, list, threshold, &unclear := false) {
     unclear := false
     if (Trim(text) = "")
         return ""
-    best := "", bestScore := 0, runs := [Trim(text), AlphaNumeric(text)]
-    for pass, seen in runs
-        for name in list {
-            known := pass = 1 ? name : AlphaNumeric(name)
-            ; The first words must be alike too, so Lesser, Greater and Perfect are not mixed up.
-            if (Similarity(StrSplit(seen, " ")[1], StrSplit(known, " ")[1]) < 0.6)
-                continue
-            score := Similarity(seen, known)
-            if (score > bestScore)
-                best := name, bestScore := score
-        }
-    if (bestScore < threshold)
-        return ""
-    ; Any other name counts here, whatever its first word: "BEXR" is too far from "Boar" to pick it, not to be
-    ; mistaken for it. EditDistance stops at the limit, so the far names cost little.
-    edits := Min(EditDistance(StrLower(runs[1]), StrLower(best)), EditDistance(StrLower(runs[2]), StrLower(AlphaNumeric(best))))
-    if edits
-        for name in list
-            if (name != best && (EditDistance(StrLower(runs[1]), StrLower(name), edits + 1) <= edits + 1
-                || EditDistance(StrLower(runs[2]), StrLower(AlphaNumeric(name)), edits + 1) <= edits + 1)) {
-                unclear := true
-                break
-            }
-    return best
+    seen := NameRecord(Trim(text), StrLower(Trim(text)), StrLower(AlphaNumeric(text))), names := Buffer(8 * Max(1, list.Length))
+    for i, name in list
+        NumPut("ptr", NameForms(name).data.Ptr, names, (i - 1) * 8)
+    isUnclear := 0
+    if ((found := DllCall("Match\FuzzyMatch", "ptr", seen.data, "double", threshold, "ptr", names, "int", list.Length
+        , "int*", &isUnclear, "int")) < -1)
+        throw Error("Match.dll: " (found = -2 ? "out of memory" : "a negative length"))
+    unclear := isUnclear = 1
+    return found < 0 ? "" : list[found + 1]
+}
+
+; A name as Match.dll reads it: made once per name and kept (a name is a string, so a kept entry never goes stale; the
+; lists hold the known and learned names, a few hundred).
+NameForms(name) {
+    static kept := Map()
+    if !kept.Has(name)
+        kept[name] := NameRecord(name, StrLower(name), StrLower(AlphaNumeric(name)))
+    return kept[name]
+}
+
+; The Name of Match.c (48 bytes): the three texts as UTF-16 (kept with the record, which points to them), their lengths,
+; and the lengths of the first words of the two lowercase ones.
+NameRecord(texts*) {
+    record := {data: Buffer(48, 0), texts: []}
+    for i, text in texts {
+        record.texts.Push(copy := Buffer(StrPut(text, "UTF-16")))
+        StrPut(text, copy, "UTF-16")
+        NumPut("ptr", copy.Ptr, record.data, (i - 1) * 8), NumPut("int", StrLen(text), record.data, 24 + (i - 1) * 4)
+        if (i > 1)
+            NumPut("int", StrLen(StrSplit(text, " ")[1]), record.data, 36 + (i - 2) * 4)
+    }
+    return record
 }
 
 ; Letters, digits and single spaces: accents dropped, any other character a space ("Oisín's Oath" is "Oisin s Oath",
@@ -412,25 +425,20 @@ AlphaNumeric(text) {
 
 Similarity(s, t) => 1 - EditDistance(StrLower(s), StrLower(t)) / Max(1, StrLen(s), StrLen(t))
 
-; limit: more than that is not needed exactly; the answer is then limit + 1, found early (a row all over the limit).
+; The fewest characters replaced, dropped or added to turn s into t, A-Z alike in either case (Match.dll). limit: more
+; than that is not needed exactly; the answer is then limit + 1, found early. 0: no limit.
 EditDistance(s, t, limit := 0) {
-    if (limit && Abs(StrLen(s) - StrLen(t)) > limit)
-        return limit + 1
-    prev := []
-    Loop StrLen(t) + 1
-        prev.Push(A_Index - 1)
-    Loop Parse, s {
-        i := A_Index, ch := A_LoopField
-        cur := [i]
-        Loop Parse, t {
-            cost := (ch = A_LoopField) ? 0 : 1
-            cur.Push(Min(cur[A_Index] + 1, prev[A_Index + 1] + 1, prev[A_Index] + cost))
-        }
-        if (limit && Min(cur*) > limit)
-            return limit + 1
-        prev := cur
-    }
-    return prev[prev.Length]
+    s := "" s, t := "" t                            ; texts, also when given a number
+    if ((edits := DllCall("Match\EditDistance", "ptr", TextPack(&s), "ptr", TextPack(&t), "int", limit, "int")) < 0)
+        throw Error("Match.dll: " (edits = -1 ? "out of memory" : "a negative length"))
+    return edits
+}
+
+; The Text of Match.h (16 bytes): the characters of the variable text (which must outlive the call) and their length.
+TextPack(&text) {
+    packed := Buffer(16, 0)
+    NumPut("ptr", StrPtr(text), "int", StrLen(text), packed)
+    return packed
 }
 
 ; The game shows at most two decimals, so three digits after a dot or comma are

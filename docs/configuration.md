@@ -70,6 +70,7 @@ The tool writes these files next to `PoE2-CX-Optimizer.ahk`:
 | `Archived/PoE2-CX-Optimizer-History.csv` | One line for every pair read or typed |
 | `Archived/API/<league>/` | The hourly GGG data, one CSV file per day, and `Hours.txt` with the hours already stored |
 | `Content/Items.jsonl`, `Content/Icon/` | The item list and the icons (see [Item list and icons](content.md)) |
+| `Content/Grids.bin` | The item pictures prepared for the screen reader, made at start-up from the icons; made again when the icons or the item list change |
 
 The history files are CSV (*comma-separated values*): one row per line, with the columns separated by commas. Excel,
 LibreOffice or a few lines of Python open them directly, which makes them handy for charting prices over a league.

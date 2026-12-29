@@ -60,14 +60,17 @@ names ignore case.
 
 ### `CoreTests.ahk` (~130 lines)
 
-Tests `Core.ahk`'s name matching, 7 tests: `AlphaNumeric` (accents, apostrophe, colon, brackets, hyphen); `EditDistance`,
+Tests `Core.ahk`'s name matching (in `Match.dll`, which the runner needs: exit 2 without it), 8 tests: `AlphaNumeric` (accents, apostrophe, colon, brackets, hyphen); `EditDistance`,
 exact and with a limit;
 `FuzzyMatcher`'s letters-only run ("OISIN S OATN" is 0.75 as given, 0.917 letters only; seen failing without that
 run); exact names, the threshold, the first-word rule; `unclear` (BEXR/OX IDOM/level 1B unclear, exact and long names
 not) and `ResolveName` returning "" for an unclear name without learning it (both seen failing without the check);
-speed: 4 readings against 728 made-up names (`SpeedNames`; the item list is git-ignored) under 2000 ms, measured at
-940 to 1060 ms with `EditDistance`'s early stop and 2980 to 3560 ms without (seen failing without it). Time-based: raise
-the limit, with a note, if CI is that slow. Declares the main script's globals `Core.ahk` names with harmless
+a rival must differ from the match as AutoHotkey's `=` has it (`Test_FuzzyRivalCase`: the same name in capitals is no
+rival; seen failing with `Same` comparing exactly);
+the early stop (`Test_FuzzyWork`): 4 readings against 728 made-up names (`SpeedNames`; the item list is git-ignored)
+work out under a quarter of the cells a full count needs, counted by `Match.dll` (`Work`: exact, the same on every
+machine, unlike a time limit, which a busy CPU can fail). 247893 of 3965808 (6.25 %); with every limit removed, all
+of them (seen failing). Declares the main script's globals `Core.ahk` names with harmless
 values, and stubs its calls into the `UI/` files and `Api.ahk` with `NotInTests`.
 
 ### The screen reader's tests and `tests/fixtures/exchange/`
@@ -81,21 +84,22 @@ the keyboard pictures, names in a group). Both run with `RunScreenTests.ahk`.
 Tests `Screen/` on pictures of the Currency Exchange cut from 1920x1080 screenshots the user took (all in the user's
 Steam screenshot folder):
 
-- **`gamepad/`**, the controller layout: 260 pictures (10 of them the Greater and Perfect orbs, 12 with a box over
+- **`gamepad/`**, the controller layout: 262 pictures (10 of them the Greater and Perfect orbs, 12 with a box over
   an icon or name), 606x658 cut at x 140, y 250 (`CropX`, `CropY`): the area the
-  reader looks at, both lines of a two-line name, and the item pictures above the names. Re-cut from the original
-  screenshots when the pictures were added (they were 606x578 from y 330 before; the same pixels, 80 rows more on
-  top). 62.6 MB.
-- **`keyboard/`**, the keyboard-and-mouse layout: 367 pictures, 740x200 cut at x 260, y 180 (`KeyCropX`, `KeyCropY`):
-  both name fields with their pictures, Market Ratio and the popup list. Four with the popup (one with a single offer),
-  two without it (`-no-list`: the order fields show there instead).
+  reader looks at, both lines of a two-line name, and the item pictures above the names. 143 MB.
+- **`keyboard/`**, the keyboard-and-mouse layout: 371 pictures, 740x200 cut at x 260, y 180 (`KeyCropX`, `KeyCropY`):
+  both name fields with their pictures, Market Ratio and the popup list. Most with the popup or with No Stock (243);
+  four without the popup (`-no-list`: the order fields show there instead); some with the game still showing
+  "Retrieving Info..." or a notice over the title. 83 MB.
 
 The PNG files hold the picture only: no metadata (copied pixel by pixel into a new image; only the `IHDR`, `IDAT`,
 `IEND` chunks kept; neutral file names). The user's local `tests/fixtures/Crop-Screenshot.ps1` (git-excluded) makes
 them (`CROP_LAYOUT=keyboard` for the second set).
 
 - **What is tested:** the reader's own recognition, on the boxes it uses (`RefBoxes`/`KeyBoxes`, `RowBox`, moved by
-  the cut): `ReadNumbers` on Market Ratio and every row of the lists (ratio and stock), `IsBlank` on the empty rows that
+  the cut): `ReadNumbers` on Market Ratio and every row of the lists (ratio and stock), "No Stock" in Market Ratio
+  (`NoStockPrint`) on every picture of both layouts (in the controller layout, exactly the pictures without a ratio,
+  "Item Not Set" aside), `IsBlank` on the empty rows that
   end a list, `ReadRows` on the keyboard popup (no row from the order fields), and `ReadLetters` on both item names;
   `NameFromLetters` (what `ReadName` does with a reading of a name not seen before) on typed readings: a clear name is
   named, a level or a name one letter from another is asked about (seen failing without the check); in a group (the
@@ -109,23 +113,21 @@ them (`CROP_LAYOUT=keyboard` for the second set).
 - **Stubs:** `Core.ahk` is included (the real functions, tested by `CoreTests.ahk`); `SetStatus` throws if called, so
   no test passes on a stand-in. `AskName` is a recording fake (`Asked`, with the names it would offer): it answers ""
   as if the New item window were closed, so nothing is learned or written.
-- **250 tests:** one per controller picture for the numbers and both lists, one per keyboard picture for the layout's
-  "I Want" label, Market Ratio or "No Stock"
-  and the popup list, one for all 230 names, which lists every misread, one for `NameFromLetters`, two for names in a
-  group, and one for "Item Not Set" (`Test_ItemNotSet`). The amount and the gold are no longer read, so no longer
-  tested (a user decision: gold comes from PoE2DB).
-- **Regressions caught:** "Perfect" read as "FERFECT" (a second P, checked on four other names); with the
-  second set, 21 names and 2 ratios (shapes for Q, Z, a few digits, brackets and the smaller font, apostrophe and
-  hyphen marks, touching digits, the fewest-spaces rule); with the fourth set, J, the other
-  digits, colons, accents, two-line names, the space of the smaller font and the gold font's 1. Keyboard layout: the
-  stock box caught the column line under the header (row 1's 59 read as nothing), then cut the first digit of
-  38.000 and 1.536.000: the stock is centred, so the box now starts at x 624 and `ReadShapes` drops shapes before
-  the first digit that are too short, too thin or hang from the box's top edge (the line). With the seventh set, a speck of the header's edge
-  inside row 1's ratio (1:49498 read as 1.:49498 at one cut-off): a dot touching the top edge is dropped anywhere.
-  With the eighth and ninth sets (controller): the H of a long name broken into I-I (its crossbar kept as a hyphen;
-  the fewest-breaks rule now counts hyphens), the X and F of DEXTRAL and HEAD OF at one cut-off (shapes added), and
-  Revered Starlit Ore's tall icon, stretched to a square, matching other items better than itself (`ImageGrid` now
-  keeps an icon's shape).
+- **1275 tests:** per picture, one for the numbers (controller: Market Ratio and both lists, 262; keyboard: the "I
+  Want" label, Market Ratio or "No Stock" and the popup list, 371) and one for the item pictures and names (261 and
+  370: every picture with an item chosen); and 11 for the rules: the names letter by letter on all controller
+  pictures (listing every misread), `NameFromLetters`, "Item Not Set" and its empty slot, the tier badge in both
+  layouts, `TierFilter`, the names in a group, the icon grid file and the coarse step. Gold isn't read (it comes from
+  PoE2DB, a user decision).
+- **What the pictures guard against** (each a misreading once found, then fixed): "Perfect" read as "FERFECT" (a
+  second P shape); the shapes for Q, Z, J, the digits, brackets and the smaller font; apostrophe, hyphen and colon
+  marks, accents, two-line names, the space of the smaller font; touching digits; the fewest-spaces rule. Keyboard
+  layout: the stock box starts at x 624 (the stock is centred: 38.000 and 1.536.000 keep their first digit), and
+  `ReadShapes` drops shapes before the first digit that are too short, too thin or hang from the box's top edge (the
+  column line under the header, which made row 1's 59 read as nothing); a dot touching the top edge is dropped anywhere
+  (a speck of the header's edge read 1:49498 as 1.:49498). Controller: the H of a long name broken into I-I (the
+  fewest-breaks rule counts hyphens), the X and F of DEXTRAL and HEAD OF at one cut-off, and Revered Starlit Ore's tall
+  icon, which matches itself only when it keeps its shape (`ImageGrid`).
 - **Shapes taken from a picture** are named in a comment above them in `LetterShapes`; a picture checks a shape only if
   the shape wasn't taken from it. The small-font H and N come from `grannell-rune-for-divine`; the seven `*-for-grannell-rune` pictures check them
   in the right box, `grannell-rune-for-myrk-rune` in the left.
@@ -153,19 +155,16 @@ made 3 times too large fails it. `Test_EmptySlotGroup`: an empty "Item Not Set" 
 saved pictures), since `ReadName` takes a group of one as the answer before reading the letters. `ScreenShared.ahk` includes `Routing.ahk` with its globals and `CoreTests.ahk` (`RoutingTests.ahk` can't come
 along to `RunUITests.ahk`: `UITests.ahk` has a `Test_MaxTrades` too).
 
-- **Controller layout:** every one of the 246 names (the "Item Not Set" ones aside) is in its picture's group; with
-  the letters read, every name is named without asking, except those with a level, which are asked about among their
-  group.
+- **Controller layout:** every name whose picture isn't covered ("Item Not Set" aside) is in its picture's group, and
+  with the letters read, named without asking, levels included.
 - **Keyboard and mouse:** the whole of `ReadName`: every name in its picture's group, then named right, or asked about
-  with the right name among those offered; never named wrongly, and a level never named.
-- **Keyboard and mouse, last run:** of 294 names ("Click to Select" aside), 168 named at once, 88 asked about for a
-  level, 38 asked otherwise (long names whose group the letters can't decide: the reliquary keys, Gnawed Rib, a few
-  runes, an omen, a liquid, a catalyst), none named wrongly. Before the tier badge, 49 of 240 were asked otherwise,
-  mostly the Greater and Perfect orbs; with it, none of them. Seen naming wrongly before the 0.6 in `NameInGroup` (Perfect Orb of Augmentation as Orb of
-  Augmentation).
+  with the right name among those offered (long names whose group the letters can't decide: the reliquary keys, Gnawed
+  Rib, a few runes, an omen, a liquid, a catalyst); never named wrongly; a level named from its digits (`KeyLevel`),
+  never asked. The 0.6 in `NameInGroup` is needed: without it, Perfect Orb of Augmentation was named Orb of
+  Augmentation (seen failing).
 - **Click to Select** (no item chosen, keyboard layout): no bright text in the box, checked on every keyboard picture;
   those sides have no picture test.
-- About 6 minutes of the unit run (130 ms per name against 728 icons).
+- The whole screen suite takes about half a minute (23 s).
 
 ### `UITests.ahk` (~360 lines)
 
@@ -178,33 +177,37 @@ show. Run by `tests/RunUITests.ahk` (see `tests/AGENTS.md` for when and on CI).
   `ApiFixture(dir, divines)`: three fetched rates for the current hour (Chaos→Exalted 17.5, Chaos→Divine 0.05,
   Divine→Exalted 400, stock 100000, or `divines` Divine Orbs for the last one, to make it run short), so the start-up fetch finds the latest hour loaded and makes no request. Less than a minute before the next hour,
   `ApiFixture` waits for it: otherwise the app finds a newer hour at start-up and fetches GGG's real rates over the
-  fixture (it happened once: Max stock showed `?` in the OutputCap test). `UiTest` wraps every test so `StopApps` ends each
+  fixture. `UiTest` wraps every test so `StopApps` ends each
   app started from the test folder, pass or fail, and then checks that every copy (`UiDirs`) still holds the fixture
   (`Test League`); the runner removes the folder at exit.
 - **Driving:** `WaitWindow(title, dir)` (exact title, `SetTitleMatchMode 3`, and only windows of apps started from that
   folder, so a copy the user runs is never touched); `WaitApp(dir)` for the main window, which also waits for the start
-  text (see "Start-up race" below); `Button(hwnd, text)` by class and **exact** text, because a label
+  text (see "Start-up order" below); `Button(hwnd, text)` by class and **exact** text, because a label
   that contains the button's words would match first otherwise; `Press` posts `BM_CLICK` (posted: a button that opens a
   dialog would block a sent message); `HasText`, `RouteRows`/`RouteColumn` (`ListViewGetContent` on the route table).
-- **The 11 tests:** route details (9 columns, no Exclude?; the top route's result; the table of trades, one row each,
+- **The 17 tests:** F7 (`ToggleWindow`) toggles between the app and the game: from another app, the window comes to
+  the front; again, it hides and the game gets the focus, not the other app (seen failing with the focus given back
+  to the other app). The game is a stand-in, a window of the runner whose title the copy's `GameTitle` is set to, so
+  the test needs no game (CI) and never touches a real one; the copy toggles with Ctrl+Alt+F12 (an app the user runs
+  takes F7) and the runner sends it at `SendLevel 1` (AutoHotkey hotkeys ignore another script's keys at level 0);
+  route details (9 columns; the top route's result; the table of trades, one row each,
   7 columns, headers not sortable, the stock in the item received, the short trade marked and named; a row picked with
   the keys is shown); Max gold per trade (centred
   with Average the rows under the table, hides the route through Divine at a limit of 1,
   keeps the direct trade, the summary says why, tick and limit remembered); start-up (window, Help after Open history in one row, start text kept, button not left on Stop);
-  every `[Settings]` default written (and `MinEdge` no longer); `OutputCap` in Max stock; `MaxTrades` 1 / default / `abc`; the invalid-hotkey dialog (wrong key
+  every `[Settings]` default written, and not `MinEdge` (internal); `OutputCap` in Max stock; `MaxTrades` 1 / default / `abc`; the invalid-hotkey dialog (wrong key
   named, buttons at the right, Use default keys restarts with F6/F7, OK closes and leaves the file); without
-  `Screen/` (title, Calibrate and Show boxes off, status text); Edit Rates and Create Rate open and close; the window
+  `Screen/` (title, Calibrate and Show boxes off, status text); without `Pixels.dll` (the reader off, the DLL named); without
+  `Names.dll` and `Numbers.dll` (both named, "are missing (build them"); without `Match.dll` (a message names it and its build, OK closes the app); Edit Rates and Create Rate open and close; Create Rate's suggestion for an unlisted name (`NotListed`: "Chaos Orx" and "Divine Orx" get Chaos and Divine Orb, "Qqqq Wwww" none; seen failing at a threshold of 0.95); the window
   shows only once the start-up is over (20000 extra fetched pairs slow `LoadApi` down; caught at the first moment it
   shows, by pid, the window already has its start text and filled table; seen failing without the fix).
 - **Not covered:** a press of Fetch Rates (network and the history download), the Help button's browser, F6 and
   calibration (need the game), the New item window (needs a screen read).
 - **Checked once that it catches a fault:** with the start-up fetch made to report (`FetchRates(BtnFetch)`), the
   start-up and no-reader tests failed; restored after.
-- **Start-up race (fixed in the app):** `BuildWindow` showed the main window before `LoadApi`, `LoadRates` and the
-  first `RenderTable` ran, and the start text was set last; it is now built hidden and shown at the end of the start-up. Tests that read or clicked the window as soon as it appeared
-  failed now and then (the route rows in `Test_MaxTrades`; Edit Rates' "3 of 3 rates" once). A probe that read the
-  table at the first sight of the window got 0 rows once in 8 starts, and 2 rows every time once the start text was
-  there. `WaitApp` still waits for it, as a guard; `Test_ShownWhenReady` covers the app's order.
+- **Start-up order:** the window is built hidden and shown at the end of the start-up, after `LoadApi`, `LoadRates`
+  and the first `RenderTable`; `Test_ShownWhenReady` covers that order. `WaitApp` also waits for the start text, which
+  is set last, as a guard for every test that reads or clicks the window.
 - **Keyboard and mouse:** a key pressed during a run reaches the app's window when it has the focus (a letter picks
   another item in the Buy list, an arrow another route), so it can fail a test. They can't be blocked without admin
   rights; instead `RunUITests.ahk` installs the keyboard and mouse hooks, and `Isolated` adds a note to a failure when

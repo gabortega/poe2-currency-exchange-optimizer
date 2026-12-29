@@ -1,6 +1,6 @@
 # AutoHotkey on Windows: every script loads, then the unit tests of Routing.ahk and Core.ahk (tests\RunCoreTests.ahk).
-# In ci.yml: every push and pull request, at the same time as screen-tests.yml; the UI tests wait for both. The Python
-# linters and the docs build are in docs.yml, so a docs problem doesn't hold up the app.
+# In ci.yml: every push and pull request, after c-lint.yml, at the same time as screen-tests.yml; the UI tests wait
+# for both. The Python linters and the docs build are in docs.yml, so a docs problem doesn't hold up the app.
 name: Core tests
 
 on:
@@ -74,6 +74,14 @@ jobs:
           $output | Out-Host
           Remove-Item "tests\WarnCheck.ahk"
           if ($LASTEXITCODE -or $output -match "Warning|Error") { throw "The unit tests load with warnings" }
+
+      # Match.dll, the item-name matching that Core.ahk calls (src/Lib/Match.c), with MSVC, which the runner has. Build
+      # output, never committed; the unit tests exit with code 2 without it.
+      - name: Build the DLLs
+        timeout-minutes: 5
+        run: |
+          cmd /c ".\Build-DLLs.cmd"
+          if ($LASTEXITCODE) { throw "Build-DLLs.cmd failed (exit code $LASTEXITCODE)" }
 
       - name: Run the unit tests
         timeout-minutes: 5

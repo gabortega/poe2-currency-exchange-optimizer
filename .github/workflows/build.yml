@@ -1,10 +1,11 @@
-# Compiles the app into PoE2-CX-Optimizer.exe with Ahk2Exe, the official AutoHotkey compiler, and uploads the folder to
-# run it from as an artifact. A tag such as v1.0.0 also publishes it as a zip on a GitHub release.
+# Compiles the app with screen capture into PoE2-CX-Optimizer.exe with Ahk2Exe, the official AutoHotkey compiler, and
+# uploads the folder to run it from as the PoE2-CX-Optimizer artifact. A tag such as v1.0.0 also publishes it as a zip
+# on a GitHub release. build-no-screen-capture.yml builds the other package at the same time.
 # The exe needs no AutoHotkey installed: Build-Content is compiled too, and the app runs Build-Content.exe when it is
 # compiled itself (RequireContent, src/Lib/Icons.ahk).
 # The last stage of ci.yml: on main, pull requests, v* tags and by hand, once the tests (and, on main and tags, the UI
 # tests) passed. The caller grants contents: write for the release job.
-name: Build
+name: Build with screen capture
 
 on:
   workflow_call:
@@ -14,7 +15,7 @@ permissions:
 
 jobs:
   compile:
-    name: Compile to .exe
+    name: Compile to .exe with screen capture
     runs-on: windows-latest
     timeout-minutes: 15
     defaults:
@@ -43,21 +44,21 @@ jobs:
 
       # Ahk2Exe is a windowed program: /silent sends its messages to standard output instead of a dialog, and
       # Start-Process -Wait waits for it. The folder layout is the one the app expects next to its exe.
-      # Two app exes in one folder: with the screen reader, and without it (Lib\Screen\Reader.ahk is an
-      # optional #Include "*i ...": the folder is removed from the checkout before that build). Both use the same data files and content.
       - name: Compile
         timeout-minutes: 5
         run: |
           $out = Join-Path $env:RUNNER_TEMP "PoE2-CX-Optimizer"
           New-Item -ItemType Directory -Force "$out\Content" | Out-Null
+          # The DLLs beside the exe (MSVC, which the runner has; only KERNEL32.dll needed at run time): Match.dll, which
+          # the app needs to start, and the screen reader's Pixels.dll, Names.dll and Numbers.dll.
+          cmd /c ".\Build-DLLs.cmd" "$out"
+          if ($LASTEXITCODE) { throw "Build-DLLs.cmd failed (exit code $LASTEXITCODE)" }
           $log = Join-Path $env:RUNNER_TEMP "ahk2exe.log"
           $jobs = @(
             @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer.exe"),
-            @("src\Content\Build-Content.ahk", "$out\Content\Build-Content.exe"),
-            @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer-no-screen-capture.exe", "src\Lib\Screen")
+            @("src\Content\Build-Content.ahk", "$out\Content\Build-Content.exe")
           )
           foreach ($job in $jobs) {
-            if ($job.Count -gt 2) { Remove-Item -Recurse $job[2] }
             $arguments = @("/in", $job[0], "/out", $job[1], "/base", "$env:AHK_DIR\AutoHotkey64.exe",
                            "/icon", "src\Content\App.ico", "/silent", "verbose")
             $process = Start-Process "$env:AHK_DIR\Compiler\Ahk2Exe.exe" -ArgumentList $arguments -Wait -PassThru `
@@ -95,13 +96,13 @@ jobs:
       - name: Zip and publish
         env:
           GH_TOKEN: ${{ github.token }}
+          PACKAGE: PoE2-CX-Optimizer
         run: |
-          zip -r "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" PoE2-CX-Optimizer
+          zip -r "${PACKAGE}-${GITHUB_REF_NAME}.zip" "$PACKAGE"
           # A release made by hand on GitHub (which creates the tag) keeps its notes: the zip is only attached to it.
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" \
-              --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" "PoE2-CX-Optimizer-${GITHUB_REF_NAME}.zip" \
-              --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+          # build-no-screen-capture.yml publishes at the same time: if it created the release first, attach to it.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+             || ! gh release create "$GITHUB_REF_NAME" "${PACKAGE}-${GITHUB_REF_NAME}.zip" \
+                  --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes; then
+            gh release upload "$GITHUB_REF_NAME" "${PACKAGE}-${GITHUB_REF_NAME}.zip" --repo "$GITHUB_REPOSITORY" --clobber
           fi

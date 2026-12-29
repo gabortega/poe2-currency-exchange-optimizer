@@ -14,7 +14,14 @@
 
 #Requires AutoHotkey v2.0
 
-global Reader := {read: ReadExchange, calibrate: Calibrate, showBoxes: ShowBoxes, prepare: PrepareReader}
+; Three DLLs run the reader's loops: Pixels.dll the pixels, Names.dll the letters, Numbers.dll the digits (Pixels.c,
+; Names.c, Numbers.c, built here by Build-DLLs.cmd at the repository's root, or by CI next to the exe). Without any of
+; them the reader is off, as without this folder, and the start text names the missing ones (ScreenDllMissing).
+global ScreenDllMissing := ""
+for dll in ["Pixels", "Names", "Numbers"]
+    if !DllCall("LoadLibrary", "str", (A_IsCompiled ? A_ScriptDir : A_LineFile "\..") "\" dll ".dll", "ptr")
+        ScreenDllMissing .= (ScreenDllMissing = "" ? "" : ", ") dll ".dll"
+global Reader := ScreenDllMissing != "" ? 0 : {read: ReadExchange, calibrate: Calibrate, showBoxes: ShowBoxes, prepare: PrepareReader}
 
 #Include "%A_LineFile%\..\Constants.ahk"
 #Include "%A_LineFile%\..\Names.ahk"
@@ -28,6 +35,9 @@ for shape in LetterShapes
     shape[2] := StrSplit(shape[2])
 for shape in KeyDigitShapes
     shape[2] := StrSplit(shape[2])
+; And packed for Names.dll and Numbers.dll, once.
+global LetterPack := ShapePack(LetterShapes), DigitPack := DigitShapePack()
+global LetterTable := ShapeTablePack(LetterPack, LetterShapes.Length), DigitTable := ShapeTablePack(DigitPack, DigitPack.Size // 88, MaxShapeError)
 
 LoadNamePrints()
 
@@ -86,6 +96,9 @@ DoRead() {
         comp   := ReadRows(frame, boxes["comp"], boxes["compStock"], ch / 1080)
         noAvail := IsBlank(frame, boxes["avail"], ch / 1080)     ; "No Available Trades"
         noComp  := IsBlank(frame, boxes["comp"], ch / 1080)      ; "No Competing Trades"
+        ; Market Ratio says "No Stock" (the keyboard layout's picture of it fits this layout too: all 183 saved pictures
+        ; without a ratio matched it, none with one): the lists are loaded, not still loading.
+        noStock := !market && LooksLike(frame, boxes["market"], NoStockPrint, ch / 1080)
         if (!market && !HasFirst(avail) && !noAvail) {
             SetStatus("No ratio found (" cw "x" ch "). Saved what I saw as PoE2-CX-Optimizer-Debug.png next to the script.")
             SaveDebug(frame)
@@ -114,7 +127,9 @@ DoRead() {
         DllCall("DeleteObject", "ptr", frame)
     }
 
-    if (noAvail && noComp) {
+    ; Both lists empty: stored as no trades either way only when Market Ratio says "No Stock"; otherwise the lists may
+    ; still be loading, and storing no trades would hide the pair's routes.
+    if (noAvail && noComp && !noStock) {
         SetStatus("No trades listed for " want " and " have ". Nothing changed. If the lists were still loading, press " KeyRead " again.")
         return
     }

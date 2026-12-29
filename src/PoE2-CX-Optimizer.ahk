@@ -103,6 +103,7 @@ global GoldCap      := LoadGoldCap()         ; its limit: routes costing more le
 
 ; The screen reader is optional. Screen\Reader.ahk fills in Reader; without it, Reader stays 0.
 global Reader       := 0
+global ScreenDllMissing := ""                 ; Screen\Reader.ahk names its missing DLLs here (Pixels, Names, Numbers)
 global StartUpLeft  := 0                       ; start-up tasks still running; the window is greyed out until 0
 ; An explicit path, not <Screen\Reader>: *i would also hide a library name it did not resolve, and the
 ; screen reader would then be off without an error.
@@ -115,6 +116,11 @@ CoordMode "ToolTip", "Screen"
 try DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 
 try TraySetIcon(A_ScriptDir "\Content\App.ico")  ; tray, and the windows opened after this
+if MatchMissing {                             ; Match.dll matches item names (Core.ahk): nothing could be named without it
+    MsgBox("Match.dll, the item-name matching, is missing" (A_IsCompiled ? " from the program's folder. Use a release, which includes it."
+        : " from the Lib folder. Build it with Build-DLLs.cmd, at the root of the repository, or use a release."), "PoE2 CX Optimizer", "Iconx")
+    ExitApp
+}
 LoadItems()
 RequireContent()                              ; builds a missing item list or icons, offers an update in a new league
 LoadRateGap()

@@ -18,7 +18,7 @@ global OwnFirst := 10, StaleTyped := 60, StaleApi := 120
 ; tested here calls none of them, so a test that reached one fails instead of passing on a stand-in.
 global GameTitle := ""                          ; IniPath, KeyRead, RowsUsed: CoreTests.ahk's
 ; No icons here (Content\Icon is built on the user's machine, not on CI): IconGroup finds none, so names are read by
-; their letters alone. The ScreenIcon*Tests.ahk files, run with the UI tests, check the pictures.
+; their letters alone. The item-picture tests (UseContent) load the real item list and icons for their run.
 global ItemIds := Map(), IconFolder := A_Temp "\PoE2-CX-Optimizer-tests-no-icons"
 
 ; Explicit paths from this file (A_LineFile), so it works whichever script includes it; a file included twice loads once.

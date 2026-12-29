@@ -18,13 +18,19 @@ here.
 
 ## Why not ordinary text recognition?
 
-*OCR* (optical character recognition) is the general technique of turning a picture of text into text. General OCR
-library was tried first and returned nothing for the game's text: its digits hang at different heights, its
-names mix capitals and small capitals, and the text sits on a textured background. So the reader is written for this one
+*OCR* (optical character recognition) is the general technique of turning a picture of text into text. A general OCR
+library returns nothing for the game's text: its digits hang at different heights, its names mix capitals and small
+capitals, and the text sits on a textured background. So the reader is written for this one
 window and this one font. It compares each character with stored pictures of the game's own letters and digits, its
 *glyph data*, and picks the closest.
 
+The comparing is done by compiled C code, three DLLs in `Lib/Screen/` (see
+[Installation](installation.md#requirements)): on the saved pictures, a whole read takes about 8 to 10 ms on average
+in the keyboard-and-mouse layout and 14 to 16 ms in the controller one.
+
 ## From key press to rates
+
+![One press of F6, from the key to a stored pair or to a message](assets/diagrams/screen-reading-flow.gv.png)
 
 1. **Find the window.** The reader looks for the window titled `Path of Exile 2` and measures its inner area.
 2. **Pick the boxes.** Every part it reads has a *box*, a rectangle on the screen. The built-in boxes were measured at
@@ -68,6 +74,8 @@ thousands: `2.812` is 2812, `23.75` is 23.75.
 
 Names take three steps, in both layouts.
 
+![How one item name is found: name picture, item picture, letters, then the New item window](assets/diagrams/name-reading.gv.png)
+
 **A known picture of the name first.** For a name seen before, the reader compares a small picture of the whole name (its width
 and a 64×11 grid) with the ones it knows: four common orbs are built in, and every name confirmed in the New item
 window is added. This is fast and exact. Two names of the same width that differ only in a level (`Level 13` and
@@ -77,8 +85,8 @@ window is added. This is fast and exact. Two names of the same width that differ
 `Content/Icon/` (see [Item list and icons](content.md)). The reader shrinks the one on screen and every stored icon to
 16×16 colours and compares them. The icon on screen points to a *group*: the items whose icon looks the same. Most
 items are alone in their group; items that share their art fall together (Chaos, Greater and Perfect Chaos Orb; every
-level of a gem; the Zarokh's Reliquary Keys). On the saved controller screenshots, the right item was in its group for
-every one of the 246 names. A group of one names the item at once. Without icons, or for an item the list
+level of a gem; the Zarokh's Reliquary Keys). On the saved pictures of both layouts, the right item is in its group
+for every name whose picture isn't covered. A group of one names the item at once. Without icons, or for an item the list
 doesn't have yet, no group is found, and the letters choose among every known item, as below.
 
 **The tier badge.** Greater and Perfect orbs have the same art as the base orb; the game tells them apart by a small
@@ -106,11 +114,43 @@ crossbar left as a hyphen), never join two words. A real hyphen, as in `RAVEN-TO
 
 ### Turning the letters into an item
 
-The letters read are compared with the names of the group (or of the whole item list, `Content/Items.jsonl`) by
-*similarity*: the share of letters that match after the fewest changes, from 0 to 1. A name needs a similarity of at
-least 0.82, and its first word must be alike too, so a *Lesser* item is never taken for a *Greater* one. Punctuation and
-accents don't count against a name. Within a group, a poor reading is still enough when it's clearly closer to one name
-than to the others: at least 3 changes closer (`CHROS OFB` picks Chaos Orb over Greater and Perfect Chaos Orb).
+The letters read are compared with the names of the group (or of the whole item list, `Content/Items.jsonl`) by *fuzzy
+matching*: finding the closest name even when a few letters are wrong. `FuzzyMatcher` in `Lib/Core.ahk` prepares the
+names; the matching itself is C, in `Lib/Match.dll` (from `Lib/Match.c`), which the tool needs to start (see
+[Installation](installation.md#requirements)).
+
+![How fuzzy matching turns the letters read into an item, or into a question](assets/diagrams/fuzzy-matching.gv.png)
+
+- **Edit distance.** The *edit distance* between two texts is the fewest single-letter changes (a letter replaced,
+  dropped or added) that turn one into the other, ignoring capitals. `BEXR IDOL` is 1 edit from *Bear Idol* (X for A)
+  and 2 from *Boar Idol* (X for A, E for O).
+- **Similarity** turns that into a share from 0 to 1: 1 minus the edits divided by the longer text's length. `BEXR
+  IDOL` against *Bear Idol* is 1 − 1/9 = 0.89; against *Boar Idol*, 1 − 2/9 = 0.78.
+- **Two passes.** Each name is compared twice: as given, and with both sides reduced to letters, digits and spaces
+  (accents dropped, any other mark a space). The better score counts, so a misread apostrophe, colon, bracket or accent
+  costs nothing.
+- **The first word must be alike too** (a similarity of at least 0.6), so a *Lesser* item is never taken for a
+  *Greater* one.
+- **A name needs a similarity of at least 0.82**, and the best one wins.
+- **Unclear when another name is close.** If the best name isn't an exact match and another name is at most one edit
+  further, one misread letter could have chosen either: the match is *unclear*, and the New item window asks.
+  `BEXR IDOL` is unclear (Bear Idol 1 edit, Boar Idol 2), even though Bear Idol scores higher. Every name counts here,
+  whatever its first word.
+
+Within a group, a poor reading is still enough when it's clearly closer to one name than to the others: at least 3
+changes closer (`CHROS OFB` picks Chaos Orb over Greater and Perfect Chaos Orb).
+
+Why does speed matter? Without a group, a reading is compared with all 728 names, each up to twice, and working out
+every edit distance in full is slow. Two shortcuts give the same answers in a fraction of the time:
+
+- **Stop early.** A name can only win while its edit distance stays under the bar it must beat, so the count stops as
+  soon as a name can't get there. Only the letters close to the matching position in the other name are compared: a
+  letter many places away would already cost too many edits.
+- **Prepare each name once.** The lowercase and letters-only forms of each name, and its first word, are made the
+  first time the name is seen and kept for later readings.
+
+Both shortcuts run in C. Against the 728 names, a misreading takes about 1 ms on average (153 made-up misreadings of
+real names).
 
 | Reading | What happens |
 |---|---|
@@ -156,7 +196,9 @@ Some readings change nothing or are refused:
   The status line says which side's picture is covered and that the reader needs to see both pictures clearly; nothing
   is stored and nothing is asked. Moving the cursor or the tooltip away and pressing F6 again reads the pair. Every
   clear picture saved matched an icon; an item the item list doesn't have yet would get the same message.
-- **Both lists empty:** nothing is stored, since the lists may still have been loading.
+- **Both lists empty:** when the Market Ratio says *No Stock*, nobody trades the pair either way, and that's stored
+  for both directions (the status line says nobody is offering or buying). Otherwise the lists may still be loading:
+  nothing is stored, and the status line asks for another press of **F6**.
 - **No ratio at all, or an unknown pair:** nothing is stored, and the picture is saved as `PoE2-CX-Optimizer-Debug.png`
   next to the tool, to show what the reader saw.
 - **Competing Trades unreadable:** a saved rate for that direction is deleted rather than kept, since an old value
@@ -171,7 +213,9 @@ while the mouse is over the Market Ratio. So, in that layout:
 
 - **Hold the mouse over the Market Ratio, then press F6.** Without the popup, the status line asks for it, and nothing
   is stored. When nobody offers the item, the Market Ratio says *No Stock* and no popup shows: that's stored as
-  nobody offering, as in the controller layout.
+  nobody offering, as in the controller layout. While the game still shows *Retrieving Info...* there, the reader
+  finds neither a ratio nor *No Stock*: nothing is stored, and the picture is saved as `PoE2-CX-Optimizer-Debug.png`.
+  Pressing **F6** again once the ratio shows reads the pair.
 - **The layout is told apart by its "I Want" label**, compared with a stored picture of it.
 - **No item chosen yet:** a side that says *Click to Select* (in dim text, which no item name uses) has nothing to
   read; the status line says which side to choose, and nothing is stored.
@@ -187,13 +231,12 @@ while the mouse is over the Market Ratio. So, in that layout:
 ## Gold costs
 
 Gold costs come from the item list, which takes them from PoE2DB (see [Item list and icons](content.md)): every item
-listed has one. The screen isn't read for them, and a `[Gold]` section left in the `.ini` by an older version is
-ignored.
+listed has one. The screen isn't read for them.
 
 ## How the reader is tested
 
-The tests read 260 pictures of the Currency Exchange, cut from screenshots taken at 1920×1080 with the controller
-layout (`tests/fixtures/exchange/gamepad/`), and 367 with the keyboard-and-mouse layout
+The tests read 262 pictures of the Currency Exchange, cut from screenshots taken at 1920×1080 with the controller
+layout (`tests/fixtures/exchange/gamepad/`), and 371 with the keyboard-and-mouse layout
 (`tests/fixtures/exchange/keyboard/`). For each picture, they check every number the reader takes from it, that the
 empty rows read as empty, and both item names; the expected values are typed from the screenshots, never copied from a
 run of the reader. The tests of the item pictures need the item list and icons, built on the user's computer; the

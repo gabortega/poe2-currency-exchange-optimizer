@@ -21,7 +21,12 @@ UITests := [
     UiTest("Invalid hotkey: Use default keys resets them and restarts", Test_KeysDefault),
     UiTest("Invalid hotkey: OK closes the app", Test_KeysOk),
     UiTest("Without Lib\Screen: the title says so, Calibrate and Show boxes are off", Test_NoReader),
+    UiTest("Without Lib\Screen\Pixels.dll: the reader is off and the status line names the DLL", Test_NoPixels),
+    UiTest("Without Lib\Screen\Names.dll and Numbers.dll: the reader is off and the status line names both", Test_NoLetterDigitDlls),
+    UiTest("Without Lib\Match.dll: a message names the DLL and its build, and the app doesn't start", Test_NoMatch),
+    UiTest("F7 toggles between the app and the game: front, then hidden with the focus on the game", Test_ToggleFocus),
     UiTest("Edit Rates and Create Rate open and close", Test_EditRates),
+    UiTest("Create Rate: an unlisted name gets the closest one suggested, or none (FuzzyMatcher, 0.6)", Test_CreateSuggestion),
     UiTest("Max gold per trade: centred with Average, hides dearer routes, keeps the direct trade, is remembered", Test_MaxGold),
     UiTest("No Exclude column; the picked route in detail, its trades lined up, the trade that runs short", Test_RouteDetails),
     UiTest("The window shows only once the start-up is over: table filled, start text set", Test_ShownWhenReady),
@@ -215,8 +220,8 @@ Test_SettingsWritten() {
         , ["DefaultSell", "Chaos Orb"]]
     for setting in defaults
         Expect(IniValue(dir, "Settings", setting[1]), setting[2], setting[1])
-    ; MinEdge left [Settings] with the recommendation it decided: the table's order picks the route now.
-    Expect(IniValue(dir, "Settings", "MinEdge"), "<missing>", "MinEdge is no longer a setting")
+    ; MinEdge is internal (PickRoute's margin, which the window doesn't use): the table's order picks the route.
+    Expect(IniValue(dir, "Settings", "MinEdge"), "<missing>", "MinEdge is not a user setting")
     ExpectTrue(InStr(IniText(dir), "[Settings]", true), "section spelled [Settings]")
 }
 
@@ -284,6 +289,43 @@ Test_NoReader() {
     ExpectTrue(HasText(win, "^Screen capture is disabled"), "the status line says why")
     Sleep 2000
     ExpectFalse(FileExist(dir "\Content\Grids.bin"), "no icon grids made without the reader")
+}
+
+; The screen reader needs Pixels.dll (its pixel loops, built from Pixels.c): without it, the app starts as without
+; Lib\Screen, and the start text says which file is missing and how to build it.
+Test_NoPixels() {
+    dir := NewApp()
+    FileDelete(dir "\Lib\Screen\Pixels.dll")
+    Start(dir)
+    win := WaitApp(dir, AppTitle " - screen capture and F6 hotkey disabled")
+    ExpectFalse(ControlGetEnabled(Button(win, "Calibrate")), "Calibrate off")
+    ExpectTrue(HasText(win, "^Screen capture is disabled.*Pixels\.dll.*Build-DLLs\.cmd"), "the status line names the DLL and its build")
+}
+
+; The reader's other two DLLs (Names.dll for letters, Numbers.dll for digits) count as Pixels.dll does: without them the
+; app starts as without Lib\Screen, and the start text names every missing one ("are", "them" for two).
+Test_NoLetterDigitDlls() {
+    dir := NewApp()
+    FileDelete(dir "\Lib\Screen\Names.dll")
+    FileDelete(dir "\Lib\Screen\Numbers.dll")
+    Start(dir)
+    win := WaitApp(dir, AppTitle " - screen capture and F6 hotkey disabled")
+    ExpectFalse(ControlGetEnabled(Button(win, "Calibrate")), "Calibrate off")
+    ExpectTrue(HasText(win, "^Screen capture is disabled.*: Names\.dll, Numbers\.dll, the screen reader's compiled code, are "
+        . "missing \(build them with Build-DLLs\.cmd"), "the status line names both DLLs and their build")
+}
+
+; Match.dll matches the item names (Core.ahk, Match.c) and is required: without it, the app says which file is missing
+; and how to build it, then closes on OK, before its window or anything else.
+Test_NoMatch() {
+    dir := NewApp()
+    FileDelete(dir "\Lib\Match.dll")
+    pid := Start(dir)
+    message := WaitWindow(AppTitle " ahk_class #32770", dir)
+    ExpectTrue(HasText(message, "^Match\.dll, the item-name matching, is missing from the Lib folder\. Build it with Build-DLLs\.cmd")
+        , "the message names the DLL and its build")
+    Press(message, "OK")
+    ExpectTrue(ProcessWaitClose(pid, 10) = 0, "the app closes")
 }
 
 ; The route through Divine costs gold (Items.jsonl), so a limit of 1 leaves the direct trade alone.
@@ -385,6 +427,66 @@ Test_EditRates() {
     Press(rates, "Cancel")
     WaitGone(rates)
     ExpectTrue(WinExist(win), "the main window stays")
+}
+
+; F7 (KeyToggle, ToggleWindow in UI\MainWindow.ahk) toggles between the app and the game: from another app, it brings
+; the window to the front; pressed again, it hides the window and gives the focus to the game, not back to that app.
+; The game and the other app are windows of this runner: the copy's GameTitle is set to the stand-in's title, so the
+; test needs no game (CI has none) and never touches a real one. The copy toggles with Ctrl+Alt+F12: a copy of the app
+; the user runs would take F7 first.
+Test_ToggleFocus() {
+    dir := NewApp("[Settings]`nKeyToggle=^!F12`n"), standIn := "UI test - the game"
+    script := dir "\PoE2-CX-Optimizer.ahk", text := FileRead(script, "UTF-8")
+    patched := StrReplace(text, 'global GameTitle  := "Path of Exile 2"', 'global GameTitle  := "' standIn '"')
+    ExpectTrue(patched != text, "the copy's GameTitle set to the stand-in's title")
+    FileOpen(script, "w", "UTF-8-RAW").Write(patched)
+    Start(dir)
+    win := WaitApp(dir)
+    game := Gui("-MinimizeBox", standIn), other := Gui("-MinimizeBox", "UI test - another app")
+    game.Show("w300 h120"), other.Show("w300 h120")
+    SendLevel 1                                     ; an AutoHotkey hotkey ignores keys another script sends at level 0
+    try {
+        WinActivate(other.Hwnd)
+        ExpectTrue(WinWaitActive(other.Hwnd, , 5), "another app has the focus")
+        Send("^!{F12}")
+        ExpectTrue(WinWaitActive(win, , 5), "F7: the window comes to the front")
+        ; The hotkey's thread still runs a moment after the window is active (WinActivate's SetWinDelay, 100 ms by
+        ; default), and a press of the same hotkey meanwhile is dropped (one thread a hotkey): wait, as a person would.
+        Sleep 500
+        Send("^!{F12}")
+        ExpectTrue(WinWaitActive(game.Hwnd, , 5), "F7 again: the focus goes to the game, not back to the other app")
+        ExpectTrue(WinWaitClose(win, , 5), "F7 again: the window hides")   ; after the game is active (ToggleWindow)
+    } finally
+        game.Destroy(), other.Destroy()
+}
+
+; Save with a name not in the list: NotListed (UI\CreateRate.ahk) names the closest item, at a similarity of 0.6 or
+; more. Worked out by hand: "Chaos Orx" is 1 edit in 9 from Chaos Orb (0.89), "Divine Orx" 1 in 10 from Divine Orb
+; (0.9); "Qqqq Wwww" is near nothing, and its first word like no item's. The only use of FuzzyMatcher outside the
+; screen reader, so it also runs in the version without Lib\Screen.
+Test_CreateSuggestion() {
+    dir := NewApp()
+    Start(dir)
+    win := WaitApp(dir)
+    Press(win, "Edit Rates")
+    rates := WaitWindow("Edit Rates", dir)
+    Press(rates, "Create")
+    create := WaitWindow("Create Rate", dir)
+    for check in [["Chaos Orx", "", 'There is no item called "Chaos Orx" \(Buying\)\. Did you mean "Chaos Orb"\?$'],
+                  ["Qqqq Wwww", "", 'There is no item called "Qqqq Wwww" \(Buying\)\. Choose one from the list\.$'],
+                  ["Chaos Orb", "Divine Orx", 'There is no item called "Divine Orx" \(Selling\)\. Did you mean "Divine Orb"\?$']] {
+        ControlSetText(check[1], "ComboBox1", create)
+        ControlSetText(check[2], "ComboBox2", create)
+        Press(create, "Save")
+        message := WaitWindow(AppTitle " ahk_class #32770", dir, 10)   ; the MsgBox over Create Rate
+        ExpectTrue(HasText(message, check[3]), check[1] " / " check[2] ": " check[3])
+        Press(message, "OK")
+        WaitGone(message)
+    }
+    Press(create, "Close")
+    WaitGone(create)
+    Press(rates, "Cancel")
+    WaitGone(rates)
 }
 
 ; The main window used to show before the start-up had loaded the rates and filled the table, so a click there (the

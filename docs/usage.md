@@ -31,12 +31,14 @@
     (the start-up fetch never does), which takes a while the first time: the button reads **Stop** meanwhile, and
     pressing it stops that download while keeping the rates already fetched.
 
-**F7** shows or hides the window. **F6** only works while the game window is active, so pressing it anywhere else does
+**F7** toggles between the tool and the game: it brings the tool's window to the front, and pressed again hides it
+and puts the game back in front (or, when the game isn't running, the app that was in use). **F6** only works while the game window is active, so pressing it anywhere else does
 nothing. A *hotkey* like these is a key the tool listens for even while another program has the focus.
 
-The screen is read only when **F6** is pressed; nothing reads it in the background. The reader only understands the
-controller (gamepad) layout of the Currency Exchange. The keyboard-and-mouse layout isn't supported yet: with it, rates
-come from **Fetch Rates** or **Edit Rates > Create**.
+The screen is read only when **F6** is pressed; nothing reads it in the background. The reader understands both
+layouts of the Currency Exchange: the controller (gamepad) one, shown below, and the keyboard-and-mouse one, where the
+mouse has to rest on the Market Ratio while **F6** is pressed (see
+[The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)).
 
 ### What the Currency Exchange shows
 
@@ -126,7 +128,7 @@ of *market depth*: the price for 5 items isn't the price for 500.
 
 The rates view holds every rate the tool knows, whether read from the screen, typed or fetched from GGG. Each row is one
 direction of one pair: the item bought, the item sold, the best and the averaged ratio, the stock, the gold per unit,
-the age and the source. It's the place to check where a number came from, fix or remove a wrong rate, or keep a doubtful
+the group of the item bought, the age and the source. It's the place to check where a number came from, fix or remove a wrong rate, or keep a doubtful
 one out of every route with **Exclude?**. The search box narrows the list (the example shows the 366 rates that involve
 Divine Orbs), and the filter button next to it picks which columns are searched.
 
@@ -150,8 +152,8 @@ excluded. To use a rate of one's own for such a pair, create one with **Create**
 ![Create Rate](assets/screenshots/create-rate.png)
 
 The create rate view is the manual version of the screen reader: it stores what the Currency Exchange shows for a pair, typed in by hand.
-It comes in handy when screen reading isn't available (the keyboard-and-mouse layout, or the version without screen
-capture), or to enter a rate worked out elsewhere, such as one seen on a trade site or calculated by hand. A typed
+It comes in handy when screen reading isn't available (the version without screen capture, or a window shape the
+reader doesn't cover), or to enter a rate worked out elsewhere, such as one seen on a trade site or calculated by hand. A typed
 rate counts as an own rate, so a route built on it carries no warning about GGG's averages in its details.
 
 The create rate view takes the two items, the first row of **Available Trades** (ratio and stock), and optionally the first row of
@@ -201,8 +203,8 @@ A dim sheet covers the game during calibration, so no click reaches the game. Th
 The `Lib/Screen/` folder (the screen reading logic) is optional. Without it, **F6**, **Calibrate** and **Show boxes** are switched off, the window's
 title says so, and rates come from **Fetch Rates** or **Edit Rates > Create**.
 
-That's why the tool comes in two versions. Each release has `PoE2-CX-Optimizer.exe` with screen capture, and
-`PoE2-CX-Optimizer-no-screen-capture.exe`, built without `Lib/Screen/`, which never reads the screen at all
+That's why the tool comes in two versions, a zip each in every release: `PoE2-CX-Optimizer.exe` with screen capture,
+and `PoE2-CX-Optimizer-no-screen-capture.exe`, built without `Lib/Screen/` or its DLLs, which never reads the screen at all
 (see [Installation](installation.md#compiled-version)). For the script version, deleting or renaming `Lib/Screen/` does the
 same.
 

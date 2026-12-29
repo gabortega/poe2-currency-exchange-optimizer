@@ -20,7 +20,7 @@ ReadName(frame, box, iconBox, side, ch, &notSet := false, &covered := false, lev
     if (name != "")
         return name
     ; Not seen before. The item's picture first: a group of one is the answer, as NameFromLetters would give it, without
-    ; the letters (20 ms to 1.2 s a name; 227 of 502 named sides of the controller pictures). "Item Not Set" reads
+    ; the letters (227 of 502 named sides of the controller pictures). "Item Not Set" reads
     ; clearly and would pass as a new item; its empty slot looks like a dark icon (18 items matched it, never one), so
     ; it is caught from the letters below. The keyboard-and-mouse layout (levelDigits) shows "Click to Select" instead,
     ; caught before ReadName, and its letters fit poorly: there the digits come before them.
@@ -223,75 +223,36 @@ LetterParts(gray, w, h, cutoff) {
 
 ; Reads one shape as a single letter, or as two to four letters that touch. Digits only when digits is true: an item
 ; name has them in its level alone ("(Level 20)", 58 of the 728 items), and the 1 otherwise took the T of MASTERY.
+; In Names.dll (ReadPart, with SplitPart and MatchLetter: every cut, every letter shape; Names.c).
 ReadPart(gray, w, p, cutoff, digits := false) {
-    width := p.x2 - p.x1, cache := Map("digits", digits), best := {err: 999999, text: "?"}
-    Loop 4 {
-        n := A_Index
-        if (n > 1 && (width < 6 * n || best.err < 120))
-            break
-        if (width > 17 * n)
-            continue
-        hit := SplitPart(gray, w, p, p.x1, n, cutoff, cache)
-        err := hit.err // n + (n > 1 ? 60 : 0)
-        if (err < best.err)
-            best := {err: err, text: hit.text}
-    }
-    return best
+    text := Buffer(10, 0)
+    if ((err := DllCall("Names\ReadPart", "ptr", PicturePack(gray, w), "ptr", BoxPack(p), "ptr", LetterTable
+        , "int", cutoff, "int", digits ? 1 : 0, "ptr", text, "int")) < 0)
+        throw Error("Names.dll: out of memory")
+    return {err: err, text: StrGet(text, "UTF-16")}
 }
 
-SplitPart(gray, w, p, from, n, cutoff, cache) {
-    if (n = 1)
-        return MatchLetter(gray, w, p, from, p.x2, cutoff, cache)
-    best := {err: 999999, text: "?"}
-    x := from + 3, lastCut := Min(from + 17, p.x2 - 3 * (n - 1))
-    while (x <= lastCut) {
-        left := MatchLetter(gray, w, p, from, x, cutoff, cache)
-        if (left.err < best.err) {
-            right := SplitPart(gray, w, p, x, n - 1, cutoff, cache)
-            if (left.err + right.err < best.err)
-                best := {err: left.err + right.err, text: left.text right.text}
-        }
-        x += 1
+; Shapes as Names.dll and Numbers.dll read them, one after the other in the given order: the Shape of Glyph.h (88
+; bytes), its 80 levels, its width in twentieths of its height, its character. shapes: [character, levels, width]
+; (the levels a list or a string of digits).
+ShapePack(shapes) {
+    pack := Buffer(88 * Max(1, shapes.Length), 0)
+    for i, shape in shapes {
+        levels := shape[2] is Array ? shape[2] : StrSplit(shape[2])
+        for j, level in levels
+            NumPut("uchar", Integer(level), pack, (i - 1) * 88 + j - 1)
+        NumPut("int", shape.Length >= 3 ? shape[3] : 0, pack, (i - 1) * 88 + 80)
+        NumPut("ushort", Ord(shape[1]), pack, (i - 1) * 88 + 84)
     }
-    return best
+    return pack
 }
 
-; Compares the part of a shape between two columns with every known letter.
-MatchLetter(gray, w, p, from, to, cutoff, cache) {
-    key := from "-" to
-    if cache.Has(key)
-        return cache[key]
-    x1 := to, x2 := from, y1 := p.y2, y2 := p.y1
-    y := p.y1
-    while (y < p.y2) {
-        x := from
-        while (x < to) {
-            if (NumGet(gray, y * w + x, "uchar") > cutoff)
-                x1 := Min(x1, x), x2 := Max(x2, x + 1), y1 := Min(y1, y), y2 := Max(y2, y + 1)
-            x += 1
-        }
-        y += 1
-    }
-    best := {err: 999999, text: "?"}
-    if (x2 > x1 && y2 - y1 >= 8) {
-        grid := ShrinkShape(gray, w, {x1: x1, x2: x2, y1: y1, y2: y2}, 8, 10)
-        aspect := Min(60, (x2 - x1) * 20 // (y2 - y1))
-        for shape in LetterShapes {
-            if (IsDigit(shape[1]) && !cache.Get("digits", true))
-                continue
-            err := (aspect - shape[3]) ** 2
-            if (err >= best.err)
-                continue
-            for i, level in shape[2] {
-                err += (grid[i] - level) ** 2
-                if (err >= best.err)
-                    continue 2
-            }
-            best := {err: err, text: shape[1]}
-        }
-    }
-    cache[key] := best
-    return best
+; The ShapeTable of Glyph.h (16 bytes): count shapes packed by ShapePack (kept by the caller), and the error above
+; which none counts (digits only).
+ShapeTablePack(pack, count, maxError := 0) {
+    table := Buffer(16, 0)
+    NumPut("ptr", pack.Ptr, "int", count, "int", maxError, table)
+    return table
 }
 
 LoadNamePrints() {

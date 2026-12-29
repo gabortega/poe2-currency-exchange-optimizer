@@ -7,6 +7,8 @@
 
 #Requires AutoHotkey v2.0
 
+global IconPack := {grids: Buffer(1), coarse: Buffer(1)}   ; every icon's grid and coarse grid in a row (PackIconGrids)
+
 ; The names whose icon looks like the picture in box (within IconGroupGap of the best), [] if none is close enough,
 ; narrowed by the tier badge (TierFilter) when the box has one (IconBox).
 IconGroup(frame, box) {
@@ -14,17 +16,19 @@ IconGroup(frame, box) {
     DllCall("gdiplus\GdipCreateBitmapFromHBITMAP", "ptr", frame, "ptr", 0, "ptr*", &image := 0)
     grid := ImageGrid(image, box.x, box.y, box.w, box.h)
     DllCall("gdiplus\GdipDisposeImage", "ptr", image)
-    coarse := CoarseGrid(grid), scores := [], best := MaxIconError
-    for icon in IconGrids() {                       ; the full grids only where the coarse ones can still be close
-        limit := best + IconGroupGap
-        err := CoarseError(coarse, icon.coarse) > limit ? limit + 1 : GridError(grid, icon.grid, limit)
-        scores.Push({name: icon.name, err: err}), best := Min(best, err)
-    }
+    ; Every icon's error in one call (Pixels.dll, IconErrors): the full grids only where the coarse ones can still be close.
+    icons := IconGrids(), coarse := CoarseGrid(grid), errors := Buffer(8 * Max(1, icons.Length)), best := MaxIconError
+    set := Buffer(48, 0)                            ; the IconSet of Pixels.h
+    NumPut("ptr", IconPack.grids.Ptr, "ptr", IconPack.coarse.Ptr, "int", icons.Length, "int", grid.Size, "int", coarse.Size // 2, set)
+    NumPut("double", MaxIconError, "double", IconGroupGap, set, 32)
+    DllCall("Pixels\IconErrors", "ptr", grid, "ptr", coarse, "ptr", set, "ptr", errors)
+    Loop icons.Length
+        best := Min(best, NumGet(errors, (A_Index - 1) * 8, "double"))
     group := []
     if (best < MaxIconError)
-        for score in scores
-            if (score.err <= best + IconGroupGap)
-                group.Push(score.name)
+        Loop icons.Length
+            if (NumGet(errors, (A_Index - 1) * 8, "double") <= best + IconGroupGap)
+                group.Push(icons[A_Index].name)
     return box.HasOwnProp("badge") ? TierFilter(group, BadgeStrokes(frame, box.badge, box.k)) : group
 }
 
@@ -76,7 +80,19 @@ IconGrids() {
     if !(grids := LoadIconGrids(IconGridPath(), stamp)).Length
         if (grids := BuildIconGrids()).Length
             SaveIconGrids(IconGridPath(), stamp, grids)
+    PackIconGrids(grids)
     return grids
+}
+
+; The grids and coarse grids one after the other (IconPack), as IconErrors in Pixels.dll reads them.
+PackIconGrids(grids) {
+    global IconPack
+    size := IconGridSize * IconGridSize * 3, coarseSize := IconCoarseSize * IconCoarseSize * 3 * 2
+    IconPack := {grids: Buffer(Max(1, grids.Length * size)), coarse: Buffer(Max(1, grids.Length * coarseSize))}
+    for i, icon in grids {
+        DllCall("RtlMoveMemory", "ptr", IconPack.grids.Ptr + (i - 1) * size, "ptr", icon.grid, "uptr", size)
+        DllCall("RtlMoveMemory", "ptr", IconPack.coarse.Ptr + (i - 1) * coarseSize, "ptr", icon.coarse, "uptr", coarseSize)
+    }
 }
 
 ; Content\Grids.bin, beside the icon folder.
@@ -174,37 +190,22 @@ ImageGrid(image, x, y, w, h) {
 ; A grid summed into IconCoarseSize x IconCoarseSize blocks, per colour (sums of up to 16 x 255, as ushort). The
 ; difference of two block sums is never more than the differences inside the block, so CoarseError is never more than
 ; GridError: an icon too far on the coarse grid is too far on the full one, and needs no full comparison. The groups
-; are the same as without it, found faster.
+; are the same as without it, found faster. These three are in Pixels.dll (Coarse, CoarseDifference, Difference).
 CoarseGrid(grid) {
-    cells := IconGridSize // IconCoarseSize, coarse := Buffer(IconCoarseSize * IconCoarseSize * 3 * 2, 0)
-    Loop IconGridSize * IconGridSize {
-        x := Mod(A_Index - 1, IconGridSize), y := (A_Index - 1) // IconGridSize
-        at := ((y // cells * IconCoarseSize + x // cells) * 3) * 2, from := (A_Index - 1) * 3
-        Loop 3
-            NumPut("ushort", NumGet(coarse, at + (A_Index - 1) * 2, "ushort") + NumGet(grid, from + A_Index - 1, "uchar")
-                , coarse, at + (A_Index - 1) * 2)
-    }
+    coarse := Buffer(IconCoarseSize * IconCoarseSize * 3 * 2)
+    DllCall("Pixels\Coarse", "ptr", grid, "int", IconGridSize, "int", IconCoarseSize, "ptr", coarse)
     return coarse
 }
 
 ; The lower bound of GridError from two coarse grids, on the same scale (per colour value of the full grid).
 CoarseError(a, b) {
-    total := 0
-    Loop a.Size // 2
-        total += Abs(NumGet(a, (A_Index - 1) * 2, "ushort") - NumGet(b, (A_Index - 1) * 2, "ushort"))
-    return total / (IconGridSize * IconGridSize * 3)
+    sizes := Buffer(8)                              ; the IconSizes of Pixels.h: the full grid's values, the coarse sums
+    NumPut("int", IconGridSize * IconGridSize * 3, "int", a.Size // 2, sizes)
+    return DllCall("Pixels\CoarseDifference", "ptr", a, "ptr", b, "ptr", sizes, "double")
 }
 
 ; The average difference of two grids per colour value, 0 to 255. Stops once it is past limit: most icons are far.
-GridError(a, b, limit) {
-    total := 0, stop := limit * a.Size
-    Loop a.Size {
-        total += Abs(NumGet(a, A_Index - 1, "uchar") - NumGet(b, A_Index - 1, "uchar"))
-        if (total > stop)
-            return limit + 1
-    }
-    return total / a.Size
-}
+GridError(a, b, limit) => DllCall("Pixels\Difference", "ptr", a, "ptr", b, "int", a.Size, "double", limit, "double")
 
 ; GDI+ for the whole run: started once, at the first picture.
 StartGdiPlus() {

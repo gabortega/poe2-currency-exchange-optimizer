@@ -585,7 +585,10 @@ global Screens := [
     {file: "skill-gem-20-for-19", want: "UNCUT SKILL GEM (LEVEL 20)", have: "UNCUT SKILL GEM (LEVEL 19)", market: ""
         , avail: [], comp: []},
     {file: "skill-gem-19-for-20", want: "UNCUT SKILL GEM (LEVEL 19)", have: "UNCUT SKILL GEM (LEVEL 20)", market: ""
-        , avail: [], comp: []}
+        , avail: [], comp: []},
+    ; Bear and Boar Idol (29 December): one letter apart, the same picture; No Stock and No Competing Trades.
+    {file: "bear-idol-for-boar-idol-no-stock", want: "BEAR IDOL", have: "BOAR IDOL", market: "", avail: [], comp: []},
+    {file: "boar-idol-for-bear-idol-no-stock", want: "BOAR IDOL", have: "BEAR IDOL", market: "", avail: [], comp: []}
 ]
 
 ScreenReaderGamepadTests := [["Item names, letter by letter, on all pictures", Test_Names],
@@ -609,6 +612,10 @@ Test_Numbers(screen) {
     frame := LoadScreen(screen.file)
     try {
         Expect(Numbers(frame, "market"), screen.market, "Market Ratio")
+        ; Without a ratio, the game writes "No Stock" there ("Item Not Set" aside: no text); DoRead then stores both
+        ; directions as no trades when both lists are empty.
+        noStock := screen.market = "" && screen.want != "ITEM NOT SET" && screen.have != "ITEM NOT SET"
+        Expect(LooksLike(frame, BoxAt("market"), NoStockPrint, 1), noStock, "Market Ratio says No Stock")
         for list in [["avail", "availStock", screen.avail, "Available"], ["comp", "compStock", screen.comp, "Competing"]]
             Loop RowsUsed {
                 n := A_Index, what := list[4] " row " n
@@ -717,7 +724,7 @@ Test_IconNames(screen) {
             group := IconGroup(frame, icon)
             ExpectTrue(InGroup(side[2], group), side[1] ": " side[2] " among the picture's " group.Length " names")
             name := NameFromLetters(ReadLetters(frame, BoxAt(side[1]), 1), side[3], print, 1080, group.Length ? group : 0)
-            Expect(NameKey(name), NameKey(side[2]), side[1] ": named")   ; levels were asked about before (a user decision)
+            Expect(NameKey(name), NameKey(side[2]), side[1] ": named")   ; levels too, when spelled exactly (a user decision)
             Expect(Asked.Length, 0, side[1] ": nothing asked")
             Asked := []
         }
