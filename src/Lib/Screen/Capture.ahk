@@ -23,6 +23,25 @@ LoadBoxes(cw, ch) {
     return boxes
 }
 
+; The keyboard-and-mouse layout's boxes for this window size: KeyBoxes scaled, or 0 unless it is 16:9 (that layout
+; is not calibrated).
+KeyLayoutBoxes(cw, ch) {
+    if (Abs(cw / ch - 16 / 9) > 0.01)
+        return 0
+    k := ch / 1080, boxes := Map()
+    for name, b in KeyBoxes
+        boxes[name] := {x: Round(b[1] * k), y: Round(b[2] * k), w: Round(b[3] * k), h: Round(b[4] * k)}
+    return boxes
+}
+
+; The item's picture that goes with a name box (IconOffsets), moved and sized with it, calibrated boxes included, and
+; the tier badge in its corner (badge), with k to read it at its 1080p size.
+IconBox(nameBox, offset, k) {
+    x := nameBox.x + Round(offset[1] * k), y := nameBox.y + Round(offset[2] * k)
+    return {x: x, y: y, w: Round(offset[3] * k), h: Round(offset[3] * k), k: k
+        , badge: {x: x + Round(offset[4] * k), y: y + Round(offset[5] * k), w: Round(offset[6] * k), h: Round(offset[7] * k)}}
+}
+
 ; ================================================================ capture
 
 ; Screen copy first. If that is black, asks Windows for the game window's own picture.

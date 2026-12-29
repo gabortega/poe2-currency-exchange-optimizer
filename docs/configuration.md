@@ -52,7 +52,7 @@ with each extra step.
 
 The tool writes every other section itself, so those are best left alone: `[Options]` holds the remembered choices of
 the windows (such as the last Buy and Sell items, Loop, and the search columns of Edit Rates), `[Window]` the window
-position, `[Content]` the league seen at the last start, and `[Rates]`, `[Gold]`, `[Names]`,
+position, `[Content]` the league seen at the last start, and `[Rates]`, `[Names]`,
 `[LeagueStart]` and one section per screen size for calibration hold saved data. Section and key names are in
 *PascalCase* (every word capitalised, no spaces), the usual style for AutoHotkey programs; the `.ini` itself ignores
 case.
@@ -63,7 +63,7 @@ The tool writes these files next to `PoE2-CX-Optimizer.ahk`:
 
 | File | Content |
 |---|---|
-| `PoE2-CX-Optimizer.ini` | Settings, own rates, options, window position, calibration, gold costs read from the game |
+| `PoE2-CX-Optimizer.ini` | Settings, own rates, options, window position, calibration, learned name pictures |
 | `PoE2-CX-Optimizer-Excluded.txt` | Excluded rates, one direction per line |
 | `PoE2-CX-Optimizer-API.txt` | The last fetched hour |
 | `PoE2-CX-Optimizer-Debug.png` | The last screen area that could not be read |

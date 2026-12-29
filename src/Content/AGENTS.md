@@ -32,7 +32,9 @@ relative to its own folder, so both forms behave the same.
    `Items.jsonl.bak`. Fewer than 100 items found: stops without writing.
 3. **`DownloadIcons`**: one PNG per id, named after the id's last part (`Icon\CurrencyModValues.png` for the Divine
    Orb), from the item's `dds_file` art; items sharing art get a copy; 30 ms between downloads; five failures in a row
-   stop it. Writes `Icon\Complete.txt` with the item count when done.
+   stop it. Writes `Icon\Complete.txt` with the item count when done. The app adds `Grids.bin` beside `Items.jsonl`, the icons as the
+   screen reader compares them (`IconGrids` in `src/Lib/Screen/IconMatch.ahk`); it is made again when `Complete.txt`
+   or `Items.jsonl` changes, so it never needs deleting.
 
 **What the parser relies on** (a PoE2DB redesign breaks it):
 
@@ -61,7 +63,8 @@ One JSON object per line. The first line is metadata (`source`, `fetched`, `lice
 | `gold` | integer | gold charged per item bought |
 
 Read by `LoadItems` (`src/Lib/Core.ahk`) with regular expressions, line by line: keep one item per line and these exact
-key names. Gold costs read from the game (`[Gold]` in the `.ini`) override the file.
+key names. Its `gold` is the only gold cost the app uses (the screen isn't read for it; an old `[Gold]` in the `.ini` is
+ignored).
 
 ## Dependencies
 

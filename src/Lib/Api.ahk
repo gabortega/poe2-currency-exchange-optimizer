@@ -19,8 +19,8 @@ global Fetching := false                         ; a fetch is running
 ; The work runs on a timer of its own: AutoHotkey ignores clicks on a button while the
 ; function started by its last click is still running, so Stop would never arrive.
 ; manual: false at start-up, which loads the last hour only, quietly: no history, and the
-; status line keeps the start text.
-FetchRates(button, manual := true) {
+; status line keeps its text. done: called when the fetch is over, whatever its outcome (StartUpDone).
+FetchRates(button, manual := true, done := 0) {
     global StopHistory, Fetching
     if Fetching {
         StopHistory := true
@@ -32,10 +32,10 @@ FetchRates(button, manual := true) {
     button.Enabled := false
     if manual
         SetStatus("Fetching rates from GGG...")
-    SetTimer(() => RunFetch(button, manual), -1)
+    SetTimer(() => RunFetch(button, manual, done), -1)
 }
 
-RunFetch(button, manual) {
+RunFetch(button, manual, done := 0) {
     global Fetching
     try {
         result := DoFetch()
@@ -51,6 +51,8 @@ RunFetch(button, manual) {
     }
     Fetching := false
     button.Text := "Fetch Rates", button.Enabled := true
+    if done
+        done()
 }
 
 ; Returns the text for the status line.

@@ -4,10 +4,10 @@
 **Test package / directory:** `tests/Lib/`
 **Source package / directory:** `src/Lib/` (see `src/Lib/AGENTS.md`, `src/Lib/UI/AGENTS.md`, `src/Lib/Screen/AGENTS.md`)
 
-One test file per file or folder under test, named after it (`RoutingTests.ahk` for `Routing.ahk`, `ScreenReaderTests.ahk`
-for `Screen/`), in this folder, with the test kit `Assert.ahk`. A helper used by one test file stays in it; one shared by
+One test file per file or folder under test, named after it (`RoutingTests.ahk` for `Routing.ahk`; for `Screen/`, one per layout:
+`ScreenReaderGamepadTests.ahk`, `ScreenReaderKeyboardTests.ahk`, sharing `ScreenShared.ahk`), in this folder, with the test kit `Assert.ahk`. A helper used by one test file stays in it; one shared by
 several goes in `Assert.ahk`. Every bug fixed here has a regression test that fails without the fix. The runners
-(`tests/RunTests.ahk`, `tests/RunUITests.ahk`, see `tests/AGENTS.md`) include these files; each test file includes the
+(`tests/RunCoreTests.ahk`, `tests/RunUITests.ahk`, see `tests/AGENTS.md`) include these files; each test file includes the
 code under test by a path from itself (`%A_LineFile%\..\..\..\src\Lib\...`), so it doesn't depend on which runner
 includes it.
 
@@ -70,35 +70,102 @@ speed: 4 readings against 728 made-up names (`SpeedNames`; the item list is git-
 the limit, with a note, if CI is that slow. Declares the main script's globals `Core.ahk` names with harmless
 values, and stubs its calls into the `UI/` files and `Api.ahk` with `NotInTests`.
 
-### `ScreenReaderTests.ahk` (~420 lines) and `tests/fixtures/exchange/gamepad/`
+### The screen reader's tests and `tests/fixtures/exchange/`
 
-Tests `Screen/` on 115 pictures of the Currency Exchange (controller layout, hence `gamepad/`; a keyboard-and-mouse
-set would get its own folder), 606x578 cut at x 140, y 330 (the area the reader looks at, with both lines of a two-line name) from
-1920x1080 screenshots the user took. The PNG files hold the picture only: no metadata (copied pixel
-by pixel into a new image; only the `IHDR`, `IDAT`, `IEND` chunks kept; neutral file names). 54 MB in all. The user's local `tests/fixtures/Crop-Screenshot.ps1` (git-excluded) makes them.
+`ScreenShared.ahk` (~90 lines: the app's files with their stand-ins, the crop constants, `LoadScreen`, `BoxAt`,
+`KeyBoxAt`, and `UseContent`, `NameKey`, `InGroup` for the icon tests), `ScreenReaderGamepadTests.ahk` (~400 lines:
+`Screens`, the numbers and names of the controller pictures, `NameFromLetters`, Item Not Set) and
+`ScreenReaderKeyboardTests.ahk` (~290 lines: `KeyScreens`, the layout, Market Ratio or No Stock and the popup list of
+the keyboard pictures, names in a group). Both run with `RunScreenTests.ahk`.
 
-- **What is tested:** the reader's own recognition, on the boxes it uses (`RefBoxes`, `RowBox`, moved by the cut):
-  `ReadNumbers` on Market Ratio, the amount, the gold and every row of both lists (ratio and stock), `IsBlank` on the
-  empty rows that end a list, and `ReadLetters` on both item names; `NameFromLetters` (what `ReadName` does with a
-  reading of a name not seen before) on typed readings: a clear name is named, a level or a name one letter from another
-  is asked about (seen failing without the check). `ReadName` itself on the three "Item Not Set" pictures: no name, the
-  side reported as not set, nothing learned or asked (seen failing without the check; the `.ini` of the tests doesn't
-  exist, so only the built-in name prints are known). `ReadRows` and `ReadRatio` are not called: they need a capture.
-- **Expected values** (`Screens`) are typed from the screenshots, never from a run of the reader.
+Tests `Screen/` on pictures of the Currency Exchange cut from 1920x1080 screenshots the user took (all in the user's
+Steam screenshot folder):
+
+- **`gamepad/`**, the controller layout: 260 pictures (10 of them the Greater and Perfect orbs, 12 with a box over
+  an icon or name), 606x658 cut at x 140, y 250 (`CropX`, `CropY`): the area the
+  reader looks at, both lines of a two-line name, and the item pictures above the names. Re-cut from the original
+  screenshots when the pictures were added (they were 606x578 from y 330 before; the same pixels, 80 rows more on
+  top). 62.6 MB.
+- **`keyboard/`**, the keyboard-and-mouse layout: 367 pictures, 740x200 cut at x 260, y 180 (`KeyCropX`, `KeyCropY`):
+  both name fields with their pictures, Market Ratio and the popup list. Four with the popup (one with a single offer),
+  two without it (`-no-list`: the order fields show there instead).
+
+The PNG files hold the picture only: no metadata (copied pixel by pixel into a new image; only the `IHDR`, `IDAT`,
+`IEND` chunks kept; neutral file names). The user's local `tests/fixtures/Crop-Screenshot.ps1` (git-excluded) makes
+them (`CROP_LAYOUT=keyboard` for the second set).
+
+- **What is tested:** the reader's own recognition, on the boxes it uses (`RefBoxes`/`KeyBoxes`, `RowBox`, moved by
+  the cut): `ReadNumbers` on Market Ratio and every row of the lists (ratio and stock), `IsBlank` on the empty rows that
+  end a list, `ReadRows` on the keyboard popup (no row from the order fields), and `ReadLetters` on both item names;
+  `NameFromLetters` (what `ReadName` does with a reading of a name not seen before) on typed readings: a clear name is
+  named, a level or a name one letter from another is asked about (seen failing without the check); in a group (the
+  items sharing a picture): a group of one is the answer, a clear or clearly closest reading picks, a level is asked
+  about offering the group; on the letters really read from the keyboard pictures: the Chaos Orb picked from its group,
+  the two-line Zarokh key asked about among the keys. `ReadName` itself on the three "Item Not Set" pictures: no name,
+  the side reported as not set, nothing learned or asked (seen failing without the check; the `.ini` of the tests
+  doesn't exist, so only the built-in name prints are known). No icons here (`IconFolder` is empty): `IconGroup` finds
+  none, so names are read by their letters alone, until a picture test loads the real ones (`UseContent`).
+- **Expected values** (`Screens`, `KeyScreens`) are typed from the screenshots, never from a run of the reader.
 - **Stubs:** `Core.ahk` is included (the real functions, tested by `CoreTests.ahk`); `SetStatus` throws if called, so
-  no test passes on a stand-in. `AskName` is a recording fake (`Asked`): it answers "" as if the New item window were
-  closed, so nothing is learned or written.
-- **118 tests:** one per picture for the numbers and both lists, one for all 230 names, which lists every misread, one
-  for `NameFromLetters`, and one for "Item Not Set" (`Test_ItemNotSet`).
+  no test passes on a stand-in. `AskName` is a recording fake (`Asked`, with the names it would offer): it answers ""
+  as if the New item window were closed, so nothing is learned or written.
+- **250 tests:** one per controller picture for the numbers and both lists, one per keyboard picture for the layout's
+  "I Want" label, Market Ratio or "No Stock"
+  and the popup list, one for all 230 names, which lists every misread, one for `NameFromLetters`, two for names in a
+  group, and one for "Item Not Set" (`Test_ItemNotSet`). The amount and the gold are no longer read, so no longer
+  tested (a user decision: gold comes from PoE2DB).
 - **Regressions caught:** "Perfect" read as "FERFECT" (a second P, checked on four other names); with the
   second set, 21 names and 2 ratios (shapes for Q, Z, a few digits, brackets and the smaller font, apostrophe and
   hyphen marks, touching digits, the fewest-spaces rule); with the fourth set, J, the other
-  digits, colons, accents, two-line names, the space of the smaller font and the gold font's 1.
+  digits, colons, accents, two-line names, the space of the smaller font and the gold font's 1. Keyboard layout: the
+  stock box caught the column line under the header (row 1's 59 read as nothing), then cut the first digit of
+  38.000 and 1.536.000: the stock is centred, so the box now starts at x 624 and `ReadShapes` drops shapes before
+  the first digit that are too short, too thin or hang from the box's top edge (the line). With the seventh set, a speck of the header's edge
+  inside row 1's ratio (1:49498 read as 1.:49498 at one cut-off): a dot touching the top edge is dropped anywhere.
+  With the eighth and ninth sets (controller): the H of a long name broken into I-I (its crossbar kept as a hyphen;
+  the fewest-breaks rule now counts hyphens), the X and F of DEXTRAL and HEAD OF at one cut-off (shapes added), and
+  Revered Starlit Ore's tall icon, stretched to a square, matching other items better than itself (`ImageGrid` now
+  keeps an icon's shape).
 - **Shapes taken from a picture** are named in a comment above them in `LetterShapes`; a picture checks a shape only if
   the shape wasn't taken from it. The small-font H and N come from `grannell-rune-for-divine`; the seven `*-for-grannell-rune` pictures check them
   in the right box, `grannell-rune-for-myrk-rune` in the left.
-- **`LoadScreen(name)`** loads a picture through GDI+ into a bitmap like `CaptureGame`'s; **`BoxAt(name, n)`** gives row
-  `n` of a reader box inside the cut picture; **`Numbers(frame, name, n)`** reads it (coloured for gold and amount).
+- **`LoadScreen(name, folder)`** loads a picture through GDI+ into a bitmap like `CaptureGame`'s; **`BoxAt(name, n)`**
+  and **`KeyBoxAt(name)`** give a reader box inside the cut picture; **`Numbers(frame, name, n)`** reads it.
+
+### The item pictures (`Test_IconNames`, `Test_IconKeyNames`, the badges)
+
+**Covered sides** (`blocked` in a controller entry: the cursor's square or an item's tooltip over the icon or name, the
+negative cases): the letters test skips that side, and the picture test reads it with `ReadName`, as F6 does. Where the
+box hides the picture (`hidden`, 5 sides) the reader must report it covered and name and ask nothing; elsewhere (only the
+name or a corner covered, 9 sides) the picture still names the item, and the right name or a question passes, never
+another item. `Covered(screen, side)` in `ScreenReaderGamepadTests.ahk`. Checked by disabling the covered check: the
+hidden pictures fail.
+
+`Screen/IconMatch.ahk` and `ReadName`'s order with the item pictures, one test per picture in each layout's file
+(`... : item pictures and names`), with the real item list and icons (`UseContent`): `RunScreenTests.ahk` needs them
+(exit code 2 without), and CI (`screen-tests.yml`) builds them first. The tier badge (`BadgeStrokes`) on every tiered and base orb of both
+layouts (`Test_Badges`, `Test_KeyBadges`: 2 on Greater, 3 on Perfect, 0 on the base orb), and `TierFilter` on typed
+groups. In `ScreenReaderGamepadTests.ahk`, for both layouts: `Test_IconGridFile` (`Grids.bin` saved and loaded back,
+grids and coarse grids byte for byte; another stamp, a short or a missing file ignored) and `Test_CoarseSameGroups`
+(the two-step match gives the groups of comparing every full grid, on every 10th picture of each layout; it uses
+`KeyScreens`, so it needs `ScreenReaderKeyboardTests.ahk` too, as `RunScreenTests.ahk` includes it). A coarse error
+made 3 times too large fails it. `Test_EmptySlotGroup`: an empty "Item Not Set" slot matches more than one icon (18 on the
+saved pictures), since `ReadName` takes a group of one as the answer before reading the letters. `ScreenShared.ahk` includes `Routing.ahk` with its globals and `CoreTests.ahk` (`RoutingTests.ahk` can't come
+along to `RunUITests.ahk`: `UITests.ahk` has a `Test_MaxTrades` too).
+
+- **Controller layout:** every one of the 246 names (the "Item Not Set" ones aside) is in its picture's group; with
+  the letters read, every name is named without asking, except those with a level, which are asked about among their
+  group.
+- **Keyboard and mouse:** the whole of `ReadName`: every name in its picture's group, then named right, or asked about
+  with the right name among those offered; never named wrongly, and a level never named.
+- **Keyboard and mouse, last run:** of 294 names ("Click to Select" aside), 168 named at once, 88 asked about for a
+  level, 38 asked otherwise (long names whose group the letters can't decide: the reliquary keys, Gnawed Rib, a few
+  runes, an omen, a liquid, a catalyst), none named wrongly. Before the tier badge, 49 of 240 were asked otherwise,
+  mostly the Greater and Perfect orbs; with it, none of them. Seen naming wrongly before the 0.6 in `NameInGroup` (Perfect Orb of Augmentation as Orb of
+  Augmentation).
+- **Click to Select** (no item chosen, keyboard layout): no bright text in the box, checked on every keyboard picture;
+  those sides have no picture test.
+- About 6 minutes of the unit run (130 ms per name against 728 icons).
 
 ### `UITests.ahk` (~360 lines)
 

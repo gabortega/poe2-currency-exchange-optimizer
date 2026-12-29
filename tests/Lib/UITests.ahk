@@ -24,7 +24,8 @@ UITests := [
     UiTest("Edit Rates and Create Rate open and close", Test_EditRates),
     UiTest("Max gold per trade: centred with Average, hides dearer routes, keeps the direct trade, is remembered", Test_MaxGold),
     UiTest("No Exclude column; the picked route in detail, its trades lined up, the trade that runs short", Test_RouteDetails),
-    UiTest("The window shows only once the start-up is over: table filled, start text set", Test_ShownWhenReady)
+    UiTest("The window shows only once the start-up is over: table filled, start text set", Test_ShownWhenReady),
+    UiTest("The screen reader's icon grids are made at start-up, before any F6 (Grids.bin)", Test_GridsAtStartUp)
 ]
 
 ; ================================================================ helpers
@@ -274,12 +275,15 @@ Test_KeysOk() {
 
 Test_NoReader() {
     dir := NewApp(, false)
+    try FileDelete(dir "\Content\Grids.bin")
     Start(dir)
     win := WaitApp(dir, AppTitle " - screen capture and F6 hotkey disabled")
     ExpectFalse(ControlGetEnabled(Button(win, "Calibrate")), "Calibrate off")
     ExpectFalse(ControlGetEnabled(Button(win, "Show boxes")), "Show boxes off")
     ExpectTrue(ControlGetEnabled(Button(win, "Help")), "Help on")
     ExpectTrue(HasText(win, "^Screen capture is disabled"), "the status line says why")
+    Sleep 2000
+    ExpectFalse(FileExist(dir "\Content\Grids.bin"), "no icon grids made without the reader")
 }
 
 ; The route through Divine costs gold (Items.jsonl), so a limit of 1 leaves the direct trade alone.
@@ -400,6 +404,45 @@ Test_ShownWhenReady() {
             if (WinGetPID(hwnd) = pid)
                 win := hwnd
     ExpectTrue(win, "the window shows")
-    ExpectTrue(HasText(win, StartPattern), "the start text is set when the window first shows")
+    ; The start text came with the window before; now the window shows greyed out, saying it is loading, until the
+    ; start-up tasks are done (a user decision): then the start text.
+    ExpectTrue(HasText(win, "^Loading: "), "the loading text is set when the window first shows")
     ExpectTrue(RouteRows(win) >= 2, "the table is filled when the window first shows")
+    WaitApp(dir)
+    ExpectTrue(ControlGetEnabled(Button(win, "Fetch Rates")), "the window back once the start-up is over")
+}
+
+; F6 used to make the icon grids at its first press (1.2 s); the app now prepares them at start-up (Reader.prepare):
+; without Grids.bin in the copy, it is written within seconds, no key pressed. Until that and the first fetch are done,
+; the window is greyed out and says it is loading (FreezeWindow, StartUpDone); then its controls and the start text.
+Test_GridsAtStartUp() {
+    dir := NewApp(), grids := dir "\Content\Grids.bin"
+    try FileDelete(grids)
+    pid := Start(dir), stop := A_TickCount + 60000, win := 0
+    while (!win && A_TickCount < stop)              ; by pid, at once: WaitWindow's FromFolder takes seconds at first
+        for hwnd in WinGetList(AppTitle)
+            if (WinGetPID(hwnd) = pid)
+                win := hwnd
+    ExpectTrue(win, "the window shows")
+    ; Only what Windows answers without the app: the child windows, their class and whether they are enabled. A caption or
+    ; a text (WM_GETTEXT, as Button and HasText read them) waits for the app's one thread, busy building the grids, so the
+    ; window was seen only once it was back. Test_ShownWhenReady checks the loading text, set before the build.
+    frozen := false, stop := A_TickCount + 30000
+    while (A_TickCount < stop) {
+        buttons := 0, enabled := 0
+        for control in WinGetControlsHwnd(win)
+            if (WinGetClass(control) = "Button")
+                buttons += 1, enabled += ControlGetEnabled(control)
+        if (buttons && !enabled)
+            frozen := true
+        else if (frozen && enabled)
+            break
+        Sleep 50
+    }
+    ExpectTrue(frozen, "every button greyed out meanwhile")
+    WaitApp(dir)
+    fetch := Button(win, "Fetch Rates")
+    ExpectTrue(FileExist(grids), "Grids.bin written at start-up, without F6")
+    ExpectTrue(HasText(win, StartPattern), "the start text once ready")
+    ExpectTrue(ControlGetEnabled(fetch) && ControlGetEnabled(Button(win, "Edit Rates")), "the buttons back once ready")
 }

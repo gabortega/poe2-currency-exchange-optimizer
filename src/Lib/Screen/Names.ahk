@@ -1,45 +1,87 @@
-; Names.ahk  -  reads the item names under Buying and Selling
+; Names.ahk  -  reads the item names under Buying and Selling (I Want and I Have)
 ; Part of the optional screen reader: Reader.ahk in this folder includes it.
 ;
-; A known name print first, then letter by letter; asks (AskName) when unsure.
+; The same order in both layouts: a known name print first; then the item's picture names a group (IconGroup), a group
+; of one being the answer, and the letters pick in it; asks (AskName, offering that group) when unsure.
 
 #Requires AutoHotkey v2.0
 
-; Known picture first, then letter by letter. You are asked only if that is unclear.
-; notSet: the box shows "Item Not Set" (no item chosen on that side); the name is then "".
-ReadName(frame, box, side, ch, &notSet := false) {
-    notSet := false
+; Known picture first, then the item's picture and the letters. You are asked only if that is unclear.
+; iconBox: where the item's picture is (IconBox). notSet: the box shows "Item Not Set" (no item chosen on that side);
+; covered: the picture matches no icon, so a tooltip or the cursor covers it (every clear picture saved matched one,
+; worst 22.8 against MaxIconError 23; the covered ones 26.8 and over). The name is then "", and nothing is asked.
+; levelDigits: the keyboard-and-mouse layout, whose letters can't spell a level: its digits are read alone (KeyLevel).
+ReadName(frame, box, iconBox, side, ch, &notSet := false, &covered := false, levelDigits := false) {
+    notSet := covered := false
     print := NamePrint(frame, box, ch / 1080)
     if !print
         return ""                                   ; nothing bright in the box
     name := MatchName(print)
     if (name != "")
         return name
-    ; Not seen before: read it letter by letter. "Item Not Set" reads clearly and would pass as a new item.
-    seen := ReadLetters(frame, box, ch / 1080)
-    if (notSet := FuzzyMatcher(seen.text, ["Item Not Set"], 0.82) != "")
+    ; Not seen before. The item's picture first: a group of one is the answer, as NameFromLetters would give it, without
+    ; the letters (20 ms to 1.2 s a name; 227 of 502 named sides of the controller pictures). "Item Not Set" reads
+    ; clearly and would pass as a new item; its empty slot looks like a dark icon (18 items matched it, never one), so
+    ; it is caught from the letters below. The keyboard-and-mouse layout (levelDigits) shows "Click to Select" instead,
+    ; caught before ReadName, and its letters fit poorly: there the digits come before them.
+    group := IconGroup(frame, iconBox)              ; [] when covered, without icons, or for an item not listed yet
+    if (group.Length = 1)
+        return group[1]
+    seen := levelDigits ? 0 : ReadLetters(frame, box, ch / 1080)
+    if (seen && (notSet := FuzzyMatcher(seen.text, ["Item Not Set"], 0.82) != ""))
         return ""
-    return NameFromLetters(seen, side, print, ch)
+    if (covered := !group.Length && IconGrids().Length)
+        return ""
+    if (levelDigits && group.Length && HasLevel(group[1]) && (level := KeyLevel(frame, box, ch / 1080)) != "")
+        for name in group                           ; the picture names the item, the digits its level
+            if RegExMatch(name, "\(Level " level "\)$")
+                return name
+    return NameFromLetters(seen || ReadLetters(frame, box, ch / 1080), side, print, ch, group.Length ? group : 0)
 }
 
-; What a letter-by-letter reading {text, average, worst} names: a known item, an unlisted one read clearly, or what the
-; user says (AskName) when it is a level, one letter from another item, or unclear; the answer is learned (LearnPrint).
-; Apart from ReadName so it can be tested without a screen.
-NameFromLetters(seen, side, print, ch) {
-    name := FuzzyMatcher(seen.text, KnownNames, 0.82, &unclear)
-    near := name != "" ? name : FuzzyMatcher(seen.text, KnownNames, 0.65)
+; What a letter-by-letter reading {text, average, worst} names among group (the items sharing the picture), or among
+; every known item without one: a known item, an unlisted one read clearly (only without a group), or what the user
+; says (AskName, offering the same names) when it is a level, one letter from another item, or unclear; the answer is
+; learned (LearnPrint). A group of one is the answer. Apart from ReadName so it can be tested without a screen.
+NameFromLetters(seen, side, print, ch, group := 0) {
+    if (group && group.Length = 1)
+        return group[1]                             ; the picture alone names it
+    names := group ? group : KnownNames
+    name := FuzzyMatcher(seen.text, names, 0.82, &unclear)
+    if (group && name = "")                         ; a font the letters fit poorly (keyboard-and-mouse layout)
+        name := NameInGroup(seen.text, group), unclear := false
+    if (name != "" && !unclear && HasLevel(name) && StrUpper(name) == seen.text)
+        return name                                 ; a level spelled out letter for letter (94 of 94 in the controller layout)
+    near := name != "" ? name : FuzzyMatcher(seen.text, names, 0.65) || (group ? group[1] : "")
     if (HasLevel(near) || unclear) {                ; a level, or a name one letter from another: ask once
-        name := AskName(side, near, HasLevel(near) ? "Check the level: I cannot read it. "
-            : "Check the name: another item is one letter away. ")
+        name := AskName(side, near, HasLevel(near) ? "Check the level: it cannot be read. "
+            : "Check the name: another item is one letter away. ", group)
         return name = "" ? "" : LearnPrint(print, name, ch)
     }
     if (name != "")
         return name
     tidy := StrReplace(StrReplace(StrTitle(seen.text), " Of ", " of "), " The ", " the ")
-    if (StrLen(tidy) >= 4 && seen.average < 130 && seen.worst < 400)
+    if (!group && StrLen(tidy) >= 4 && seen.average < 130 && seen.worst < 400)
         return ResolveName(tidy)                    ; clear reading of an unlisted item
-    name := AskName(side, tidy)
+    name := AskName(side, group ? near : tidy, "", group)
     return name = "" ? "" : LearnPrint(print, name, ch)
+}
+
+; The name in group closest to the letters read, counted in edits on letters and digits only, for a font the letter
+; shapes fit poorly ("Chaos Orb" reads as "CHROS OFB" in the keyboard-and-mouse layout). "" unless it is at least 3
+; edits closer than the next one and at least 0.6 alike (Similarity), or when it has a level: a misread digit gives
+; another valid level. Without the 0.6, a two-line name read only in part ("PBFIKE'OFU OF" for Perfect Orb of
+; Augmentation) was nearest to the shortest name of its group, Orb of Augmentation, and named wrongly.
+NameInGroup(text, group) {
+    seen := StrUpper(AlphaNumeric(text)), best := "", bestEdits := 999, second := 999
+    for name in group {
+        edits := EditDistance(seen, StrUpper(AlphaNumeric(name)))
+        if (edits < bestEdits)
+            second := bestEdits, best := name, bestEdits := edits
+        else
+            second := Min(second, edits)
+    }
+    return (second - bestEdits >= 3 && Similarity(seen, AlphaNumeric(best)) >= 0.6 && !HasLevel(best)) ? best : ""
 }
 
 ; Remembers how a name looks, so it is recognised at once next time.
@@ -115,8 +157,9 @@ ReadLine(gray, w, h) {
             total += hit.err * StrLen(hit.text), count += StrLen(hit.text)
             worst := Max(worst, hit.err), lastX := p.x2
         }
-        ; Fewest spaces first: a higher cut-off can open a gap inside a letter (the H of THIRD as "I I"), never close one.
-        spaces := StrLen(text) - StrLen(StrReplace(text, " "))
+        ; Fewest spaces and hyphens first: a higher cut-off can open a gap inside a letter (the H of THIRD as "I I", of
+        ; WEATHERED as "I-I", its crossbar left as a hyphen), never close one. A real hyphen is there at every cut-off.
+        spaces := StrLen(text) - StrLen(StrReplace(StrReplace(text, " "), "-"))
         if (count && (spaces < best.spaces || spaces = best.spaces && total // count < best.average))
             best := {average: total // count, worst: worst, text: text, spaces: spaces, count: count}
         if (best.average < 40)
@@ -274,14 +317,21 @@ NamePrint(frame, box, k) {
     return {width: x2 - x1, grid: grid}
 }
 
+; True if the text in box looks like print, a fixed text of the game (KeyLabelPrint, NoStockPrint): the same width
+; within 2, and a NameError under MaxNameError.
+LooksLike(frame, box, print, k) {
+    seen := NamePrint(frame, box, k)
+    return seen && Abs(seen.width - print.width) <= 2 && NameError(seen.grid, print.grid) < MaxNameError
+}
+
 MatchName(print) {
     best := "", bestError := MaxNameError
     for known in NamePrints {
         if (Abs(known.width - print.width) > 2)
             continue
         err := NameError(known.grid, print.grid)
-        if (HasLevel(known.name) && err > 40)       ; one digit is a small difference
-            continue
+        if HasLevel(known.name)                     ; a print can't tell levels apart: the same name read twice differed by
+            continue                                ; up to 4, two levels of a gem by as little as 3
         if (err < bestError)
             best := known.name, bestError := err
     }
@@ -304,4 +354,36 @@ NameError(a, b) {
         best := Min(best, Max(parts*))
     }
     return best
+}
+
+; The level of a two-line name in the keyboard-and-mouse layout, "(Level 13)" on its second line: the shapes between
+; that line's last space and its ")", each matched with KeyDigitShapes (that font's letters aren't known; its ten digits
+; are). "" when a shape is no clear digit (above MaxKeyDigitError).
+KeyLevel(frame, box, k) {
+    box := {x: box.x, y: box.y - Round(6 * k), w: box.w, h: box.h + Round(10 * k)}   ; as ReadLetters
+    w := Max(1, Round(box.w / k)), h := Max(1, Round(box.h / k))
+    gray := GrayPixels(frame, box, w, h), low := []
+    for p in FindShapes(gray, w, h, 110)
+        if (p.y1 >= 20 && p.y2 - p.y1 >= 6)         ; the second line (the first ends by 21, the second starts at 23)
+            low.Push(p)
+    last := 0
+    Loop low.Length - 2
+        if (low[A_Index + 1].x1 - low[A_Index].x2 >= 4)
+            last := A_Index + 1                     ; the first digit, after the space
+    level := ""
+    Loop (last ? low.Length - last : 0) {
+        p := low[last + A_Index - 1], grid := ShrinkShape(gray, w, p, 8, 10)
+        aspect := Min(60, (p.x2 - p.x1) * 20 // (p.y2 - p.y1)), best := "", bestError := MaxKeyDigitError
+        for shape in KeyDigitShapes {
+            err := (aspect - shape[3]) ** 2
+            for i, value in shape[2]
+                err += (grid[i] - value) ** 2
+            if (err < bestError)
+                best := shape[1], bestError := err
+        }
+        if (best = "")
+            return ""
+        level .= best
+    }
+    return level
 }

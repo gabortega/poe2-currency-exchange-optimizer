@@ -63,14 +63,15 @@ it in small steps, and `main` is kept releasable at all times.
 
 Unfinished work is never kept on a branch for long: it lands on `main` in pieces that are complete in themselves.
 
-`ci.yml` runs three stages in order, each only when the one before it passed: **Tests → UI tests → Compile and publish
-.exe**. `docs.yml` runs beside it, on its own.
+`ci.yml` runs its stages in order, each only when the ones before it passed: **Core tests and Screen tests side by side,
+then UI tests, then Compile and publish .exe**. `docs.yml` runs beside it, on its own.
 
 | Stage (workflow) | Runs on |
 |---|---|
-| Tests (`tests.yml`) | every push and pull request, and by hand; the load checks and the unit tests, on Windows |
-| UI tests (`ui-tests.yml`) | after the tests, on pushes to `main` (a merged pull request is one) and `v*` tags only; downloads the item list and icons, then runs the UI tests. Never on other branches or open pull requests: it uses the network |
-| Compile and publish .exe (`build.yml`) | after the UI tests on `main` and `v*` tags, after the tests alone on pull requests and runs by hand; compiles the exes and uploads them as the `PoE2-CX-Optimizer` artifact. A `v*` tag also attaches the zip to the release of that name, creating it when it does not exist |
+| Core tests (`core-tests.yml`) | every push and pull request, and by hand; the load checks and the Routing and Core tests, on Windows |
+| Screen tests (`screen-tests.yml`) | the same, at the same time; builds the item list and icons (PoE2DB, RePoE), runs the screen reader's tests, and hands them on as the run's `content` artifact |
+| UI tests (`ui-tests.yml`) | after both test stages, on pushes to `main` (a merged pull request is one) and `v*` tags only; takes the screen tests' item list and icons (the run's `content` artifact), then runs the UI tests. Never on other branches or open pull requests: the app asks GGG for the league list |
+| Compile and publish .exe (`build.yml`) | after the UI tests on `main` and `v*` tags, after the two test stages on pull requests and runs by hand; compiles the exes and uploads them as the `PoE2-CX-Optimizer` artifact. A `v*` tag also attaches the zip to the release of that name, creating it when it does not exist |
 | Docs (`docs.yml`, its own workflow) | every push and pull request, and by hand; the Python linters, the diagrams and a strict build of the site, on Linux. On `main` it also publishes the site on GitHub Pages (Settings > Pages > Source: GitHub Actions, once) |
 
 A release is made by a maintainer: publish a release on GitHub with a new `v*` tag on `main` (or push the tag), and
@@ -161,19 +162,25 @@ Three layers, kept in step: a change that affects behaviour updates all three in
 
 ## CI
 
-`ci.yml` holds the triggers and the order (Tests → UI tests → Compile and publish .exe); `tests.yml`, `ui-tests.yml`
-and `build.yml` are its stages, reusable workflows (`workflow_call`) that do not start on their own. A stage runs only
-when the stage before it passed; where the UI tests do not run (pull requests, other branches), the build follows the
-tests directly. `docs.yml` is separate and runs in parallel.
+`ci.yml` holds the triggers and the order (Core tests and Screen tests side by side → UI tests → Compile and publish
+.exe); `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml` and `build.yml` are its stages, reusable workflows
+(`workflow_call`) that do not start on their own. A stage runs only when the stages before it passed; where the UI
+tests do not run (pull requests, other branches), the build follows the two test stages directly. `docs.yml` is separate and runs in parallel.
 
-`tests.yml` has one job. The `autohotkey` job, on `windows-latest`, downloads AutoHotkey v2, checks that every script
+`core-tests.yml` has one job. The `core-tests` job, on `windows-latest`, downloads AutoHotkey v2, checks that every script
 loads (`/validate`), checks that the tool loads with and without `src/Lib/Screen/` under `#Warn VarUnset` (a
-call into the missing file is reported there, though AutoHotkey would only fail when the line runs), and runs the unit
-tests (`tests/RunTests.ahk`).
+call into the missing file is reported there, though AutoHotkey would only fail when the line runs), and runs the
+Routing and Core tests (`tests/RunCoreTests.ahk`).
 
-`ui-tests.yml` runs on `windows-latest` for pushes to `main` and `v*` tags, after the tests. It builds the item list and icons
-with `src/Content/Build-Content.ahk auto`, as the tool's first start does, and runs the UI tests (`tests/RunUITests.ahk`).
-Any test that queries an outside API belongs there, not in `tests.yml`.
+`screen-tests.yml`, at the same time, builds the item list and icons with `src/Content/Build-Content.ahk auto` (the
+screen reader's tests compare the item pictures with the icons), or takes that week's from the Actions cache (the
+first run of a week downloads them again), keeps them as the run's `content` artifact (one day),
+and runs the screen reader's tests (`tests/RunScreenTests.ahk`).
+
+`ui-tests.yml` runs on `windows-latest` for pushes to `main` and `v*` tags, after both test stages. It takes the item list and
+icons `screen-tests.yml` built in the same run (the `content` artifact), and runs the UI tests
+(`tests/RunUITests.ahk`).
+Any other test that queries an outside API belongs there, not in `core-tests.yml` or `screen-tests.yml`.
 
 `build.yml`, last, compiles the exes on `windows-latest` and uploads the folder as the `PoE2-CX-Optimizer` artifact; on a `v*`
 tag, its `release` job zips the folder on `ubuntu-latest` and attaches it to the release, keeping the notes of a

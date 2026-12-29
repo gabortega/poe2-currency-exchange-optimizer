@@ -31,7 +31,7 @@ ShowBoxes() {
         WinSetTransparent 110, mark.Hwnd
         marks.Push(mark)
     }
-    SetStatus("Each box should cover its text: two names, Market Ratio, and " RowsUsed " rows of ratio and stock in both lists, amount bought, gold cost.")
+    SetStatus("Each box should cover its text: two names, Market Ratio, and " RowsUsed " rows of ratio and stock in both lists.")
     Sleep 3000
     for mark in marks
         mark.Destroy()
@@ -45,15 +45,13 @@ Calibrate() {
     }
     WinGetClientPos &cx, &cy, &cw, &ch, hwnd
     steps := [
-        ["want",       "1/9  Drag a box around the item name under Buying"],
-        ["have",       "2/9  Drag a box around the item name under Selling"],
-        ["market",     "3/9  Drag a box around the Market Ratio numbers, with room for longer ones"],
-        ["avail",      "4/9  Drag a box around the FIRST ratio in Available Trades, one row high"],
-        ["availStock", "5/9  Drag a box around the FIRST stock in Available Trades, one row high"],
-        ["comp",       "6/9  Drag a box around the FIRST ratio in Competing Trades, one row high"],
-        ["compStock",  "7/9  Drag a box around the FIRST stock in Competing Trades, one row high"],
-        ["amount",     "8/9  Drag a box around the amount under Buying, between the arrow buttons"],
-        ["gold",       "9/9  Drag a box around the gold cost, with room for longer numbers"]
+        ["want",       "1/7  Drag a box around the item name under Buying"],
+        ["have",       "2/7  Drag a box around the item name under Selling"],
+        ["market",     "3/7  Drag a box around the Market Ratio numbers, with room for longer ones"],
+        ["avail",      "4/7  Drag a box around the FIRST ratio in Available Trades, one row high"],
+        ["availStock", "5/7  Drag a box around the FIRST stock in Available Trades, one row high"],
+        ["comp",       "6/7  Drag a box around the FIRST ratio in Competing Trades, one row high"],
+        ["compStock",  "7/7  Drag a box around the FIRST stock in Competing Trades, one row high"]
     ]
     WinActivate hwnd
     WinWaitActive hwnd, , 1

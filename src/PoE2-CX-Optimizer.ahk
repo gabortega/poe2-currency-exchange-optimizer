@@ -103,6 +103,7 @@ global GoldCap      := LoadGoldCap()         ; its limit: routes costing more le
 
 ; The screen reader is optional. Screen\Reader.ahk fills in Reader; without it, Reader stays 0.
 global Reader       := 0
+global StartUpLeft  := 0                       ; start-up tasks still running; the window is greyed out until 0
 ; An explicit path, not <Screen\Reader>: *i would also hide a library name it did not resolve, and the
 ; screen reader would then be off without an error.
 #Include "*i %A_ScriptDir%\Lib\Screen\Reader.ahk"
@@ -118,7 +119,6 @@ LoadItems()
 RequireContent()                              ; builds a missing item list or icons, offers an update in a new league
 LoadRateGap()
 LoadOwnMinutes()
-LoadGoldCosts()
 LoadExcludedRates()
 BuildWindow()
 LoadApi()
@@ -142,6 +142,12 @@ try {
 OnExit SavePosition
 SetTimer RefreshAges, 15000                   ; updates ages only, the table is not redrawn
 RenderTable()
-SetStatus(StartText())
+; Greyed out until the start-up tasks are done, each counting down StartUpLeft (StartUpDone): the screen reader's icon
+; grids, ready before the first F6, and GGG's last hour as the baseline, quietly (no history). Then the start text.
+StartUpLeft := Reader ? 2 : 1
+SetStatus(LoadingText())
 Win.Show()                                    ; only now: shown earlier, a click found the rates and the table not loaded
-FetchRates(BtnFetch, false)                  ; GGG's last hour as the baseline, quietly: no history, no status
+FreezeWindow(true)                            ; after Show: its repaint must reach the screen before the grids hold the thread
+if Reader
+    SetTimer(() => (UseReader("prepare"), StartUpDone()), -1)
+FetchRates(BtnFetch, false, StartUpDone)

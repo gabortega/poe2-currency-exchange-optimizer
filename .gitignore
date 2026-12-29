@@ -69,3 +69,5 @@ __pycache__/
 # built at the first start by src/Content/Build-Content.ahk: item list and icons
 /src/Content/Icon/
 /src/Content/Items.jsonl*
+# made by the app from the icons (src/Lib/Screen/IconMatch.ahk)
+/src/Content/Grids.bin

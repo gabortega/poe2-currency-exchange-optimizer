@@ -2,12 +2,14 @@
 
 **Module:** `src`
 **Package / Namespace:** `src/Lib/Screen/` (the same global AutoHotkey namespace as the rest of `Lib/`)
-**Files:** `Reader.ahk`, `Constants.ahk`, `Names.ahk`, `Numbers.ahk`, `Capture.ahk`, `Calibration.ahk`
+**Files:** `Reader.ahk`, `Constants.ahk`, `Names.ahk`, `Numbers.ahk`, `Capture.ahk`, `IconMatch.ahk`, `Calibration.ahk`
 
 ## Purpose
 
 Reads the Currency Exchange from the screen when the user presses F6: both item names, the Market Ratio, the first
-rows of Available and Competing Trades with their stock, the amount and the gold cost. Written for this app. It is
+rows of Available and Competing Trades with their stock. Two layouts of the exchange: the controller one (`DoRead`)
+and the keyboard-and-mouse one (`ReadKeyLayout`: one popup list, shown while the mouse is over Market Ratio, no
+Competing Trades). Gold is never read: it comes from `Items.jsonl` (PoE2DB) only (a user decision). Written for this app. It is
 **not** Descolada's OCR library, which was tried first and returned nothing for the game's text.
 
 **Optional:** the main script includes `Reader.ahk` with `#Include "*i %A_ScriptDir%\Lib\Screen\Reader.ahk"`, and
@@ -33,10 +35,18 @@ the letter shapes split into lists, then `LoadNamePrints` (the learned prints fr
 the tests set `IniPath` before including it).
 
 - **`ReadExchange()`** → `Reader.read`: runs `DoRead`, reports a failure in the status line.
-- **`DoRead()`** — one capture (`CaptureGame`) through the boxes (`LoadBoxes`), then the names (`ReadName`), the rows
-  (`ReadRows`), the Market Ratio and gold, and `StoreRead` (Core). **"Item Not Set"** (F6 before an item is chosen):
+- **`DoRead()`** — one capture (`CaptureGame`); the "I Want" label (`LooksLike` with `KeyLabelPrint`) means the
+  keyboard-and-mouse layout (`ReadKeyLayout`; 0 to 1 from it on 71 such screenshots, no text there in 126 of 128
+  controller ones). Otherwise the boxes
+  (`LoadBoxes`), the names (`ReadName`), the rows (`ReadRows`), the Market Ratio, and `StoreRead` (Core). **"Item Not Set"** (F6 before an item is chosen):
   `ReadName` gives "" and sets `&notSet` when the letters read match it; `DoRead` then names the side to choose and
-  stores nothing. It reads clearly, so without that check it passed as a new unlisted item.
+  stores nothing. It reads clearly, so without that check it passed as a new unlisted item. **A covered picture** (a
+  tooltip or the cursor over it): `ReadName` gives "" and sets `&covered` when no icon matches; `DoRead` then says
+  which side's picture to clear (`CoveredText`), stores nothing and asks nothing.
+- **`ReadKeyLayout(frame, boxes, cw, ch)`** — the keyboard-and-mouse layout: the popup's rows (`KeyRowStep`,
+  `KeyStockCuts`); "No Stock" in place of Market Ratio (`NoStockPrint`) is stored as nobody offering (`noAvail`);
+  a ratio without the popup: the status asks to hover Market Ratio and nothing is stored. The names as in `DoRead`,
+  with the keyboard icon offsets. `StoreRead(..., oneSide := true)`: the saved reverse rate is kept, not dropped.
 
 ### `Constants.ahk`
 
@@ -44,10 +54,13 @@ the tests set `IniPath` before including it).
 
 | Global | Content |
 |---|---|
-| `RowStep`, `BoxNames`, `RefBoxes` | the 9 boxes as x, y, width, height on a 1920x1080 window, the distance between rows |
+| `RowStep`, `BoxNames`, `RefBoxes` | the controller layout's 7 boxes (names, Market Ratio, first row of each list) as x, y, width, height on a 1920x1080 window, the distance between rows; calibratable |
+| `KeyRowStep`, `KeyBoxes`, `KeyStockCuts` | the keyboard-and-mouse layout's boxes (16:9 only, not calibrated), the popup's row distance, the cut-offs for its darker stock digits |
+| `IconGridSize`, `IconCoarseSize`, `MaxIconError`, `IconGroupGap`, `IconOffsets` | item pictures: grid size, the error above which no icon matches, the gap within which icons count as one picture, and where the picture is from each layout's name box |
 | `DigitShapes`, `MaxShapeError` | the game's digits as 8x10 brightness grids (several per digit, split by `\|`); the error above which a shape is rejected |
 | `LetterShapes` | letter, 8x10 grid, width in twentieths of the height; capitals and small capitals, Q, Z, J, the digits and brackets of a gem's level. A shape taken from a picture is named in a comment above it |
 | `NamePrints`, `MaxNameError` | the most common names as 64x11 pictures; learned ones are added from the `.ini` |
+| `KeyDigitShapes`, `MaxKeyDigitError` | the ten digits of a level in the keyboard-and-mouse font, as `LetterShapes`, each from the saved picture named beside it; 600: the 142 saved digits matched their own within 379, another at 909 or more |
 
 A game update that changes the font or the layout needs new data here, checked with the game open.
 
@@ -55,50 +68,87 @@ A game update that changes the font or the layout needs new data here, checked w
 
 **Role:** the item names under Buying and Selling.
 
-- **`ReadName(frame, box, side, ch, &notSet)`** — a known name print (`NamePrint`, `MatchName`), else the letters
-  read (`ReadLetters`), checked for "Item Not Set", then `NameFromLetters`.
-- **`NameFromLetters(seen, side, print, ch)`** — a clear known name, a clear unlisted one (`ResolveName`), or
-  `AskName` for a level (`HasLevel`: a misread digit gives another valid name exactly), a name one letter from another
-  (`FuzzyMatcher`'s `unclear`) or an unclear reading. Split from `ReadName` so the tests can give it a reading without
-  a capture. A confirmed name is learned as a print (`LearnPrint`).
+- **`ReadName(frame, box, iconBox, side, ch, &notSet, &covered, levelDigits)`** — both layouts, in this order: a known name print
+  (`NamePrint`, `MatchName`); the item's picture (`IconGroup`), whose group of one is the answer without the letters
+  (227 of 502 named controller sides; the letters took 20 ms to 1.2 s a name); else the letters (`ReadLetters`, not in
+  the keyboard-and-mouse layout, where the digits come first), checked for "Item Not Set" (an empty slot looks like a
+  dark icon and matched 18 items, never one: `Test_EmptySlotGroup`), then `NameFromLetters` in that group. No icon matching is a covered picture (`&covered`, ""): every clear picture saved matched one (worst 22.8
+  against `MaxIconError` 23), the hidden ones 26.8 and over. Without icons at all, the letters among all names. With
+  `levelDigits` (the keyboard-and-mouse layout) and a group of levels, `KeyLevel` reads the digits of the name's second
+  line, `(Level 13)`, against `KeyDigitShapes`, and the group's name with that level is the answer. `MatchName` skips
+  names with a level: the same name read twice differed by up to 4, two levels of a gem by as little as 3.
+- **`NameFromLetters(seen, side, print, ch, group := 0)`** — a group of one is the answer; else a clear name in the
+  group (or the list), then, in a group, the closest by edits if 3 clear of the next (`NameInGroup`, for the
+  keyboard-and-mouse font); a clear unlisted name (`ResolveName`, only without a group); or `AskName`, offering the
+  group, for a level not spelled exactly (a level spelled letter for letter is named: 94 of 94 in the controller layout,
+  a user decision), a name one letter from another (`FuzzyMatcher`'s `unclear`) or an
+  unclear reading. Split from `ReadName` so the tests can give it a reading without a capture. A confirmed name is
+  learned as a print (`LearnPrint`).
 - **Letters:** `ReadLetters` reads a band taller than the name box (6 pixels above, 4 below at 1080p), since a long
   name wraps onto two lines, and reads each line of text in it (`TextLines`, `ReadLine`); name prints still use the
   box itself. Apostrophes, hyphens, colons and accents (Í, Ó) are marks found by position (`LetterParts`); digits are
   read only after "LEVEL" (`ReadPart`), the one place an item name has them. A space is half a small letter wide (4 or
-  5 pixels). Of the three cut-offs, the reading with the fewest spaces wins, then the lowest average error: a higher
-  cut-off can break a letter in two (the H of THIRD), never join two words.
+  5 pixels). Of the three cut-offs, the reading with the fewest spaces and hyphens wins, then the lowest average
+  error: a higher cut-off can break a letter in two (the H of THIRD, or of WEATHERED as I-I, its crossbar a hyphen),
+  never join two words; a real hyphen is there at every cut-off.
 
 ### `Numbers.ahk`
 
-**Role:** ratios, stock, the amount and the gold cost.
+**Role:** ratios and stock.
 
-- **`ReadNumbers(frame, box, k, colored)`** — digits, dots and colons by shape (`FindShapes`, `MatchDigit`); two of
-  three brightness cut-offs must agree, otherwise "". `colored` is for the gold cost, yellow or red, with a coin icon
-  in front (`DropIcon`). Two digits that touch (the 71 of 371) are cut apart by `MatchPair`.
-- **`ReadRows(frame, ratioBox, stockBox, k)`** → `[{n, a, b, s}]`: the first `RowsUsed` rows of a trade list
-  (`RowBox`, `ReadRatio`, `IsBlank` for the empty rows that end it).
-- **`LearnGold(frame, boxes, item, k)`** — the amount and gold cost, to `StoreGold` (Core).
+- **`ReadNumbers(frame, box, k, cutoffs)`** — digits, dots and colons by shape (`FindShapes`, `MatchDigit`); two of
+  three brightness cut-offs must agree, otherwise "". `cutoffs`: other ones, for darker digits (`KeyStockCuts`). Two
+  digits that touch (the 71 of 371) are cut apart by `MatchPair`.
+- **`ReadRows(frame, ratioBox, stockBox, k, step, stockCuts)`** → `[{n, a, b, s}]`: the first `RowsUsed` rows of a
+  trade list (`RowBox`, `ReadRatio`, `IsBlank` for the empty rows that end it).
 
 ### `Capture.ahk`
 
 **Role:** where to read, and the picture of the game window.
 
 - **`LoadBoxes(cw, ch)`** — boxes calibrated for this window size (from the `.ini`), else `RefBoxes` scaled for 16:9;
-  0 for another shape.
+  0 for another shape. A calibration saved with the old 9 boxes still loads (the amount and gold keys are ignored).
+- **`KeyLayoutBoxes(cw, ch)`** — `KeyBoxes` scaled, 0 unless 16:9. **`IconBox(nameBox, offset, k)`** — the item's
+  picture for a name box (`IconOffsets`), calibrated boxes included.
 - **`CaptureGame(hwnd, x, y, w, h)`** — a screen copy (`GrabScreen`), or the window's own picture (`GrabWindow`) when
   that is black. A failed read saves it as `PoE2-CX-Optimizer-Debug.png` (`SaveDebug`).
+
+### `IconMatch.ahk`
+
+**Role:** the item's picture as an index of the item list. The icons in `Content\Icon` (the same art as in the game)
+and the picture on screen, shrunk to `IconGridSize`² colours over the name field's dark colour (GDI+ bicubic), compared
+by the average colour difference. A tall or wide icon (4 of 728: 212x420, 212x316, 316x212) keeps its shape,
+centred, as the game draws it in its square slot (`ImageGrid`); stretched to a square, Revered Starlit Ore's matched
+27 unrelated items better than itself (26.3 against 18.9; fitted, 8.9).
+
+- **`IconGroup(frame, box)`** → the names whose icon is within `IconGroupGap` of the best, [] when none is under
+  `MaxIconError`. Measured: the right item 13 to 19, the nearest other 25.7 or more; on the controller pictures every
+  name not covered by a box was in its group; groups of up to 20 (gem and flux levels). Two steps: each icon's coarse
+  grid first (`CoarseGrid`, `IconCoarseSize`² block sums), and its full grid only when the coarse one can still be
+  close. `CoarseError` is a lower bound of `GridError` (a block sum's difference is never more than the differences
+  inside the block), so the groups are exactly those of comparing every full grid (`Test_CoarseSameGroups`), found in
+  41 to 43 ms a name instead of 92 (124 sides of both layouts).
+- **`IconGrids()`** — every icon of the item list as a grid, built at the first use (`BuildIconGrids`, 728 icons in
+  1.2 s) and saved as `Content\Grids.bin` (`SaveIconGrids`), which later sessions load in 3 to 4 ms
+  (`LoadIconGrids`); again when `ItemIds` changes. The file holds a stamp (`IconGridStamp`: `IconGridVersion`,
+  `IconGridSize`, the item count, the times of `Items.jsonl` and `Icon\Complete.txt`); one made from anything else, or
+  damaged, is made again. It holds each icon's grid and coarse grid. **Raise `IconGridVersion` whenever `ImageGrid` or
+  the file's layout changes.** **`GridError`** stops early once an icon is clearly worse.
 
 ### `Calibration.ahk`
 
 **Role:** Show boxes and Calibrate.
 
 - **`ShowBoxes()`** → `Reader.showBoxes`: highlights the boxes for three seconds.
-- **`Calibrate()`** → `Reader.calibrate`: the user drags the 9 boxes (`DragBox`); stored per window size in the `.ini`.
+- **`Calibrate()`** → `Reader.calibrate`: the user drags the 7 boxes of the controller layout (`DragBox`); stored per
+  window size in the `.ini`.
 
 ## Dependencies
 
 - **Consumed by:** `src/PoE2-CX-Optimizer.ahk` (the F6 hotkey through `Reader`), `UI/MainWindow.ahk` (Calibrate and
-  Show boxes through `Reader`), `tests/Lib/ScreenReaderTests.ahk` (recognition on saved pictures; not the capture or
-  calibration).
-- **Depends on:** `Core.ahk` (`StoreRead`, `FuzzyMatcher`, `ResolveName`, `StoreGold`, `CleanNumber`), `UI/`
-  (`SetStatus`, `AskName`), the main script's globals (`GameTitle`, `IniPath`, `KeyRead`, `RowsUsed`).
+  Show boxes through `Reader`), `tests/Lib/ScreenReaderGamepadTests.ahk` and `ScreenReaderKeyboardTests.ahk` (recognition on
+  saved pictures of each layout; not the capture or calibration), both with the item pictures against the icons
+  (they need the item list and icons).
+- **Depends on:** `Core.ahk` (`StoreRead`, `FuzzyMatcher`, `ResolveName`, `NameInGroup`'s `EditDistance` and
+  `AlphaNumeric`, `CleanNumber`, `ItemIds`), `UI/` (`SetStatus`, `AskName`), `Icons.ahk` (`IconFolder`), the main
+  script's globals (`GameTitle`, `IniPath`, `KeyRead`, `RowsUsed`).

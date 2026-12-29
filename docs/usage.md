@@ -5,7 +5,9 @@
 1. Start the tool. It fetches GGG's rates for every pair by itself, as a baseline (the status line says so). Press
    **Fetch Rates** again later to load a newer hour.
 2. In the game, open the Currency Exchange and pick a pair.
-3. Press **F6**. The tool reads the pair, its ratios, the stock and the gold cost, and saves them.
+3. Press **F6**. The tool reads the pair, its ratios and the stock, and saves them. With the keyboard-and-mouse layout
+   of the exchange, hold the mouse over the Market Ratio first, so its list of offers shows (see
+   [The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)).
 4. Repeat for the pairs of the route worth checking.
 5. In the tool's window, choose the items to **Buy** and to **Sell**. **Swap** flips the two.
 6. The table lists the direct trade and every route of up to 3 trades. Sort it by any column, such as *vs direct* or
@@ -61,9 +63,9 @@ waiting for someone to take the other side.
 - The gap between the best offer (345) and the best bid (342) is the *spread*, here about 0.9 % (3 ÷ 345). A wide
   spread means trading back and forth costs a lot; a narrow one, like this, is typical of a busy pair.
 
-The tool reads the item names, the Market Ratio, up to 5 rows of each table, the amount under Buying and the gold cost.
-That's enough to know the best rate in both directions, how deep the market is near it, and what the trade costs
-([Screen reading](screen-reader.md) explains how). The
+The tool reads the item names, the Market Ratio and up to 5 rows of each table. That's enough to know the best rate in
+both directions and how deep the market is near it ([Screen reading](screen-reader.md) explains how). The gold cost
+comes from the item list instead (see [Item list and icons](content.md)). The
 **Average the rows** option (see [Routes view](#routes-view)) exists because of rows like the `1 : 345` above: one item
 at the best ratio says little about the price of fifty.
 
@@ -177,7 +179,7 @@ capture. [Turning the letters into an item](screen-reader.md#turning-the-letters
 
 ## Calibration
 
-The built-in positions fit 16:9 screens. For other layouts, **Calibrate** asks for 9 boxes, drawn with the mouse over the
+The built-in positions fit 16:9 screens. For other window shapes, **Calibrate** asks for 7 boxes, drawn with the mouse over the
 Currency Exchange (every part named below is visible in the screenshot under
 [What the Currency Exchange shows](#what-the-currency-exchange-shows)):
 
@@ -188,8 +190,8 @@ Currency Exchange (every part named below is visible in the screenshot under
 5. The first stock in Available Trades, one row high.
 6. The first ratio in Competing Trades, one row high.
 7. The first stock in Competing Trades, one row high.
-8. The amount under Buying, between the arrow buttons.
-9. The gold cost, with room for longer numbers.
+
+Calibration covers the controller layout of the exchange; the keyboard-and-mouse layout is read on 16:9 screens only.
 
 A dim sheet covers the game during calibration, so no click reaches the game. The boxes are saved per window size in
 `PoE2-CX-Optimizer.ini`.

@@ -31,7 +31,8 @@ import boundaries.
 ### Key Files
 
 - **`src/PoE2-CX-Optimizer.ahk`** — settings and shared globals, start-up order (the user settings first, then
-  `LoadItems`, `RequireContent`, the window, the saved rates, the hotkeys, then a first `FetchRates`).
+  `LoadItems`, `RequireContent`, the window, the saved rates, the hotkeys, then, the window greyed out until
+  both are done, the reader's icon grids and a first `FetchRates`).
 - **`src/Lib/`** — `Core.ahk` (rates in and out, saving), `Routing.ahk` (route logic), `UI/` (one file per window),
   `Icons.ahk` (content check, icons, custom drawing), `Api.ahk` (GGG API, league check), `History.ahk` (hourly
   history), `Screen/` (optional screen reader).
@@ -51,13 +52,13 @@ import boundaries.
 |---|---|
 | Change how routes, rates, stock or gold are worked out | `src/Lib/AGENTS.md` ("Routing.ahk", "Rules to keep"), `tests/Lib/AGENTS.md` |
 | Change a window, a column or wording | `src/Lib/UI/AGENTS.md`, `src/Lib/AGENTS.md` ("AutoHotkey pitfalls") |
-| Change screen reading or calibration | `src/Lib/Screen/AGENTS.md`, `tests/Lib/AGENTS.md` ("ScreenReaderTests.ahk"), `docs/screen-reader.md` |
+| Change screen reading or calibration | `src/Lib/Screen/AGENTS.md`, `tests/Lib/AGENTS.md` ("The screen reader's tests"), `docs/screen-reader.md` |
 | Change fetching from GGG or the league check | `src/Lib/AGENTS.md` ("Api.ahk", "History.ahk", "Game and API") |
 | Change the item list or icon download | `src/Content/AGENTS.md` |
 | Change a setting, a saved file or start-up | `src/AGENTS.md` |
 | Add or fix a test | `tests/AGENTS.md` (runners, rules), `tests/Lib/AGENTS.md` (the test files) |
 | Change the docs site or a diagram | `docs/AGENTS.md` |
-| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `tests.yml`, `ui-tests.yml`, `build.yml`; "How to Build & Run" ("Compile to .exe") |
+| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`, `build.yml`; "How to Build & Run" ("Compile to .exe") |
 
 ## Core Principles
 
@@ -232,15 +233,17 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
 - **Tests are largely agent-written** — keep modifications consistent with the existing style.
 - **Do not weaken, delete, or skip any test** without explicit direction from the user.
 - **Tests mirror the source:** one test file per file under test, named after it (`RoutingTests.ahk` for
-  `Routing.ahk`), in `tests/Lib/`; the runners (`RunTests.ahk`, `RunUITests.ahk`) in `tests/`. A helper used by one test file stays in it; one shared by several goes in
+  `Routing.ahk`), in `tests/Lib/`; the runners (`RunCoreTests.ahk`, `RunUITests.ahk`) in `tests/`. A helper used by one test file stays in it; one shared by several goes in
   `tests/Lib/Assert.ahk`.
 - When adding a new source feature, option or field, add tests verifying its behaviour and defaults, with
   hand-computed expected values where possible.
 - **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
-- **External programs and sites are not called** in the unit tests; `tests.yml` needs no logins, keys or network beyond
-  downloading AutoHotkey. **Only the UI tests use the network** (the content download and GGG's league list), and
-  any test that queries an outside API belongs with them: on CI they run only on `main` and release tags
-  (`ui-tests.yml`, the second stage of `ci.yml`), never on other branches or open pull requests.
+- **External programs and sites are not called** by the tests themselves. The unit tests (`RunCoreTests.ahk`) need
+  nothing. The screen reader's tests (`RunScreenTests.ahk`) need the item list and icons, as they compare the item
+  pictures with them (a user decision): locally the ones the app built, on CI `screen-tests.yml` builds them first with
+  `Build-Content.ahk auto` (PoE2DB's page, RePoE's icons), on every push and pull request; no logins or keys. **Any
+  other test that queries an outside API goes with the UI tests** (GGG's league list): on CI they run only on `main`
+  and release tags (`ui-tests.yml`).
 - Run the tests (unit and UI), then the full check, before reporting work as done or committing; report failures as
   they are.
 - `Routing.ahk` is unit-tested, `Core.ahk`'s name matching, and `Screen/`'s recognition on saved screenshots
@@ -251,7 +254,8 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
 ### Package-Specific Notes
 
 - **`tests/`** — `RoutingTests.ahk` is the safety net for `Routing.ahk`. Always run it before and after a change there;
-  likewise `CoreTests.ahk` for the name matching and `ScreenReaderTests.ahk` for the reader.
+  likewise `CoreTests.ahk` for the name matching and `ScreenReaderGamepadTests.ahk` and
+  `ScreenReaderKeyboardTests.ahk` for the reader.
   `UITests.ahk` (through `RunUITests.ahk`) is the one for the start-up, the `.ini` and the windows, on Windows only, and
   runs before every commit.
 
@@ -310,10 +314,17 @@ Copy `src/` to a folder of its own and start `PoE2-CX-Optimizer.ahk` there (doub
 ### Run all tests
 
 ```bat
-"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunTests.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunCoreTests.ahk | more
 ```
 
-The UI tests (about a minute; windows appear, so leave mouse and keyboard alone; required before every commit, and run
+The screen reader's tests (about 7 minutes, most of it the item pictures against the 728 icons; they need the item list
+and icons, exit code 2 without them):
+
+```bat
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenTests.ahk | more
+```
+
+The UI tests (about 1.5 minutes; windows appear, so leave mouse and keyboard alone; required before every commit, and run
 by `ui-tests.yml` on `main` and release tags):
 
 ```bat
@@ -323,7 +334,7 @@ by `ui-tests.yml` on `main` and release tags):
 ### Run a single test
 
 The runner has no filter: comment out the other entries of the suite's list (`RoutingTests`, `CoreTests` or
-`ScreenReaderTests`) and the other suites in `tests/RunTests.ahk`'s `Map` for the run, and restore them after.
+`ScreenReaderGamepadTests`, `ScreenReaderKeyboardTests`) and the other suites in the runner's `Map` (`tests/RunCoreTests.ahk`, `tests/RunScreenTests.ahk`) for the run, and restore them after.
 
 ### Lint
 
@@ -339,10 +350,13 @@ pip install --group docs --group lint
 ruff check && deadcode . && pyrefly check && pylint . && python docs/diagrams/generate_all.py && mkdocs build --strict
 ```
 
-then, on Windows, the load check and the tests above, UI tests included. CI (`.github/workflows/ci.yml`) runs in order
-**Tests → UI tests → Compile and publish .exe**, each stage only after the one before passed. Tests (`tests.yml`,
-every push and pull request, Windows): the load checks and the unit tests. UI tests (`ui-tests.yml`, `main` and `v*` tags only): builds the content,
-runs the UI tests. Build (`build.yml`): see below; on pull requests it follows the tests directly. In parallel and
+then, on Windows, the load check and the three test runners above. CI (`.github/workflows/ci.yml`) runs **Core
+tests and Screen tests side by side, then UI tests, then Compile and publish .exe**, each stage only after the ones before
+passed. Core tests (`core-tests.yml`, every push and pull request, Windows): the load checks and the Routing and Core tests.
+Screen tests (`screen-tests.yml`, the same, at the same time): the item list and icons (built with
+`Build-Content.ahk auto`, cached for the week, kept as the run's `content` artifact) and the screen reader's tests. UI tests
+(`ui-tests.yml`, `main` and `v*` tags only): takes that artifact, runs the UI tests. Build (`build.yml`): see below; on
+pull requests it follows the two test stages directly. In parallel and
 independent of it, `docs.yml` (every push and pull request, Linux) runs the Python linters, the diagrams and the strict
 site build, and publishes the site from `main`: a docs problem fails that workflow, never the app's pipeline.
 
@@ -375,9 +389,10 @@ poe2-currency-exchange-optimizer/
 ├── .gitattributes                    ← LF line endings everywhere
 ├── pyproject.toml                    ← Python tool pins and settings (docs and lint groups)
 ├── mkdocs.yml                        ← Documentation site config (docs_dir: docs)
-├── .github/workflows/ci.yml          ← The pipeline: triggers and order, Tests -> UI tests -> Build
-├── .github/workflows/tests.yml       ← Stage 1: load checks and unit tests (Windows)
-├── .github/workflows/ui-tests.yml    ← Stage 2: UI tests with downloaded content; main and v* tags only
+├── .github/workflows/ci.yml          ← The pipeline: triggers and order, Core tests + Screen tests -> UI tests -> Build
+├── .github/workflows/core-tests.yml       ← Stage 1: load checks, Routing and Core tests (Windows)
+├── .github/workflows/screen-tests.yml ← Stage 1, beside it: item list and icons, the screen reader's tests
+├── .github/workflows/ui-tests.yml    ← Stage 2: UI tests with the screen tests' content artifact; main and v* tags only
 ├── .github/workflows/build.yml       ← Stage 3: compile to .exe with Ahk2Exe; release zip on v* tags
 ├── .github/workflows/docs.yml        ← In parallel: Python linters and strict site build on every push and PR; publishes (main)
 ├── lint/
@@ -402,7 +417,7 @@ poe2-currency-exchange-optimizer/
 
 ## Not Tested
 
-Run on Windows: the load check, the unit tests (151 passed) and the UI suite (11 passed, see
+Run on Windows: the load check, the core tests (33 passed), the screen tests (1262 passed) and the UI suite (12 passed; see
 `tests/Lib/AGENTS.md` for what it covers); `Build-Content.ahk` had built the item list and icons (728 each). The user's
 screenshots show that the icons, paging, sorting and loops work. No confirmation yet for:
 
@@ -412,7 +427,7 @@ screenshots show that the icons, paging, sorting and loops work. No confirmation
 4. Space, Ctrl+A and multiple selection in both tables.
 5. The Trades column with icons, and Gold per trade.
 6. The dark Create Rate window, especially the background of the two item fields.
-7. The first-start download (rename `src\Content\icon` or `src\Content\Items.jsonl` for a moment to test it).
+7. The first-start download (rename `src\Content\Icon` or `src\Content\Items.jsonl` for a moment to test it).
 8. The layout after the Available and Competing lines were removed.
 9. Hide API rates, and the search filter menu.
 10. The new-league check: set `[Content] League` in the `.ini` to an old name, then start the app. Also try it offline.
@@ -423,6 +438,11 @@ screenshots show that the icons, paging, sorting and loops work. No confirmation
 13. The build workflow and the compiled exe: the Ahk2Exe command line, the first-start download through
     `Build-Content.exe`, and a release from a `v*` tag.
 14. The Pages workflow (`docs.yml`) and the published site.
+15. The keyboard-and-mouse layout in the game: tested on 367 screenshots, not yet with F6 (the layout detection on a live
+    window, the hover popup, the first read's 1.2 s to build the icon grids (later sessions load `Grids.bin` in 4 ms), the New item window offering a group).
+16. The item pictures in the controller layout with F6, and Calibrate with 7 boxes (amount and gold no longer asked).
+17. `StoreRead`'s `oneSide` (the keyboard layout keeps the saved reverse rate): no test, since `StoreRead` calls the
+    window and the stand-ins of `CoreTests.ahk` throw; read in the code only.
 
 ## Known Limits
 

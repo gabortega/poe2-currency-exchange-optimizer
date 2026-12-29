@@ -1,7 +1,7 @@
-# The UI tests (tests\RunUITests.ahk) on Windows: they start the real app and drive its windows. Unlike tests.yml, this needs
-# the network: Build-Content.ahk downloads the item list and icons (PoE2DB, RePoE; never committed, see
-# src/Content/AGENTS.md), and the app asks GGG for the league list at every start. So ci.yml runs it only on main (a
-# merged pull request is a push to main) and on release tags, after the tests passed; never on other branches or open
+# The UI tests (tests\RunUITests.ahk) on Windows: they start the real app and drive its windows. The item list and icons
+# come from screen-tests.yml, the stage before in the same run (the "content" artifact; never committed, see
+# src/Content/AGENTS.md). The app asks GGG for the league list at every start, so ci.yml runs this only on main (a
+# merged pull request is a push to main) and on release tags, after the core and screen tests passed; never on other branches or open
 # pull requests. The build waits for it.
 name: UI tests
 
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  ui:
+  ui-tests:
     name: UI tests
     runs-on: windows-latest
     # A dialog nobody answers would wait forever; this ends the job instead.
@@ -36,17 +36,19 @@ jobs:
           "AHK=$exe" >> $env:GITHUB_ENV
           (Get-Item $exe).VersionInfo.ProductVersion
 
-      # As at the app's first start (RequireContent): "auto" builds Items.jsonl, then downloads the icons. Exit code 1
-      # when a download fails. Piping the output makes PowerShell wait for AutoHotkey, a windowed program.
-      - name: Build the item list and icons
-        timeout-minutes: 10
+      # The item list and icons screen-tests.yml built in this run, back where the app expects them.
+      - name: Get the item list and icons from the screen tests
+        uses: actions/download-artifact@v4
+        with:
+          name: content
+          path: src/Content
+
+      - name: Check the item list and icons
         run: |
-          & $env:AHK /ErrorStdOut src\Content\Build-Content.ahk auto 2>&1 | Out-Host
-          if ($LASTEXITCODE) { throw "Build-Content.ahk failed (exit code $LASTEXITCODE)" }
           $items = (Get-Content src\Content\Items.jsonl | Measure-Object).Count - 1
           $icons = (Get-ChildItem src\Content\Icon\*.png).Count
-          "$items items, $icons icons, Complete.txt: $(Get-Content src\Content\Icon\Complete.txt)"
-          if ($items -lt 100) { throw "Only $items items: the PoE2DB page may have changed" }
+          "$items items, $icons icons"
+          if ($items -lt 100 -or $icons -lt 100) { throw "The content artifact is incomplete" }
 
       - name: Run the UI tests
         timeout-minutes: 8

@@ -27,16 +27,21 @@ inside `src/` changes the user's folder too.
 1. Internal settings and paths (`IniPath` before any global initialiser reads the `.ini`); then the user settings
    from `[Settings]` (`Setting`, `Lib/Core.ahk`), then the state (`LoadLeague`, `LoopMode`, `UseAverage`).
 2. `LoadItems()`, then `RequireContent()`: builds a missing item list or icons, and offers an update in a new league.
-3. The saved settings (`LoadRateGap`, `LoadOwnMinutes`, `LoadGoldCosts`, excluded rates), the window (built hidden),
+3. The saved settings (`LoadRateGap`, `LoadOwnMinutes`, excluded rates), the window (built hidden),
    `LoadApi`, `LoadRates`.
 4. The hotkeys (F6 only when `Reader` exists, and only while the game is active), in a `try`: a key name AutoHotkey
    doesn't know opens `AskDefaultKeys` (`Lib/UI/MainWindow.ahk`); OK exits, Use default keys deletes `KeyRead`/`KeyToggle` from
    `[Settings]` and `Reload`s, so `Setting` writes the defaults again. Then `RefreshAges` every 15 s, the first table and
    status, and only then `Win.Show()`: shown earlier, a click (Edit Rates, the table) found the rates and the table
-   not loaded yet (`Test_ShownWhenReady`).
-5. `FetchRates(BtnFetch, false)`: GGG's last hour as the baseline, last so the saved rates and the window exist. Quiet
-   (`manual` false): no history download and no status message, so the start text stays; on its own timer, and no
-   request when the latest hour is already loaded. A press of the button (`manual` true) also fills the history.
+   not loaded yet (`Test_ShownWhenReady`). It shows greyed out (`FreezeWindow`), the status line saying it is loading
+   (`LoadingText`), until the start-up tasks are done: `StartUpLeft` counts them, each calls `StartUpDone`, and the
+   last gives the controls back and sets the start text (`Test_GridsAtStartUp`). F6 does nothing meanwhile
+   (`UseReader`).
+5. The start-up tasks, each on a timer: `UseReader("prepare")` (with the reader), the icon grids loaded from
+   `Content/Grids.bin` or made once and saved, so the first F6 finds them ready; then `FetchRates(BtnFetch, false,
+   StartUpDone)`, GGG's last hour as the baseline, last so the saved rates and the window exist. Quiet (`manual`
+   false): no history download and no status message; no request when the latest hour is already loaded. A press of
+   the button (`manual` true) also fills the history.
 
 ### Settings
 
@@ -81,7 +86,7 @@ Written next to the main script; git-ignored under `/src/` in `.gitignore`.
 
 | File | Content |
 |---|---|
-| `PoE2-CX-Optimizer.ini` | `[Settings]` (by hand), `[Options]` (remembered choices), `[Window] Pos`, `[Content] League`, `[Rates]` (8 fields each, as `SaveRate` writes them; other lines are skipped), `[Gold]`, `[Names]`, `[LeagueStart]`, calibration per window size (`[1920x1080]` …); PascalCase names |
+| `PoE2-CX-Optimizer.ini` | `[Settings]` (by hand), `[Options]` (remembered choices), `[Window] Pos`, `[Content] League`, `[Rates]` (8 fields each, as `SaveRate` writes them; other lines are skipped), `[Names]`, `[LeagueStart]`, calibration per window size (`[1920x1080]` …); PascalCase names |
 | `PoE2-CX-Optimizer-Excluded.txt` | excluded rates, one `give\|get` per line (too many for the `.ini`) |
 | `PoE2-CX-Optimizer-API.txt` | the last fetched hour |
 | `PoE2-CX-Optimizer-Debug.png` | the last capture that could not be read |

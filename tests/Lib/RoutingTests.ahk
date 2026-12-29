@@ -1,10 +1,10 @@
 ; RoutingTests.ahk  -  unit tests for src\Lib\Routing.ahk
-; Not a program of its own: tests\RunTests.ahk includes it. Each test starts with Reset(), builds
+; Not a program of its own: tests\RunCoreTests.ahk includes it. Each test starts with Reset(), builds
 ; the rates it needs with Own() and Fetched(), and checks what Routing.ahk makes of them.
 ; Ages are in minutes and count back from now, as A_TickCount does in the app.
 
 #Requires AutoHotkey v2.0
-; An explicit path: <Routing> would look in tests\Lib, the local library of tests\RunTests.ahk.
+; An explicit path: <Routing> would look in tests\Lib, the local library of tests\RunCoreTests.ahk.
 #Include "%A_LineFile%\..\..\..\src\Lib\Routing.ahk"
 
 ; The globals Routing.ahk works on, as the main script declares them.

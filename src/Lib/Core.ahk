@@ -10,7 +10,7 @@
 ;   sure          false if the reader had doubts
 ;   noAvail, noComp   true if that list was empty
 ;   typed         true if entered by hand
-; Other entry points: LoadItems, LoadRates, ClearRates, ResolveName, FuzzyMatcher, Setting, StoreGold;
+; Other entry points: LoadItems, LoadRates, ClearRates, ResolveName, FuzzyMatcher, Setting;
 ; The UI files and Screen\Reader.ahk also use its smaller helpers (SetRate, Recount, CleanNumber and others).
 ; At the end: the wording and window helpers that several of the Lib\UI files share.
 
@@ -21,8 +21,9 @@
 ; Ratios are Buying : Selling, best row first.
 ; Available Trades is what you pay to buy now. Competing Trades is what others bid for
 ; the same item, so it is what you would get by selling it back now.
-; noAvail and noComp: the list is empty, so that direction cannot be traded right now.
-StoreRead(want, have, avail, comp, sure, noAvail := false, noComp := false, typed := false) {
+; noAvail and noComp: the list is empty, so that direction cannot be traded right now. oneSide: the screen shows no
+; Competing Trades at all (keyboard-and-mouse layout), so the saved reverse rate is kept, not dropped as unreadable.
+StoreRead(want, have, avail, comp, sure, noAvail := false, noComp := false, typed := false, oneSide := false) {
     again := ", press " KeyRead " again)"
     note := sure ? "" : "  (Market Ratio and first Available row differ" again
     if !InOrder(avail, -1) || !InOrder(comp, 1)
@@ -49,7 +50,7 @@ StoreRead(want, have, avail, comp, sure, noAvail := false, noComp := false, type
         SetRate(want, have, {rows: comp, offers: false, t: A_TickCount, sure: sure, none: false, typed: typed})
     else if noComp
         SetRate(want, have, {rows: [], offers: true, t: A_TickCount, sure: true, none: true, typed: typed})
-    else if (!typed && RateBook.Has(want "|" have)) {
+    else if (!typed && !oneSide && RateBook.Has(want "|" have)) {
         RateBook.Delete(want "|" have)              ; unreadable: an old value would mislead
         try IniDelete(IniPath, "Rates", want "|" have)
     }
@@ -138,7 +139,7 @@ HasFirst(rows) => rows.Length > 0 && rows[1].n = 1
 
 ; Runs a part of the optional screen reader: "read", "calibrate" or "showBoxes".
 UseReader(part) {
-    if !Reader
+    if (!Reader || StartUpLeft && part != "prepare")   ; nothing until the start-up is over: the status line says so
         return
     action := Reader.%part%
     action()
@@ -147,24 +148,10 @@ UseReader(part) {
 ; What to do to refresh a rate, for messages.
 HowToRead() => Reader ? "press " KeyRead : "use Edit Rates > Create"
 
-; ================================================================ gold costs
+; ================================================================ item list and gold costs
 
-; Gold per item = order cost / amount bought. It is always a whole number, so a
-; fraction means one of the two was misread and the old value is kept.
-StoreGold(item, amount, gold) {
-    if (amount < 1 || gold < 1)
-        return
-    each := gold / amount
-    if (Abs(each - Round(each)) > 0.001)
-        return
-    each := Round(each)
-    if (GoldCosts.Has(item) && GoldCosts[item] = each)
-        return
-    GoldCosts[item] := each
-    IniWrite(each, IniPath, "Gold", item)
-}
-
-; Fills KnownNames and GoldCosts from Items.jsonl. Without the file only the preset items
+; Fills KnownNames and GoldCosts from Items.jsonl. Gold per item comes from there only (PoE2DB): the screen is not read
+; for it, and an old [Gold] section in the .ini is ignored. Without the file only the preset items
 ; are known; others can still be read or typed.
 LoadItems() {
     KnownNames.Length := 0, ItemIds.Clear(), ItemGroups.Clear(), GoldCosts.Clear()   ; also called again after an update
@@ -188,14 +175,6 @@ LoadItems() {
     if !KnownNames.Length
         for item in PresetItems
             KnownNames.Push(item)
-}
-
-LoadGoldCosts() {
-    Loop Parse, IniRead(IniPath, "Gold", , ""), "`n" {
-        at := InStr(A_LoopField, "=")
-        if (at && IsInteger(SubStr(A_LoopField, at + 1)))
-            GoldCosts[SubStr(A_LoopField, 1, at - 1)] := Integer(SubStr(A_LoopField, at + 1))
-    }
 }
 
 ; ================================================================ saved rates and choices

@@ -245,6 +245,32 @@ SetStatus(text) {
     TxtStatus.Value := text
 }
 
+; The status line while the start-up tasks run (StartUpLeft), the window greyed out.
+LoadingText() => "Loading: " (Reader ? "preparing the item pictures for the screen reader, and " : "")
+    . "fetching GGG's last hour of rates. The window is ready in a moment."
+
+; One start-up task is done; after the last, the window comes back with the start text.
+StartUpDone() {
+    global StartUpLeft
+    if (StartUpLeft > 0 && --StartUpLeft = 0)
+        FreezeWindow(false), SetStatus(StartText())
+}
+
+; Greys out every control but the status line while the start-up tasks run, and gives each its state back after.
+; Repainted at once: building the icon grids, the first task, lets nothing else run.
+FreezeWindow(frozen) {
+    static was := Map()
+    if frozen {
+        was := Map()
+        for hwnd, control in Win
+            if (control != TxtStatus)
+                was[hwnd] := control.Enabled, control.Enabled := false
+        DllCall("RedrawWindow", "ptr", Win.Hwnd, "ptr", 0, "ptr", 0, "uint", 0x185)   ; invalidate, erase, children, now
+    } else
+        for hwnd, enabled in was
+            Win[hwnd].Enabled := enabled
+}
+
 ; ================================================================ Buy and Sell lists, tickboxes
 
 ; Full name behind a line of the Buy and Sell lists, which show short names.

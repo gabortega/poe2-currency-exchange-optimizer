@@ -9,14 +9,16 @@
 
 ; ================================================================ New item
 
-AskName(side, suggestion, warning := "") {
+; names: the list to choose from, every known item unless the reader narrowed it down (the items sharing a picture).
+AskName(side, suggestion, warning := "", names := 0) {
     answer := ""
-    choices := [suggestion]                         ; my best reading, ready to correct
-    for name in KnownNames
+    choices := [suggestion]                         ; the best reading, ready to correct
+    for name in (names ? names : KnownNames)
         choices.Push(name)
     dlg := Gui("+AlwaysOnTop +ToolWindow", "New item")
     dlg.SetFont("s10", "Segoe UI")
-    dlg.AddText("w300", warning "I am not sure about the item under " side ". Correct it if needed and I will remember it.")
+    dlg.AddText("w300", warning "The item under " side " could not be read with certainty. Correct it if needed; the"
+        . " answer is remembered for the next reading.")
     combo := dlg.AddComboBox("w300 Choose1", choices)
     btn := dlg.AddButton("w90 Default", "Save")
     btn.OnEvent("Click", Accept)

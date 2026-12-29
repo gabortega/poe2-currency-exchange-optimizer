@@ -48,7 +48,9 @@ version over an existing folder leaves the data where it is.
    download. **Cancel** closes the tool.
 3. `Content/Build-Content.ahk` builds `Content/Items.jsonl` from PoE2DB, then downloads one icon per item into
    `Content/Icon/`. The download is 18 MB at most and can take several minutes.
-4. The tool's window opens.
+4. The tool's window opens, greyed out, while it prepares the item pictures for the screen reader (once, in about a
+   second; `Content/Grids.bin` keeps them for the next starts) and fetches GGG's last hour of rates. The status line
+   says it's loading; when both are done, the window comes back and the status line shows the usual start text.
 
 If the download fails, the tool offers **Retry**. Anything already downloaded is kept, so a retry picks up where the
 last attempt stopped.

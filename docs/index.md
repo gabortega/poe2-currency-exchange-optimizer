@@ -44,7 +44,8 @@ GGG and from typing (see [Installation](installation.md#compiled-version)).
 1. Install [AutoHotkey v2](https://www.autohotkey.com/).
 2. Copy the `src/` folder of the repository anywhere.
 3. Start `PoE2-CX-Optimizer.ahk`. The first start downloads the item list and the item icons. Every start then
-   fetches GGG's rates for every pair as a baseline (see [Reading rates](usage.md#reading-rates) for why).
+   fetches GGG's rates for every pair as a baseline (see [Reading rates](usage.md#reading-rates) for why); the window
+   stays greyed out, saying it's loading, until that's done.
 4. In the game, open the Currency Exchange, pick a pair and press **F6**.
 5. In the tool's window, pick what to buy and what to sell. Sort the routes by the column that matters, and click one
    to see its trades in detail.

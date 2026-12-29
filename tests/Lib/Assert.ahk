@@ -1,5 +1,5 @@
 ; Assert.ahk  -  a small test kit: checks that throw when they fail, and a runner
-; Not a program of its own: tests\RunTests.ahk and tests\RunUITests.ahk include it.
+; Not a program of its own: tests\RunCoreTests.ahk and tests\RunUITests.ahk include it.
 
 #Requires AutoHotkey v2.0
 

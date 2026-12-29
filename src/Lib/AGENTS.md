@@ -26,7 +26,7 @@ files by explicit paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...`): t
 
 | File | Lines | Role | Entry points |
 |---|---:|---|---|
-| `Core.ahk` | ~585 | checks, stores and saves rates; item names; saved choices; the user settings; the wording shared by the windows (`RouteName`, `Ratio`, `ShortName`, `TradesText`, ...) and their shared helpers (`AddFrame`, `ShowOverApp`, `TypedRow`) | `StoreRead`, `LoadItems`, `LoadRates`, `ClearRates`, `ResolveName`, `Setting` |
+| `Core.ahk` | ~565 | checks, stores and saves rates; item names; saved choices; the user settings; the wording shared by the windows (`RouteName`, `Ratio`, `ShortName`, `TradesText`, ...) and their shared helpers (`AddFrame`, `ShowOverApp`, `TypedRow`) | `StoreRead`, `LoadItems`, `LoadRates`, `ClearRates`, `ResolveName`, `Setting` |
 | `Routing.ahk` | ~400 | which rate counts, routes, loops, stock, gold, the recommendation (no longer shown); **no screen, window or file** | `FindRoutes`, `SplitByStock`, `LimitGold`, `PickRoute`, `PickLoop`, `PickToCheck`, `LimitingStep` |
 | `UI/MainWindow.ahk` | ~380 | the main window: Buy and Sell lists, the settings row, frames, resizing, the status line, the invalid-hotkey message | `BuildWindow`, `ToggleWindow`, `SetStatus`, `StartText`, `AskDefaultKeys`, `OpenHelp`, `AddItem`, `ResetItems`, `SelectItems` |
 | `UI/RouteTable.ahk` | ~185 | the route table: filling, paging, sorting, the Age column | `RenderTable`, `RefreshAges` |
@@ -37,12 +37,13 @@ files by explicit paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...`): t
 | `Icons.ahk` | ~360 | content check at start-up, item icons, the custom-drawn tables, lists and text lines | `RequireContent`, `IconsMissing`, `ItemIcon`, `IconTable`, `IconCombo`, `DrawCell`, `Named`, `RichText`, `SetRich` |
 | `Api.ahk` | ~345 | GGG's exchange API, the league check, polite HTTP | `FetchRates`, `NewLeague`, `HttpGet`, `LoadApi`, `ClearApi` |
 | `History.ahk` | ~155 | the hourly history since the league started, on disk | `FillHistory` |
-| `Screen/Reader.ahk` | ~105 | **optional** screen reader, its entry: includes the other `Screen/` files, one read from key press to `StoreRead` | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
-| `Screen/Constants.ahk` | ~210 | the built-in boxes, digit and letter shapes, name prints | globals (`RefBoxes`, `DigitShapes`, `LetterShapes`, `NamePrints`, ...) |
-| `Screen/Names.ahk` | ~305 | item names: name prints, letter by letter, learned prints | `ReadName`, `NameFromLetters` |
-| `Screen/Numbers.ahk` | ~250 | ratios, stock, the amount and gold | `ReadRows`, `ReadNumbers`, `LearnGold` |
-| `Screen/Capture.ahk` | ~90 | where to read (`LoadBoxes`), the picture of the game window | `CaptureGame` |
-| `Screen/Calibration.ahk` | ~110 | Show boxes and Calibrate | `ShowBoxes`, `Calibrate` |
+| `Screen/Reader.ahk` | ~140 | **optional** screen reader, its entry: includes the other `Screen/` files, one read from key press to `StoreRead`, in either layout of the exchange (controller, keyboard and mouse) | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
+| `Screen/Constants.ahk` | ~235 | the built-in boxes of both layouts, digit and letter shapes, name prints, the item-picture settings | globals (`RefBoxes`, `DigitShapes`, `LetterShapes`, `NamePrints`, ...) |
+| `Screen/Names.ahk` | ~330 | item names: name prints, the item's picture, letter by letter, learned prints | `ReadName`, `NameFromLetters`, `NameInGroup` |
+| `Screen/Numbers.ahk` | ~210 | ratios and stock | `ReadRows`, `ReadNumbers` |
+| `Screen/Capture.ahk` | ~105 | where to read (`LoadBoxes`, `KeyLayoutBoxes`, `IconBox`), the picture of the game window | `CaptureGame` |
+| `Screen/IconMatch.ahk` | ~90 | the item's picture as an index of the item list: the group of items whose icon looks like it | `IconGroup` |
+| `Screen/Calibration.ahk` | ~105 | Show boxes and Calibrate | `ShowBoxes`, `Calibrate` |
 
 ### `Core.ahk`
 
@@ -139,7 +140,8 @@ capture, calibration) and `docs/screen-reader.md`.
 - Fetched rates can't be edited, deleted or refreshed. They can be excluded.
 - Refreshing a rate resets its age and never changes its source.
 - Excluding works per direction, and an excluded rate isn't estimated from the opposite one either.
-- Gold costs aren't editable by the user.
+- Gold costs aren't editable by the user, and come from `Items.jsonl` (PoE2DB) only: never read from the screen (a
+  user decision), and an old `[Gold]` section in the `.ini` is ignored.
 
 **Route numbers** (whole items, rounded down after every trade)
 
@@ -156,7 +158,7 @@ capture, calibration) and `docs/screen-reader.md`.
 - `Items.jsonl` and the icons are mandatory: `RequireContent` runs before the window opens.
 - The app must also work without `Screen/`. It then says explicitly that screen capture and the F6 hotkey are
   disabled. Other files reach it only through `Reader`: a direct call to one of its functions loads without error but
-  fails when it runs; CI (`tests.yml`) loads the app without the file under `#Warn VarUnset` to catch that.
+  fails when it runs; CI (`core-tests.yml`) loads the app without the file under `#Warn VarUnset` to catch that.
 - Changes in Edit Rates wait for OK or Apply. Routes can no longer be excluded (the main table's Exclude? column was
   removed at the user's request): `Excluded` stays empty, and an old `[Excluded]` section in the `.ini` is ignored.
 - Dark theme, with thin frames around sections. The bottom buttons (Calibrate and so on, OK/Cancel/Apply, Save/Close)
@@ -191,11 +193,11 @@ capture, calibration) and `docs/screen-reader.md`.
 ## Dependencies
 
 - **Consumed by:** `src/PoE2-CX-Optimizer.ahk` (includes all); `tests/Lib/RoutingTests.ahk` (`Routing.ahk`),
-  `tests/Lib/CoreTests.ahk` (`Core.ahk`), `tests/Lib/ScreenReaderTests.ahk` (`Core.ahk` and `Screen/`), each with
+  `tests/Lib/CoreTests.ahk` (`Core.ahk`), `tests/Lib/ScreenReaderGamepadTests.ahk` and `ScreenReaderKeyboardTests.ahk` (`Core.ahk` and `Screen/`), each with
   stand-ins for the rest (`NotInTests`).
 - **Depends on:** `Routing.ahk` on nothing; `Core.ahk` on Routing, UI (`SetStatus`, `AddItem`, `RenderTable`,
   `SelectItems`, `ResetItems`; `Win` in `ShowOverApp`) and Api (`ClearApi`); the `UI/` files on each other, Core,
   Routing, Icons, Api (`FetchRates`);
   `Icons.ahk` on Api (`NewLeague`, `MarkLeague`) and Core (`LoadItems`); `Api.ahk` on Core, History, UI; `History.ahk`
   on Api (`HttpGet`, `ReadMarkets`) and UI (`SetStatus`); `Screen/` on Core (`StoreRead`, `FuzzyMatcher`,
-  `ResolveName`, `StoreGold`, `CleanNumber`) and UI (`SetStatus`, `AskName`).
+  `ResolveName`, `CleanNumber`) and UI (`SetStatus`, `AskName`).

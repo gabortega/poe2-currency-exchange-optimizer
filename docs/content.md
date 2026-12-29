@@ -55,4 +55,4 @@ time. The first line holds the source, the date and the license. Every other lin
 | `group` | The subsection, such as Lesser Essences |
 | `gold` | The gold charged per item bought |
 
-The file can also be edited by hand. Gold costs read from the game win over the ones in the file.
+The file can also be edited by hand. Its gold costs are the only ones the tool uses: the screen isn't read for gold.

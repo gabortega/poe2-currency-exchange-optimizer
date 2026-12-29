@@ -10,11 +10,9 @@
 
 ; Boxes as x, y, width, height on a 1920x1080 game window.
 global RowStep  := 32.25                 ; distance between rows at 1080p
-global BoxNames := ["want", "have", "market", "avail", "availStock", "comp", "compStock", "amount", "gold"]
+global BoxNames := ["want", "have", "market", "avail", "availStock", "comp", "compStock"]
 global RefBoxes := Map(
     "want",   [142, 344, 270, 22],    ; name under Buying
-    "amount", [236, 394, 80, 27],     ; amount being bought
-    "gold",   [400, 559, 100, 25],    ; gold cost of the order, coin icon included
     "have",   [473, 344, 270, 22],    ; name under Selling
     "market", [466, 532, 134, 24],    ; Market Ratio numbers
     "avail",  [160, 748, 130, 27],    ; Available Trades, first ratio
@@ -22,6 +20,52 @@ global RefBoxes := Map(
     "compStock",  [630, 748, 90, 27], ; Competing Trades, first stock
     "comp",   [490, 748, 130, 27]     ; Competing Trades, first ratio
 )
+
+; The keyboard-and-mouse layout of the exchange (the game's other UI): I Want and I Have at the top, Market Ratio
+; between them, one list (Ratio, Stock) in a popup shown only while the mouse is over Market Ratio, no Competing
+; Trades. Measured on 1920x1080 screenshots; scaled for other 16:9 sizes, not calibrated. Its Market Ratio box reads
+; nothing in the controller layout (40 screenshots checked); the layout is told apart by its "I Want" label.
+global KeyRowStep := 23.33               ; distance between the popup's rows at 1080p
+global KeyBoxes := Map(
+    "label",    [338, 186, 76, 22],   ; the "I Want" label, which tells the layout apart (KeyLabelPrint)
+    "want",     [305, 226, 182, 30],  ; name under I Want: one line, or two in a smaller font
+    "have",     [805, 226, 164, 30],  ; name under I Have, up to the favourite star at 971 (read as "J"): Orb of
+                                      ; Augmentation ends at 967
+    "market",   [585, 187, 85, 20],   ; Market Ratio numbers
+    "avail",    [526, 237, 100, 20],  ; the popup's first ratio
+    "availStock", [624, 237, 88, 20]  ; ...and its stock, in darker digits, centred on x 664: the 1 of 1.536.000 starts
+                                      ; at 628, ratios end by 622. Row 1 has the column line at 626-631, too thin or
+                                      ; short for a digit, which ReadShapes drops before the number
+)
+global KeyStockCuts := [125, 110, 100]   ; brightness cut-offs for those darker digits (the usual 135 loses them)
+; Two fixed texts of that layout as name prints (NamePrint): the "I Want" label, which tells the layout apart (0 to 1
+; from it on 71 keyboard-and-mouse screenshots; 126 of 128 controller ones have no text there, the other 2 were 1, a
+; keyboard-and-mouse one filed among them, and 441), and "No Stock", which stands for Market Ratio when nobody offers
+; (0 to 2 from it on 24 screenshots; every ratio 605 or more).
+global KeyLabelPrint := {width: 59, grid: ""
+    . "2333222222111111111111122222222222222222222222222222222222222211"
+    . "0001222210000001000001111000001111121111221111111111111111111111"
+    . "5510222222355100025300220004300111001111110011111101011011111100"
+    . "6510111110045400002510110004001100210021001200010013100211111122"
+    . "5510111111015520001540000242001004451011101552000036200000440000"
+    . "6610111222000251003552002520010030044000201424520036101200340011"
+    . "6610111122200044122025113200200342235300001300144246101100340011"
+    . "6610111111200025530005540001102200002552001300002555101100340000"
+    . "1100111111112001300100210001110001100010000000100001000000010000"
+    . "1111111111111100001100000111111111111111111111111111100000000000"
+    . "1111111111111110001111000000000000000000000000000000000000000000"}
+global NoStockPrint := {width: 70, grid: ""
+    . "0000000000000000000000000000000000000000000000000000000000120000"
+    . "0000000010000000000000000000011000000000000000000000000000140000"
+    . "4200000030000000000000000130000100010000000000000000000000230000"
+    . "2330000120000001310000000241000000420000010131000011021000410013"
+    . "0023100200022000140000000023320000300000220014000220000001410000"
+    . "0003410200040000140000000000242001300001400014001300000003333000"
+    . "0000333200140000320000000000033003200002400032002300000003103200"
+    . "0000024000041002100000001000220003311000410110000331000014001320"
+    . "0000000000000000000000000000000000000000000000000000000000000000"
+    . "0000000000000000000000000000000000000000000000000000000000000000"
+    . "0000000000000000000000000000000000000000000000000000000000000000"}
 
 ; ---------------------------------------------------------------- what to recognise
 
@@ -42,6 +86,23 @@ global DigitShapes := Map(
     "9", "23335630442115736410017764000068761000585763237800110277000003841000464056567400"
 )
 global MaxShapeError := 700              ; above this a shape is rejected, not guessed
+
+; Item pictures (keyboard-and-mouse layout): the picture left of a name, and each icon in Content\Icon, shrunk to
+; IconGridSize x IconGridSize over the field's dark colour, are compared by their average colour difference (0-255).
+; The right picture scored 13 to 19 on four screenshots; the nearest other item 25.7 or more. Items that share their
+; art (Chaos, Greater and Perfect Chaos Orb) score the same, so a picture names a group; the name's letters pick in it.
+global IconGridSize := 16
+global IconCoarseSize := 4               ; the coarse grid that comes first (CoarseGrid), in blocks of 4x4 cells
+global IconGridVersion := 3              ; raise it whenever ImageGrid or Grids.bin changes, so the file is made again
+                                         ; (2: tall and wide icons keep their shape; 3: the coarse grids are saved too)
+; Where the picture is, from its name box at 1080p: x and y offsets, and its size. Controller layout: above the name,
+; 52x52 (250, 260 for Buying); keyboard and mouse: left of it, 40x40 (268, 221 for I Want). Fitted on screenshots.
+; Then the tier badge in the picture's corner: x, y, width and height from the picture's top left. The game draws II or
+; III there on a Greater or Perfect orb, whose art is the base orb's: white strokes on black (BadgeCut).
+global IconOffsets := Map("gamepad", [108, -84, 52, 36, 32, 16, 15], "keyboard", [-37, -5, 40, 23, 22, 16, 15])
+global BadgeCut := 200                   ; brighter than this is a badge's stroke
+global MaxIconError := 23                ; above this no icon matches
+global IconGroupGap := 3                 ; icons within this of the best one count as the same picture
 
 ; Letters of the game font (capitals and small capitals look alike once resized):
 ; letter, 8x10 brightness grid, width as twentieths of the height. The digits are those of a gem's level, the one place
@@ -149,6 +210,11 @@ global LetterShapes := [
     ; gamepad\zarokh-sekhema-for-temporalis (it matched at 300 to 320 and broke into "FI" at cut-off 130); the other
     ; two-line pictures check it.
     ["H", "68000077580000775800007658101176585455765733237558000075580000755800007658000076", 20],
+    ; X of the smaller font, from DEXTRAL of gamepad\dextral-necromancy-for-kulemak at cut-offs 110 and 120 (it read as K
+    ; there); kulemak-for-dextral-necromancy checks it. F with a dim column at its left, from OF of
+    ; gamepad\head-of-king-for-audience at 110 (it read as E).
+    ["X", "27400056078100770287037100583730000785000007750000377710007338700660078347000087", 16],
+    ["F", "35886788027700030277000002770000028755540277554202770000027600000277000002770000", 12],
     ; Z touches its neighbours; cut from the TZ of gamepad\atziri-devotion-for-divine.
     ["Z", "45555554565557820000275000016610000572000027500001660000057100002740000378888886", 18],
     ["0", "05627710371017707600068285000484850003858500038585000384870004806810066017624600", 14],
@@ -210,3 +276,20 @@ global NamePrints := [
         . "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"}
 ]
 global MaxNameError := 150
+
+; The digits of a gem's or flux's level in the keyboard-and-mouse layout, on the second line of its name ("(Level 13)"):
+; letter, 8x10 brightness grid, width in twentieths of the height, as LetterShapes. Each from the keyboard picture
+; named, at cut-off 110. On the 92 sides with a level saved, every one of the 142 digits matched its own shape within
+; 379 and another digit's at 909 or more; above MaxKeyDigitError the level counts as unread, and it is asked about.
+global KeyDigitShapes := [
+    ["0", "00666982066005963920006958100039781000396920003939300039396000660596366000476400", 16],  ; skill-gem-10-for-9-no-stock
+    ["1", "00449999779999990000889900007799000077990000779900008899000099990000999900009999", 8],   ; support-gem-1-for-2
+    ["2", "02999820477039840000079800001885000029300000781000038200002830000286444448999999", 14],  ; support-gem-1-for-2 (have)
+    ["3", "15736840142029730000295000006600000297200000189700001897000029610013660024653000", 11],  ; support-gem-3-for-4
+    ["4", "00029810000598000047880002768800055278006955995267779973010388300000881000006710", 15],  ; support-gem-3-for-4 (have)
+    ["5", "88888842984221009720000088773200223499400000589700005896000089610133960056663000", 10],  ; support-gem-4-for-5-no-stock (have)
+    ["6", "00376730029733600980000069311100992349809900089199000592596007900893392001476300", 12],  ; skill-gem-6-for-5-no-stock
+    ["7", "15999987002359610000283000005710000174000006500000282000006600000283000002500000", 11],  ; skill-gem-8-for-7 (have)
+    ["8", "00566500166237507940047436833520018995000455995188201799992005996863586202575300", 10],  ; skill-gem-8-for-7
+    ["9", "04756851685006979930039999300299995002990257469900000398000007852222694025777400", 11]]  ; skill-gem-10-for-9-no-stock (have)
+global MaxKeyDigitError := 600

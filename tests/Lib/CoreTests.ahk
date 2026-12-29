@@ -1,6 +1,6 @@
 ; CoreTests.ahk  -  unit tests for src\Lib\Core.ahk (the name matching so far: AlphaNumeric, EditDistance, FuzzyMatcher,
 ; ResolveName)
-; Not a program of its own: tests\RunTests.ahk includes it. The expected names are worked out by hand: Similarity is
+; Not a program of its own: tests\RunCoreTests.ahk includes it. The expected names are worked out by hand: Similarity is
 ; 1 - edit distance / the longer length, after both sides are lowercased.
 
 #Requires AutoHotkey v2.0
@@ -13,7 +13,10 @@ global ArchiveDir := A_Temp "\PoE2-CX-Optimizer-tests-archived", ExcludedPath :=
 global HistoryPath := A_Temp "\PoE2-CX-Optimizer-tests-history.csv", ItemsPath := A_Temp "\PoE2-CX-Optimizer-tests-items.jsonl"
 global DefaultGoldCap := 100000, KeepDays := 7, PresetItems := [], Items := [], LearnedNames := []
 global ItemGroups := Map(), ItemIds := Map(), OutputCap := 1000, Win := 0   ; StockText, ShowOverApp
+; No .ini (nothing saved or learned), the screen reader absent (it sets Reader when ScreenShared.ahk includes it).
+global IniPath := A_Temp "\PoE2-CX-Optimizer-tests-none.ini", KeyRead := "F6", RowsUsed := 5, KnownNames := [], Reader := 0, StartUpLeft := 0
 AddItem(*) => NotInTests("AddItem")
+SetStatus(*) => NotInTests("SetStatus")
 ClearApi(*) => NotInTests("ClearApi")
 RenderTable(*) => NotInTests("RenderTable")
 ResetItems(*) => NotInTests("ResetItems")

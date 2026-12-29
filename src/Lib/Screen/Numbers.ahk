@@ -5,25 +5,19 @@
 
 #Requires AutoHotkey v2.0
 
-; Reads the amount being bought and the gold cost of the order.
-LearnGold(frame, boxes, item, k) {
-    amount := CleanNumber(ReadNumbers(frame, boxes["amount"], k, true))
-    gold   := CleanNumber(ReadNumbers(frame, boxes["gold"], k, true))
-    StoreGold(item, amount, gold)
-}
-
 ; The best rows of one trade list: [{n: row, a: buying, b: selling, s: stock}, ...].
-; Rows that are empty or unreadable are left out. Stock is 0 if it could not be read.
-ReadRows(frame, ratioBox, stockBox, k) {
+; Rows that are empty or unreadable are left out. Stock is 0 if it could not be read. step and stockCuts: the
+; keyboard-and-mouse layout's popup (KeyRowStep, KeyStockCuts).
+ReadRows(frame, ratioBox, stockBox, k, step := RowStep, stockCuts := 0) {
     rows := []
     Loop RowsUsed {
-        ratio := ReadRatio(frame, RowBox(ratioBox, A_Index, k), k)
+        ratio := ReadRatio(frame, RowBox(ratioBox, A_Index, k, step), k)
         if !ratio {
-            if IsBlank(frame, RowBox(ratioBox, A_Index, k), k)
+            if IsBlank(frame, RowBox(ratioBox, A_Index, k, step), k)
                 break                               ; end of the list
             continue
         }
-        stock := CleanNumber(ReadNumbers(frame, RowBox(stockBox, A_Index, k), k))
+        stock := CleanNumber(ReadNumbers(frame, RowBox(stockBox, A_Index, k, step), k, stockCuts))
         rows.Push({n: A_Index, a: ratio.a, b: ratio.b, s: stock})
     }
     return rows
@@ -40,7 +34,7 @@ IsBlank(frame, box, k) {
     return true
 }
 
-RowBox(box, n, k) => {x: box.x, y: box.y + Round((n - 1) * RowStep * k), w: box.w, h: box.h}
+RowBox(box, n, k, step := RowStep) => {x: box.x, y: box.y + Round((n - 1) * step * k), w: box.w, h: box.h}
 
 ; "1:23.75" -> {a: 1, b: 23.75}. Returns 0 if it is not a believable ratio.
 ReadRatio(frame, box, k) {
@@ -55,14 +49,13 @@ ReadRatio(frame, box, k) {
 
 ; Reads digits, dots and colons by comparing shapes. General OCR is unreliable on this
 ; font because its digits hang at different heights. Two of three brightness cut-offs
-; must agree, otherwise the result is empty. "colored" is for the gold cost, which can be
-; yellow or red and has a coin icon in front.
-ReadNumbers(frame, box, k, colored := false) {
+; must agree, otherwise the result is empty. cutoffs: other cut-offs, for darker digits.
+ReadNumbers(frame, box, k, cutoffs := 0) {
     w := Max(1, Round(box.w / k)), h := Max(1, Round(box.h / k))
-    gray := GrayPixels(frame, box, w, h, colored)
+    gray := GrayPixels(frame, box, w, h)
     votes := Map()
-    for cutoff in (colored ? [135, 125, 110] : [135, 125, 145]) {
-        text := ReadShapes(gray, w, h, cutoff, colored)
+    for cutoff in (cutoffs ? cutoffs : [135, 125, 145]) {
+        text := ReadShapes(gray, w, h, cutoff)
         if (text = "")
             continue
         votes[text] := votes.Has(text) ? votes[text] + 1 : 1
@@ -72,13 +65,19 @@ ReadNumbers(frame, box, k, colored := false) {
     return ""
 }
 
-ReadShapes(gray, w, h, cutoff, skipIcon := false) {
+ReadShapes(gray, w, h, cutoff) {
     parts := FindShapes(gray, w, h, cutoff)
-    if skipIcon
-        parts := DropIcon(parts)
     text := "", i := 1
+    ; A number starts with a digit: shapes before it too short or too thin for one, or hanging from the box's top edge
+    ; (digits start 2 px lower), are specks or the popup's column line under its header
+    while (i <= parts.Length && (parts[i].y1 = 0 || parts[i].y2 - parts[i].y1 < 8 || parts[i].x2 - parts[i].x1 <= 2))
+        i += 1
     while (i <= parts.Length) {
         p := parts[i]
+        if (IsDot(p) && p.y1 = 0) {                 ; the popup header's edge above row 1: decimal points and colons
+            i += 1                                  ; sit lower (1:49498 read as 1.:49498)
+            continue
+        }
         if IsDot(p) {
             if (i < parts.Length && IsDot(parts[i + 1]) && Abs(parts[i + 1].x1 - p.x1) <= 2)
                 text .= ":", i += 2
@@ -94,19 +93,6 @@ ReadShapes(gray, w, h, cutoff, skipIcon := false) {
         text .= digit, i += 1
     }
     return text
-}
-
-; Keeps the digits and dots at the right-hand end; the coins are the wrong height.
-DropIcon(parts) {
-    first := parts.Length + 1
-    while (first > 1 && (IsDot(parts[first - 1]) || parts[first - 1].y2 - parts[first - 1].y1 >= 10))
-        first -= 1
-    while (first <= parts.Length && IsDot(parts[first]))
-        first += 1
-    kept := []
-    while (first <= parts.Length)
-        kept.Push(parts[first]), first += 1
-    return kept
 }
 
 IsDot(p) => p.x2 - p.x1 <= 4 && p.y2 - p.y1 <= 4
@@ -219,7 +205,7 @@ BrightPart(gray, w, p, from, to, cutoff) {
 }
 
 ; One box of the capture as brightness values, resized to its 1080p size.
-GrayPixels(frame, box, w, h, colored := false) {
+GrayPixels(frame, box, w, h) {
     info := Buffer(40, 0)
     NumPut("uint", 40, "int", w, "int", -h, "ushort", 1, "ushort", 32, info)
     screenDC := DllCall("GetDC", "ptr", 0, "ptr")
@@ -237,8 +223,7 @@ GrayPixels(frame, box, w, h, colored := false) {
     Loop w * h {
         c := NumGet(bits, (A_Index - 1) * 4, "uint")
         red := (c >> 16) & 255, green := (c >> 8) & 255, blue := c & 255
-        level := colored ? Max(red, green, blue) : (red * 77 + green * 150 + blue * 29) >> 8
-        NumPut("uchar", level, gray, A_Index - 1)
+        NumPut("uchar", (red * 77 + green * 150 + blue * 29) >> 8, gray, A_Index - 1)
     }
     DllCall("SelectObject", "ptr", srcDC, "ptr", oldSrc, "ptr")
     DllCall("SelectObject", "ptr", dstDC, "ptr", oldDst, "ptr")
