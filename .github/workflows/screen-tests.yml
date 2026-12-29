@@ -23,7 +23,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Get AutoHotkey v2
         env:
@@ -48,7 +48,7 @@ jobs:
 
       - name: Get this week's item list and icons from the cache
         id: content
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             src/Content/Items.jsonl
@@ -78,7 +78,7 @@ jobs:
       # Kept a day for the UI tests of the same run, so the content is downloaded once per run. It is PoE2DB's and
       # GGG's material, not something to publish.
       - name: Keep the item list and icons for the UI tests
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: content
           path: |

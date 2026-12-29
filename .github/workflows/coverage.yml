@@ -22,9 +22,9 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 
@@ -43,7 +43,7 @@ jobs:
 
       # The item list and icons screen-tests.yml built in this run, back where the app expects them.
       - name: Get the item list and icons from the screen tests
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: content
           path: src/Content
@@ -59,7 +59,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('build/coverage/coverage.xml') != '' }}
         run: python .github/scripts/coverage_summary.py build/coverage/coverage.xml >> $env:GITHUB_STEP_SUMMARY
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: build/coverage/coverage.xml

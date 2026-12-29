@@ -21,7 +21,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The base file is the AutoHotkey v2 interpreter the exe is built on; Ahk2Exe comes from its own repository.
       - name: Get AutoHotkey v2 and Ahk2Exe
@@ -79,7 +79,7 @@ jobs:
           }
           Get-ChildItem -Recurse $out | Select-Object FullName, Length | Format-Table -AutoSize | Out-Host
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: PoE2-CX-Optimizer-no-screen-capture
           path: ${{ runner.temp }}/PoE2-CX-Optimizer-no-screen-capture
@@ -94,7 +94,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: PoE2-CX-Optimizer-no-screen-capture
           path: PoE2-CX-Optimizer-no-screen-capture
