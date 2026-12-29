@@ -1,0 +1,62 @@
+# CodeQL, GitHub's code scanning: looks for security problems and likely bugs in the languages it supports here. The
+# results go to the repository's Security tab (Code scanning), where an alert is reviewed and fixed, or dismissed with
+# a reason. AutoHotkey isn't among CodeQL's languages: the load check and the tests cover it (core-tests.yml).
+#   c-cpp     the DLLs' sources (src/Lib/Match.c, src/Lib/Screen/*.c): built with Build-DLLs.cmd (MSVC) on Windows,
+#             so CodeQL sees exactly what is compiled
+#   python    lint/clang_tidy.py and the diagram scripts (docs/diagrams/)
+#   actions   the workflows in .github/workflows/
+# Its own workflow, beside ci.yml like docs.yml: on every push and pull request, and weekly (new queries find new
+# problems in code that hasn't changed). It never holds up the tests or the build.
+name: CodeQL
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"                           # Mondays, 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read                                 # the workflow run's details, for the results
+      security-events: write                        # to upload the results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: c-cpp
+            build-mode: manual
+            runner: windows-latest
+          - language: python
+            build-mode: none
+            runner: ubuntu-latest
+          - language: actions
+            build-mode: none
+            runner: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      # C: the DLLs built as the release builds them (MSVC, which the runner has), watched by CodeQL.
+      - name: Build the DLLs
+        if: matrix.build-mode == 'manual'
+        shell: pwsh
+        run: |
+          cmd /c ".\Build-DLLs.cmd"
+          if ($LASTEXITCODE) { throw "Build-DLLs.cmd failed (exit code $LASTEXITCODE)" }
+
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:${{ matrix.language }}

@@ -1,0 +1,66 @@
+# Code coverage on Windows: tests/coverage/measure_coverage.py instruments a copy of src/ (every AutoHotkey and C
+# function writes its name the first time it runs), builds the copy's DLLs (MSVC, which the runner has), runs the
+# core, screen and UI tests on it, and writes build/coverage/coverage.xml: the share of functions the tests run. The
+# item list and icons come from screen-tests.yml, the stage before in the same run (the "content" artifact). It runs
+# the UI tests, which ask GGG for the league list, so ci.yml runs it only on main and release tags, beside
+# ui-tests.yml; ci.yml's coverage-badge job draws the README's badge from its report. Nothing waits for it.
+name: Coverage
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: Coverage
+    runs-on: windows-latest
+    # A dialog nobody answers would wait forever; this ends the job instead.
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Get AutoHotkey v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "ahk"
+          # From AutoHotkey's GitHub releases: autohotkey.com answers runners with a Cloudflare challenge page.
+          gh release download --repo AutoHotkey/AutoHotkey --pattern "AutoHotkey_*.zip" --output "$dir.zip"
+          Expand-Archive "$dir.zip" -DestinationPath $dir
+          $exe = Join-Path $dir "AutoHotkey64.exe"
+          if (!(Test-Path $exe)) { throw "AutoHotkey64.exe not found in the download" }
+          "AHK=$exe" >> $env:GITHUB_ENV
+          (Get-Item $exe).VersionInfo.ProductVersion
+
+      # The item list and icons screen-tests.yml built in this run, back where the app expects them.
+      - name: Get the item list and icons from the screen tests
+        uses: actions/download-artifact@v4
+        with:
+          name: content
+          path: src/Content
+
+      # The instrumented copy, its DLLs and the three test runners; the script fails when a test fails.
+      - name: Measure the coverage
+        timeout-minutes: 15
+        run: |
+          python tests/coverage/measure_coverage.py
+          if ($LASTEXITCODE) { throw "measure_coverage.py failed (exit code $LASTEXITCODE)" }
+
+      - name: Coverage table in the run's summary
+        if: ${{ !cancelled() && hashFiles('build/coverage/coverage.xml') != '' }}
+        run: python .github/scripts/coverage_summary.py build/coverage/coverage.xml >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: build/coverage/coverage.xml
+          retention-days: 14

@@ -109,6 +109,23 @@ python lint/clang_tidy.py
 Build-DLLs.cmd
 ```
 
+## CodeQL
+
+GitHub's code scanning, `.github/workflows/codeql.yml`: on every push and pull request, weekly and by hand, beside the
+pipeline (it never holds it up). One job per language CodeQL supports here, with its default queries:
+
+| Language | What | How |
+|---|---|---|
+| `c-cpp` | the DLLs' sources | `Build-DLLs.cmd` on `windows-latest`, which CodeQL watches (`build-mode: manual`) |
+| `python` | `lint/clang_tidy.py`, the diagram scripts | no build |
+| `actions` | the workflows | no build |
+
+- **Alerts are in the repository's Security tab** (Code scanning), not in the job's log: the job passes when the
+  analysis ran. An alert is fixed, or dismissed there with its reason (a false positive, used in tests), never by
+  narrowing the queries or the paths.
+- **AutoHotkey isn't among CodeQL's languages**: the load check and the tests stand in, as above.
+- Code scanning is free for public repositories; a private one needs GitHub Advanced Security.
+
 ## Other files
 
 - **Markdown** (`README.md`, `docs/`, the `AGENTS.md` files): no linter; `mkdocs build --strict` catches broken links

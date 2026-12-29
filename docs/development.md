@@ -67,6 +67,31 @@ language can't make sense of) in every included file:
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /validate src\PoE2-CX-Optimizer.ahk
 ```
 
+## Coverage
+
+*Code coverage* measures how much of the code the tests actually run: code no test runs could break without any test
+noticing. Here it's counted by function: a function is covered once some test has run it, at least once. The figure
+covers the AutoHotkey code and the C code together, and is shown by the coverage badge at the top of the README.
+
+```bash
+python tests/coverage/measure_coverage.py
+```
+
+It takes about two minutes on Windows, with Visual Studio's C++ build tools, and includes the UI tests, so their windows
+appear (`--skip-ui` leaves them out, in about half a minute). It never touches `src/`: it copies `src/` and `tests/` to
+`build/coverage/tree/` and adds one statement at the start of every function of the copy, which writes the function's
+name to a file the first time it runs. The copy's DLLs are built from its instrumented C files, then the three test
+runners run on the copy. The result, `build/coverage/coverage.xml`, is in the Cobertura format, which many tools and
+editors read: one package per folder and language, one entry per function.
+
+Why functions and not lines: AutoHotkey has no coverage tool, and its debugger, the only way to watch which lines run,
+slowed the tests down more than twofold even with few breakpoints. Adding a statement before every line isn't safe
+either, since an `if` and its one-line body sit on separate lines. The start of a function is the one place a
+statement can always go.
+
+A function no test runs isn't always a gap: `src/Content/Build-Content.ahk` is a separate program the tests don't
+start, and the screen reader's entry points need the game's window.
+
 ## Continuous integration
 
 *Continuous integration* (CI) means a server runs the checks automatically on every change, so a mistake is caught
@@ -74,7 +99,8 @@ right away rather than by a user. Here, the server is GitHub Actions, and each *
 `.github/workflows/` that lists the steps to run.
 
 The workflows run in a fixed order, each only after the ones before it passed: **C lint, then Core tests and Screen
-tests side by side, then UI tests, then the two builds side by side** (with and without screen capture), controlled by `ci.yml`. A broken test therefore never reaches a release. The documentation site builds
+tests side by side, then UI tests, with the coverage beside them, then the two builds side by side** (with and without
+screen capture), controlled by `ci.yml`. A broken test therefore never reaches a release. The documentation site builds
 and publishes beside them, on its own.
 
 | Workflow | Runs on | Job | Steps |
@@ -88,6 +114,9 @@ and publishes beside them, on its own.
 | `build.yml`, `build-no-screen-capture.yml` | tags `v*` | Publish the release (Linux) | Each zips its folder and attaches it to the GitHub release named after the tag, creating the release when it does not exist yet |
 | `docs.yml` | every push and pull request, in parallel with the rest | Lint and build the site (Linux) | Runs the Python linters on the Python scripts (the diagrams, `lint/clang_tidy.py`), generates the diagrams, builds this site with `--strict` |
 | `docs.yml` | pushes to `main` | Publish on GitHub Pages (Linux) | Publishes the site at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
+| `coverage.yml` | beside the UI tests, on the same pushes; nothing waits for it | Coverage (Windows) | Takes the item list and icons the screen tests built, runs `measure_coverage.py` (all three test runners, on an instrumented copy), shows its table in the run's summary and keeps the report |
+| `ci.yml` (`coverage-badge`) | pushes to `main`, after the coverage | Coverage badge (Linux) | Draws the badge from the report and pushes it to the `badges` branch, which holds nothing else; the README shows it from there |
+| `codeql.yml` | every push and pull request, and weekly, in parallel with the rest | CodeQL (Windows, Linux) | GitHub's code scanning, one job per language: the C (built with `Build-DLLs.cmd`), the Python scripts, the workflows. Results in the repository's Security tab |
 
 A *linter* is a tool that reads code without running it and flags likely mistakes and style problems. AutoHotkey v2
 has none, which is why the load check and the unit tests stand in for one. The C files have one, clang-tidy, which

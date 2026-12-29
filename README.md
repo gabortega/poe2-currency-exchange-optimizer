@@ -1,5 +1,9 @@
 # PoE2 Currency Exchange Optimizer
 
+[![CI](https://github.com/gabortega/poe2-currency-exchange-optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/gabortega/poe2-currency-exchange-optimizer/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/gabortega/poe2-currency-exchange-optimizer/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/gabortega/poe2-currency-exchange-optimizer/actions/workflows/github-code-scanning/codeql)
+[![Coverage](https://github.com/gabortega/poe2-currency-exchange-optimizer/raw/badges/coverage.svg)](https://github.com/gabortega/poe2-currency-exchange-optimizer/actions/workflows/ci.yml)
+
 A Windows tool, written in AutoHotkey v2, for the Currency Exchange of Path of Exile 2. It collects exchange rates
 (read from the screen, typed, or fetched from Grinding Gear Games) and compares the direct trade between two items with
 routes through one or two other items. It also finds loops that end with more of an item than they started with.

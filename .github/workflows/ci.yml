@@ -1,11 +1,14 @@
 # The pipeline: C lint, then Core tests and Screen tests side by side, then UI tests, then the two builds side by side.
 # Each stage is a reusable workflow of its own (c-lint.yml, core-tests.yml, screen-tests.yml, ui-tests.yml, build.yml
 # and build-no-screen-capture.yml) and runs only when the stages before it passed. docs.yml runs beside it, on its own.
+# Coverage (coverage.yml) runs beside the UI tests, where they run; nothing waits for it but the badge.
 #   C lint         every push and pull request, and by hand: clang-tidy on the DLLs' C sources
 #   Core tests     every push and pull request, and by hand: load checks, Routing and Core
 #   Screen tests   the same, at the same time: builds the item list and icons (PoE2DB, RePoE), tests the screen reader,
 #                  hands them on to the UI tests
 #   UI tests       main and v* tags only (a merged pull request is a push to main): the app asks GGG for the leagues
+#   Coverage       main and v* tags, beside the UI tests (it runs them too): the share of functions the tests run;
+#                  on a push to main, coverage-badge draws README.md's badge and pushes it to the badges branch
 #   Build          main, pull requests, v* tags and by hand, two at once: with screen capture (build.yml) and without
 #                  it (build-no-screen-capture.yml), each its own package; on a v* tag each publishes its zip
 # Where the UI tests are skipped (a pull request), the builds follow the two test stages directly.
@@ -39,6 +42,43 @@ jobs:
     needs: [core-tests, screen-tests]                # both passed; the screen tests' content artifact is ready
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/ui-tests.yml
+
+  coverage:
+    name: Coverage
+    needs: [core-tests, screen-tests]                # the screen tests' content artifact is ready
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/coverage.yml
+
+  # After SchemBench's: the badge from the coverage report, on an orphan branch of its own (badges), so main's history
+  # holds no generated file; README.md shows it from there.
+  coverage-badge:
+    name: Coverage badge
+    needs: coverage
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write                                # to push the badges branch
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage-report
+          path: ${{ runner.temp }}/coverage
+
+      - name: Draw the badge and push it to the badges branch
+        run: |
+          badge="$RUNNER_TEMP/coverage.svg"
+          python3 .github/scripts/coverage_badge.py "$RUNNER_TEMP/coverage/coverage.xml" > "$badge"
+          # nothing to push when the badge is the one already there
+          if git fetch --depth=1 origin +refs/heads/badges:refs/remotes/origin/badges 2>/dev/null               && git show origin/badges:coverage.svg 2>/dev/null | cmp -s - "$badge"; then
+            echo "coverage badge unchanged"; exit 0
+          fi
+          git switch --orphan badges
+          cp "$badge" coverage.svg
+          git add coverage.svg
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com'             commit -q -m "Coverage badge: $(grep -o 'aria-label="[^"]*"' coverage.svg | cut -d'"' -f2)"
+          git push --force origin badges
 
   build:
     name: Compile and publish .exe, with screen capture

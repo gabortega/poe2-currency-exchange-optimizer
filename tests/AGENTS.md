@@ -67,6 +67,38 @@ and PoE2DB answers (content in about a minute, 728 items and icons); the restart
 the runner's `TEMP` is an 8.3 short path (`RUNNER~1`): fixed with `LongPath` (below), reproduced and checked locally
 with `TEMP` set to a short path.
 
+## Coverage
+
+**`coverage/measure_coverage.py`** (Python, standard library only; Windows, with MSVC): the share of the functions of
+`src/` that the three runners run, AutoHotkey and C together. A function counts once it has run once; function level,
+not line level, a user decision:
+- AutoHotkey's debugger (`/Debug`, DBGp) slowed the screen tests from 25 s to 65 s with breakpoints on function starts
+  only, and OpenCppCoverage (C lines) to 99 s, 139 s together.
+- A statement can't be inserted before every AutoHotkey line: an `if` whose body is on the next line, and
+  continuation lines, would change meaning.
+
+How: `src/` and `tests/` are copied to `build/coverage/tree/` (without DLLs or the app's data files). In the copy,
+every function of `src/` gets a first statement writing `<file>:<line>` (its definition in the original) the first
+time it runs:
+- **AutoHotkey:** `static CoverageSeen := CoverageHit(...)` on a new line after the `{` (a static initializer runs at
+  the first call only), or `=> CoverageHit(...) ||` before a fat-arrow function's expression (`CoverageHit` returns
+  `""`, so the value is the expression's). `CoverageHit.ahk` is included at the end of every instrumented file;
+  AutoHotkey loads it once per process.
+- **C:** `COVERAGE_HIT(...)` after the body's `{`, from `coverage.h`, which the copy's `Build-DLLs.cmd` force-includes
+  through MSVC's `CL` variable (`/FI`).
+
+Each process writes a hit file of its own (`build/coverage/hits/`, `ahk-<pid>.txt` and `c-<pid>.txt`): the runners,
+the copies of the app the UI tests start from the tree, and the DLLs inside them. A function is found by its
+definition's line (`AHK_FUNCTION`, `C_FUNCTION`); a call whose arguments hold a fat-arrow function isn't one. The
+report: `build/coverage/coverage.xml`, Cobertura, a package per folder and language, a method per function.
+`.github/scripts/coverage_summary.py` prints its table and `coverage_badge.py` draws the README's badge (shields.io's
+flat style, after SchemBench's). Exit code 1 when a runner failed.
+
+Last run: 248 of 344 functions run (72.1 %): C 31 of 31, `Lib` 102 of 134, `Lib/Screen` 47 of 63, `Lib/UI` 68 of 104,
+`Content/Build-Content.ahk` 0 of 12 (a separate program the tests don't start); 132 s, of which the UI tests 103 s.
+`--skip-ui`: 120 of 344, in 29 s. On CI: `.github/workflows/coverage.yml`, on `main` and `v*` tags beside the UI
+tests, and the `coverage-badge` job of `ci.yml` (`CONTRIBUTING.md`, "CI").
+
 ## Running
 
 On Windows, from the repository root:
@@ -80,6 +112,9 @@ On Windows, from the repository root:
 
 :: Load check only
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /validate tests\RunCoreTests.ahk
+
+:: The coverage, about 2 minutes (the UI tests' windows appear; --skip-ui leaves them out); Python, from the venv
+python tests\coverage\measure_coverage.py
 
 :: UI tests, before every commit (about 1.5 minutes; windows appear, leave mouse and keyboard alone)
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUITests.ahk | more

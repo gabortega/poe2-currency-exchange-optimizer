@@ -59,8 +59,9 @@ import boundaries.
 | Change a C file (a DLL) | "Package-Specific Source Notes" (`src/Lib/`) and "Code Style" below, `lint/AGENTS.md` ("C"), `src/Lib/AGENTS.md` (`Match.c`) or `src/Lib/Screen/AGENTS.md` ("The three DLLs"); build with `Build-DLLs.cmd` |
 | Change a setting, a saved file or start-up | `src/AGENTS.md` |
 | Add or fix a test | `tests/AGENTS.md` (runners, rules), `tests/Lib/AGENTS.md` (the test files) |
+| Change the coverage or its badge | `tests/AGENTS.md` ("Coverage"), `tests/coverage/measure_coverage.py`, `.github/scripts/`, `coverage.yml` |
 | Change the docs site or a diagram | `docs/AGENTS.md` |
-| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `c-lint.yml`, `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`, `build.yml`, `build-no-screen-capture.yml`; "How to Build & Run" ("Compile to .exe") |
+| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `c-lint.yml`, `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`, `build.yml`, `build-no-screen-capture.yml`, `codeql.yml`, `coverage.yml`; "How to Build & Run" ("Compile to .exe") |
 
 ## Core Principles
 
@@ -228,6 +229,8 @@ Python linters run there and on Linux CI; the AutoHotkey checks run on Windows C
 | `site/` (git-ignored; published on GitHub Pages by `.github/workflows/docs.yml`) | `mkdocs build` | `mkdocs.yml`, `docs/` |
 | `src/Lib/Screen/Pixels.dll`, `Names.dll`, `Numbers.dll` (git-ignored; beside the exe in the release; the reader is off without any of them) | `Build-DLLs.cmd` (MSVC, `/MT`: needs only `KERNEL32.dll`) | `src/Lib/Screen/Pixels.c`, `Names.c`, `Numbers.c`, sharing `Glyph.h` |
 | `src/Lib/Match.dll` (git-ignored; beside the exes in the release; the app doesn't start without it) | `Build-DLLs.cmd` (the same) | `src/Lib/Match.c` |
+| `build/coverage/coverage.xml`, `build/coverage/tree/` (git-ignored) | `python tests/coverage/measure_coverage.py` | `src/`, `tests/` (an instrumented copy and its test runs) |
+| `coverage.svg` (on the `badges` branch, never on `main`) | `ci.yml`'s `coverage-badge` job (`.github/scripts/coverage_badge.py`) | `coverage.xml` of the run on `main` |
 | `src/Content/Grids.bin` (git-ignored) | the app, at start-up (`IconGrids`) | `src/Content/Icon/`, `Items.jsonl` |
 | `PoE2-CX-Optimizer.exe`, `PoE2-CX-Optimizer-no-screen-capture.exe`, `Content/Build-Content.exe` (CI artifacts, release zips: two packages) | `.github/workflows/build.yml` and `build-no-screen-capture.yml` (Ahk2Exe) | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/` (without `Screen/` for the second), `src/Content/Build-Content.ahk` |
 
@@ -362,6 +365,16 @@ by `ui-tests.yml` on `main` and release tags):
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunUITests.ahk | more
 ```
 
+### Measure the coverage
+
+The share of functions (AutoHotkey and C) the tests run, on Windows with MSVC (about 2 minutes; the UI tests' windows
+appear; `--skip-ui` leaves them out). It instruments a copy (`build/coverage/tree/`), never `src/`; see
+`tests/AGENTS.md` ("Coverage"):
+
+```bash
+python tests/coverage/measure_coverage.py
+```
+
 ### Run a single test
 
 The runner has no filter: comment out the other entries of the suite's list (`RoutingTests`, `CoreTests` or
@@ -397,7 +410,13 @@ Screen tests (`screen-tests.yml`, the same, at the same time): the item list and
 (`ui-tests.yml`, `main` and `v*` tags only): takes that artifact, runs the UI tests. Builds (`build.yml` and `build-no-screen-capture.yml`, side by side): see below; on
 pull requests they follow the two test stages directly. In parallel and
 independent of it, `docs.yml` (every push and pull request, Linux) runs the Python linters, the diagrams and the strict
-site build, and publishes the site from `main`: a docs problem fails that workflow, never the app's pipeline.
+site build, and publishes the site from `main`: a docs problem fails that workflow, never the app's pipeline. Coverage
+(`coverage.yml`, `main` and `v*` tags, beside the UI tests, nothing waits for it): `measure_coverage.py`, its table in the
+run's summary, the report as the `coverage-report` artifact; on a push to `main`, `ci.yml`'s `coverage-badge` job
+draws `coverage.svg` and force-pushes it to the orphan `badges` branch, which README.md's badge shows. Also
+on its own, `codeql.yml` (every push and pull request, and weekly): CodeQL's code scanning of the C (built with
+`Build-DLLs.cmd` on Windows), the Python and the workflows, its alerts in the Security tab (AutoHotkey isn't among
+CodeQL's languages).
 
 ### Compile to .exe
 
@@ -440,13 +459,17 @@ poe2-currency-exchange-optimizer/
 ├── .github/workflows/build.yml       ← Stage 4: compile the package with screen capture; its release zip on v* tags
 ├── .github/workflows/build-no-screen-capture.yml ← Stage 4, beside it: the package without Lib/Screen or its DLLs
 ├── .github/workflows/docs.yml        ← In parallel: Python linters and strict site build on every push and PR; publishes (main)
+├── .github/workflows/codeql.yml      ← In parallel: CodeQL code scanning of the C, Python and workflows; also weekly
+├── .github/workflows/coverage.yml    ← Beside the UI tests (main, v* tags): function coverage; ci.yml's coverage-badge job
+├── .github/scripts/                  ← coverage_badge.py (the README's badge), coverage_summary.py (the run's table)
 ├── lint/
 │   ├── AGENTS.md                     ← Linting & static analysis guidelines
 │   └── clang_tidy.py                 ← Runs clang-tidy on the C files in Visual Studio's environment
 ├── docs/
 │   └── AGENTS.md                     ← Documentation guidelines
 ├── tests/
-│   ├── AGENTS.md                     ← The runners, test rules, running the tests
+│   ├── AGENTS.md                     ← The runners, test rules, running the tests, the coverage
+│   ├── coverage/measure_coverage.py  ← Function coverage of the AutoHotkey and C code, on an instrumented copy
 │   └── Lib/
 │       └── AGENTS.md                 ← The test files: Routing, Core, ScreenReader, UI, and the test kit
 └── src/
@@ -484,7 +507,9 @@ screenshots show that the icons, paging, sorting and loops work. No confirmation
     Ahk2Exe command line, each package's DLLs (`Match.dll` alone without screen capture), the first-start download
     through `Build-Content.exe`, and a release from a `v*` tag, both zips attached (the two release jobs may race to
     create it: the loser attaches to it).
-14. The Pages workflow (`docs.yml`) and the published site.
+14. The Pages workflow (`docs.yml`) and the published site; the CodeQL workflow (`codeql.yml`) and its first results;
+    the coverage workflow (`coverage.yml`) on the runner, the `coverage-badge` job's push to `badges` and the badge in
+    README.md (locally: 248 of 344 functions run, 72.1 %).
 15. The keyboard-and-mouse layout in the game: tested on 371 screenshots, not yet with F6 (the layout detection on a live
     window, the hover popup, the first read's 1.2 s to build the icon grids (later sessions load `Grids.bin` in 4 ms), the New item window offering a group).
 16. The item pictures in the controller layout with F6, and Calibrate (7 boxes).

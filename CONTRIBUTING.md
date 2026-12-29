@@ -64,7 +64,8 @@ it in small steps, and `main` is kept releasable at all times.
 Unfinished work is never kept on a branch for long: it lands on `main` in pieces that are complete in themselves.
 
 `ci.yml` runs its stages in order, each only when the ones before it passed: **C lint, then Core tests and Screen tests
-side by side, then UI tests, then the two builds side by side**. `docs.yml` runs beside it, on its own.
+side by side, then UI tests, then the two builds side by side**, with the coverage beside the UI tests. `docs.yml` and
+`codeql.yml` run beside it, on their own.
 
 | Stage (workflow) | Runs on |
 |---|---|
@@ -72,8 +73,10 @@ side by side, then UI tests, then the two builds side by side**. `docs.yml` runs
 | Core tests (`core-tests.yml`) | after C lint; the load checks, then the DLLs (`Build-DLLs.cmd`) and the Routing and Core tests, on Windows |
 | Screen tests (`screen-tests.yml`) | the same, at the same time; builds the item list and icons (PoE2DB, RePoE) and the DLLs, runs the screen reader's tests, and hands the item list and icons on as the run's `content` artifact |
 | UI tests (`ui-tests.yml`) | after both test stages, on pushes to `main` (a merged pull request is one) and `v*` tags only; takes the screen tests' item list and icons (the run's `content` artifact), then runs the UI tests. Never on other branches or open pull requests: the app asks GGG for the league list |
+| Coverage (`coverage.yml`) | beside the UI tests, where they run (`main`, `v*` tags); measures the share of functions the tests run (`tests/coverage/measure_coverage.py`), puts its table in the run's summary and keeps the report as the `coverage-report` artifact. Nothing waits for it. On a push to `main`, the `coverage-badge` job then draws the README's badge and pushes it to the `badges` branch |
 | Compile and publish .exe (`build.yml` and `build-no-screen-capture.yml`, side by side) | after the UI tests on `main` and `v*` tags, after the two test stages on pull requests and runs by hand; each compiles one package and uploads it as an artifact, `PoE2-CX-Optimizer` and `PoE2-CX-Optimizer-no-screen-capture`. A `v*` tag also attaches each zip to the release of that name, creating it when it does not exist |
 | Docs (`docs.yml`, its own workflow) | every push and pull request, and by hand; the Python linters, the diagrams and a strict build of the site, on Linux. On `main` it also publishes the site on GitHub Pages (Settings > Pages > Source: GitHub Actions, once) |
+| CodeQL (`codeql.yml`, its own workflow) | every push and pull request, weekly and by hand; GitHub's code scanning of the C (built with `Build-DLLs.cmd`), the Python and the workflows. Its alerts appear in the repository's Security tab, and never stop the pipeline |
 
 A release is made by a maintainer: publish a release on GitHub with a new `v*` tag on `main` (or push the tag), and
 once the tests and UI tests pass, the two builds attach `PoE2-CX-Optimizer-<tag>.zip` and
@@ -85,10 +88,10 @@ once the tests and UI tests pass, the two builds attach `PoE2-CX-Optimizer-<tag>
 |---|---|
 | `src/` | The tool: `PoE2-CX-Optimizer.ahk`, `Lib/`, `Content/`. Its layout is the layout of the folder the tool runs from |
 | `Build-DLLs.cmd` | Builds the four DLLs from their C files beside them: `src/Lib/Match.c` and `src/Lib/Screen/Pixels.c`, `Names.c`, `Numbers.c` |
-| `tests/` | Unit tests for `src/Lib/Routing.ahk`, `Core.ahk` (name matching) and `Screen/` (on saved pictures), and the local UI tests |
+| `tests/` | Unit tests for `src/Lib/Routing.ahk`, `Core.ahk` (name matching) and `Screen/` (on saved pictures), the local UI tests, and the coverage script (`tests/coverage/`) |
 | `docs/`, `mkdocs.yml` | The documentation site |
 | `lint/`, `pyproject.toml` | Linting notes, and the pinned Python tools for the docs and the linters |
-| `.github/workflows/` | CI, the exe build and the release, the site |
+| `.github/workflows/`, `.github/scripts/` | CI, the exe build and the release, the site; the coverage badge's and table's scripts |
 | `AGENTS.md` | Notes for maintainers and coding agents, with one `AGENTS.md` per folder |
 
 ## Ground rules
@@ -172,10 +175,11 @@ Three layers, kept in step: a change that affects behaviour updates all three in
 
 ## CI
 
-`ci.yml` holds the triggers and the order (C lint → Core tests and Screen tests side by side → UI tests → the two
-builds side by side); `c-lint.yml`, `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`, `build.yml` and `build-no-screen-capture.yml` are its stages, reusable workflows
+`ci.yml` holds the triggers and the order (C lint → Core tests and Screen tests side by side → UI tests, with the
+coverage beside them → the two builds side by side); `c-lint.yml`, `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`,
+`coverage.yml`, `build.yml` and `build-no-screen-capture.yml` are its stages, reusable workflows
 (`workflow_call`) that do not start on their own. A stage runs only when the stages before it passed; where the UI
-tests do not run (pull requests, other branches), the builds follow the two test stages directly. `docs.yml` is separate and runs in parallel.
+tests do not run (pull requests, other branches), the builds follow the two test stages directly. `docs.yml` and `codeql.yml` are separate and run in parallel.
 
 `c-lint.yml` runs first, on `windows-latest`: it installs the pinned clang-tidy (`pip install --group c-lint`) and runs
 `python lint/clang_tidy.py` on the C files; a finding stops the pipeline before any test runs.
@@ -195,6 +199,16 @@ icons `screen-tests.yml` built in the same run (the `content` artifact), builds 
 (`tests/RunUITests.ahk`).
 Any other test that queries an outside API belongs there, not in `core-tests.yml` or `screen-tests.yml`.
 
+`coverage.yml` runs beside it, on the same pushes and with the same `content` artifact, and nothing waits for it. On
+`windows-latest`, `python tests/coverage/measure_coverage.py` copies `src/` and `tests/` to `build/coverage/tree/`,
+makes every function of the copy (AutoHotkey and C) note its name the first time it runs, builds the copy's DLLs, and
+runs the three test runners there; the report is `build/coverage/coverage.xml` (Cobertura). The job puts its table in
+the run's summary (`.github/scripts/coverage_summary.py`) and keeps the report as the `coverage-report` artifact. On a
+push to `main` (not in a fork), `ci.yml`'s `coverage-badge` job, on `ubuntu-latest`, draws the badge
+(`.github/scripts/coverage_badge.py`) and force-pushes it to the orphan `badges` branch, which holds `coverage.svg`
+alone, so `main`'s history holds no generated file; it pushes nothing when the badge has not changed. README.md shows
+the badge from there. Coverage is by function, not by line: see `tests/AGENTS.md` ("Coverage").
+
 `build.yml` and `build-no-screen-capture.yml`, last and side by side, each compile one package on `windows-latest` and
 upload its folder as an artifact; on a `v*` tag, each `release` job zips its folder on `ubuntu-latest` and attaches it
 to the release, keeping the notes of a release made by hand. The two may reach the release at the same moment: the one
@@ -204,3 +218,9 @@ that cannot create it attaches its zip to the one the other created.
 tests or the build. Its job, on `ubuntu-latest`, installs Graphviz and the pinned tools, runs ruff, deadcode, Pyrefly
 and pylint (its duplicate code checker only; `pyproject.toml`'s settings), generates the diagrams and builds the site
 with `--strict`. On `main`, a second job publishes the site on GitHub Pages.
+
+`codeql.yml` runs on its own too, on every push and pull request and every Monday: CodeQL, GitHub's code scanning, in
+three jobs, one per language it supports here. C on `windows-latest`, watching `Build-DLLs.cmd` build the DLLs; Python
+(`lint/clang_tidy.py`, the diagram scripts) and the workflows themselves on `ubuntu-latest`, without a build. Its
+results go to the repository's Security tab (Code scanning): an alert is fixed, or dismissed there with its reason.
+AutoHotkey is not among CodeQL's languages; the load check and the tests cover it.
