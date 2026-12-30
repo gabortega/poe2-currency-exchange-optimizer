@@ -28,8 +28,9 @@ the code under test by paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...
 - No mocks: `Routing.ahk` works on globals, so each test sets them (`Reset`) and builds real rates.
 
 Last run: `RunCoreTests.ahk` 34 passed (26 Routing, 8 Core);
-`RunScreenTests.ahk` 1275 passed (262 controller and 371 keyboard pictures), in 23 s; the UI runner: 17 passed,
-in 69 s.
+`RunScreenTests.ahk` 2041 passed, 1 failed (576 controller and 433 keyboard pictures; `Test_Names`, 27 sides: see
+`issues/letters-30-december.md`), in 64 s; the UI runner: 20 passed,
+in 117 s.
 
 ## Test Files
 
@@ -46,7 +47,7 @@ to the Map.
 
 The screen reader's runner: includes `Lib/Assert.ahk`, `Lib/ScreenReaderGamepadTests.ahk` and
 `Lib/ScreenReaderKeyboardTests.ahk`, calls `RunTests(Map("ScreenReader gamepad", ..., "ScreenReader keyboard", ...))`.
-Exits 2 without `src/Content/Items.jsonl`. About half a minute (23 s). On
+Exits 2 without `src/Content/Items.jsonl`. About a minute (57 s). On
 CI: `.github/workflows/screen-tests.yml`, beside `core-tests.yml`, after building the item list and icons.
 
 ### `RunUITests.ahk` (~20 lines)

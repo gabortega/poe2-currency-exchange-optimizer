@@ -32,8 +32,9 @@ Rates come from three places:
     The tool only *reads* the screen, and only when **F6** is pressed: once per press, never on a timer. It never sends
     a key or a click to the game.
 
-    Screen reading works with both layouts of the Currency Exchange: the controller (gamepad) one and the
-    keyboard-and-mouse one (see [The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)).
+    Screen reading works with both layouts of the Currency Exchange, equally: the controller (gamepad) one and the
+    keyboard-and-mouse one (see [The controller layout](screen-reader.md#the-controller-layout) and
+    [The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)).
 
 The tool comes in two versions: `PoE2-CX-Optimizer.exe` with screen capture, and
 `PoE2-CX-Optimizer-no-screen-capture.exe` without it. The second one has no **F6** hotkey and takes its rates only from
@@ -65,8 +66,8 @@ requirements and the first start in detail.
 | [Routes and rates](routes.md) | The route table, the route details, the rate that counts |
 | [Item list and icons](content.md) | How the item list and the icons are built, new leagues |
 | [Settings and saved data](configuration.md) | Settings, options in the `.ini` file, the files the tool writes |
-| [Development](development.md) | Tests, continuous integration, the documentation build |
-| [Screen reading](screen-reader.md) | How **F6** reads the Currency Exchange, the checks on a reading, the limits |
+| [Development](development.md) | Tests, coverage, continuous integration, the documentation build |
+| [Screen reading](screen-reader.md) | How **F6** reads the Currency Exchange, step by step in both layouts, the checks on a reading, the limits |
 
 !!! note "For developers and the curious"
     The last two pages, [Development](development.md) and [Screen reading](screen-reader.md), explain how the tool is
@@ -80,3 +81,7 @@ requirements and the first start in detail.
   CC BY-NC-SA 3.0: the source must be credited, and commercial use isn't allowed.
 - The item icons and the item identifiers come from [RePoE](https://repoe-fork.github.io/poe2). The artwork belongs to
   Grinding Gear Games.
+- The generated images `KeyboardNames.png` and `GamepadNames.png`, which the screen reader uses to recognise the game's
+  items by their names (see [The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)), are drawn
+  in Fontin: a font by Jos
+  Buivenga (exljbris) -> [www.exljbris.com](https://www.exljbris.com). The font itself isn't included.

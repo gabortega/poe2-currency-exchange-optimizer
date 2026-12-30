@@ -38,6 +38,7 @@ for shape in KeyDigitShapes
 ; And packed for Names.dll and Numbers.dll, once.
 global LetterPack := ShapePack(LetterShapes), DigitPack := DigitShapePack()
 global LetterTable := ShapeTablePack(LetterPack, LetterShapes.Length), DigitTable := ShapeTablePack(DigitPack, DigitPack.Size // 88, MaxShapeError)
+global KeyLetterPack := ShapePack(KeyLetterShapes), KeyLetterTable := ShapeTablePack(KeyLetterPack, KeyLetterShapes.Length)
 
 LoadNamePrints()
 
@@ -49,6 +50,7 @@ LoadNamePrints()
 PrepareReader() {
     StartGdiPlus()
     try IconGrids()
+    try KeyNameDrawings(), PadNameDrawings()
 }
 
 ReadExchange() {

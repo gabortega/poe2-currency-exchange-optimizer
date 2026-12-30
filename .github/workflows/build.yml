@@ -2,7 +2,8 @@
 # uploads the folder to run it from as the PoE2-CX-Optimizer artifact. A tag such as v1.0.0 also publishes it as a zip
 # on a GitHub release. build-no-screen-capture.yml builds the other package at the same time.
 # The exe needs no AutoHotkey installed: Build-Content is compiled too, and the app runs Build-Content.exe when it is
-# compiled itself (RequireContent, src/Lib/Icons.ahk).
+# compiled itself (RequireContent, src/Lib/Icons.ahk). So is Build-KeyNames, which draws KeyboardNames.png again after a league
+# adds items (with the Fontin download, which it asks for; it draws through DirectWrite, part of Windows).
 # The last stage of ci.yml: on main, pull requests, v* tags and by hand, once the tests (and, on main and tags, the UI
 # tests) passed. The caller grants contents: write for the release job.
 name: Build with screen capture
@@ -56,7 +57,8 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP "ahk2exe.log"
           $jobs = @(
             @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer.exe"),
-            @("src\Content\Build-Content.ahk", "$out\Content\Build-Content.exe")
+            @("src\Content\Build-Content.ahk", "$out\Content\Build-Content.exe"),
+            @("src\Content\Build-KeyNames.ahk", "$out\Content\Build-KeyNames.exe")
           )
           foreach ($job in $jobs) {
             $arguments = @("/in", $job[0], "/out", $job[1], "/base", "$env:AHK_DIR\AutoHotkey64.exe",
@@ -70,6 +72,9 @@ jobs:
             "$($job[1]): $((Get-Item $job[1]).Length) bytes"
           }
           Copy-Item "src\Content\App.ico" "$out\Content\"
+          # The item names drawn as each layout shows them, in Content as in src (NameDrawings)
+          Copy-Item "src\Content\KeyboardNames.png", "src\Content\KeyboardNames.txt", "src\Content\GamepadNames.png", `
+            "src\Content\GamepadNames.txt" "$out\Content\"
           Copy-Item "LICENSE" "$out\"
           Get-ChildItem -Recurse $out | Select-Object FullName, Length | Format-Table -AutoSize | Out-Host
 

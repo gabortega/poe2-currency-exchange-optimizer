@@ -1,15 +1,16 @@
 # Screen reading
 
 Pressing **F6** in the game makes the tool read the pair the Currency Exchange shows: the two item names, the Market
-Ratio, and up to 5 rows of **Available Trades** and of **Competing Trades** (ratio and stock). The game has two layouts
-of the exchange, one for a controller and one for keyboard and mouse, and the reader knows both (see
-[The keyboard-and-mouse layout](#the-keyboard-and-mouse-layout)). Gold costs aren't read: they come from the item list
+Ratio, and the first rows of the market's lists, each row a ratio and its stock. The game has two layouts of the
+exchange, one for a controller and one for keyboard and mouse, and the reader supports both equally: the steps below
+are the same in both, and what differs is described in [The controller layout](#the-controller-layout) and
+[The keyboard-and-mouse layout](#the-keyboard-and-mouse-layout). Gold costs aren't read: they come from the item list
 (see [Gold costs](#gold-costs)). All of it lives in the `Lib/Screen/` folder, which is optional: without it, the tool
 works on fetched and typed rates only (see [Working without screen reading](usage.md#working-without-screen-reading)).
 
-This page explains how the reader works, what it checks, and where it can go wrong. The screenshot under
-[What the Currency Exchange shows](usage.md#what-the-currency-exchange-shows) names every part of the window mentioned
-here.
+This page explains how the reader works, what it checks, and where it can go wrong. The two screenshots under
+[What the Currency Exchange shows](usage.md#what-the-currency-exchange-shows), one per layout, name every part of the
+window mentioned here.
 
 !!! note "Only reading, only on F6"
     The reader takes one picture of the game window per press of **F6**, and nothing else: no timer starts a reading,
@@ -19,8 +20,8 @@ here.
 ## Why not ordinary text recognition?
 
 *OCR* (optical character recognition) is the general technique of turning a picture of text into text. A general OCR
-library returns nothing for the game's text: its digits hang at different heights, its names mix capitals and small
-capitals, and the text sits on a textured background. So the reader is written for this one
+library returns nothing for the game's text: its digits hang at different heights, its names are in the game's own
+fonts, and the text sits on a textured background. So the reader is written for this one
 window and this one font. It compares each character with stored pictures of the game's own letters and digits, its
 *glyph data*, and picks the closest.
 
@@ -35,44 +36,65 @@ in the keyboard-and-mouse layout and 14 to 16 ms in the controller one.
 1. **Find the window.** The reader looks for the window titled `Path of Exile 2` and measures its inner area.
 2. **Pick the boxes.** Every part it reads has a *box*, a rectangle on the screen. The built-in boxes were measured at
    1920×1080 and are scaled for any 16:9 size. Boxes drawn with **Calibrate** for this exact window size win over the
-   built-in ones (see [Calibration](usage.md#calibration)). Any other shape without calibration stops the reading with a
-   message. **Show boxes** highlights them over the game for three seconds.
+   built-in ones, each layout calibrated on its own (see [Calibration](usage.md#calibration)). Any other shape without
+   calibration stops the reading with a message. **Show boxes** highlights both layouts' boxes over the game for three
+   seconds, the controller layout's in blue and the keyboard-and-mouse layout's in yellow.
 3. **Take one picture.** The reader copies the window's area from the screen. If that comes back black, it asks Windows
    for the window's own picture instead. If both are black, the status line asks for **Windowed Fullscreen**: in
    exclusive fullscreen, other programs can't see the game.
-4. **Tell the layout apart.** The keyboard-and-mouse layout has an "I Want" label where the controller layout has no
-   text; the reader compares that spot with a stored picture of the label.
+4. **Tell the layout apart.** One spot holds the keyboard-and-mouse layout's "I Want" label and no text in the
+   controller layout; the reader compares that spot with a stored picture of the label, then reads with that layout's
+   boxes.
 5. **Read everything from that picture**: the numbers, the rows of the lists, the names. One picture means every value
    comes from the same moment.
 6. **Check and store.** The pair goes through the checks below, then into the saved rates, and the route table is
    worked out again.
 
 The rows of each list are read from the top. An empty row ends the list: a row box with nothing bright in it means the
-list has no more rows, and an empty first row means *No Available Trades* or *No Competing Trades*. A row that has text
-but can't be read is skipped.
+list has no more rows, and an empty first row means the list is empty. A row that has text but can't be read is
+skipped.
 
 ## Reading numbers
 
-Each box is first scaled to its 1920×1080 size and turned into shades of grey. The reader then:
+Each box is first scaled to its 1920×1080 size and turned into shades of grey, from 0 (black) to 255 (white). The
+reader then:
 
 1. Applies a *cut-off*: pixels brighter than a set level count as text, the rest as background.
 2. Collects each group of touching bright pixels as one *shape*. Tiny shapes are dots; two dots stacked are a colon, as
-   in `1:17`.
-3. Shrinks each shape to a grid of 8×10 brightness levels and compares it with the stored grid of every digit. The
-   closest digit wins, unless even the closest is too different: then the shape counts as unreadable rather than
-   guessed.
-4. Splits a shape wider than a digit into two, at the column where both halves look most like digits. At some
-   brightness levels, two digits touch (the 7 and 1 of `371`).
+   in `1:17`, and a single dot is a decimal point.
+3. Shrinks each shape to a grid of 8×10 brightness levels, from 0 to 9, taken from the grey picture inside the shape's
+   outline, and compares it with the stored grid of every digit. The *error* of a comparison is the sum of the squared
+   differences of the 80 levels, and the closest digit wins, unless even the closest is over 700: then the shape counts
+   as unreadable rather than guessed.
+4. Splits a shape wider than a digit that matches none into two, at the column where both halves look most like
+   digits. At some brightness levels, two digits touch (the 7 and 1 of `371`).
 
-All of this runs at three cut-offs, and two of the three must give the same text. When they don't, the box reads as
-empty: a doubtful number is dropped, never guessed.
+All of this runs at three cut-offs (135, 125 and 145, or lower ones where a layout writes darker digits), and two of
+the three must give the same text. When they don't, the box reads as empty: a doubtful number is dropped, never
+guessed.
+
+The two figures below run these steps on the first ratio of the list of offers, one per layout, with the values the
+reader works with, taken from two saved pictures of the same pair (`divine-for-exalted.png` in
+`tests/fixtures/exchange/gamepad/` and `keyboard/`).
+
+**Controller layout.** Every shape is one character: the grids of `1`, `3`, `7` and `0` are within 16 to 91 of a
+stored digit, and the reading is `1:370` at all three cut-offs.
+
+![The reader's steps on the controller layout's first offer, 1 : 370: the box, its grey pixels, the shapes at cut-off 135, each shape's 8×10 grid beside the stored digit it matches, and the vote of the three cut-offs](assets/reader/reading-numbers-controller.png)
+
+**Keyboard-and-mouse layout.** The popup's digits are smaller (100×20 pixels for the box, against 130×27), and
+here the 7 and 1 of `371` touch: one shape too wide for a digit. Cut at the dashed line, its halves match a 7 (error 332) and a 1 (error 344), and the
+reading is `1:371` at all three cut-offs.
+
+![The reader's steps on the keyboard-and-mouse layout's first offer, 1 : 371: the box, its grey pixels, the shapes at cut-off 135 with the 7 and 1 cut apart, each shape's 8×10 grid beside the stored digit it matches, and the vote of the three cut-offs](assets/reader/reading-numbers-keyboard.png)
 
 The game writes thousands with a dot or a comma and shows at most two decimals, so three digits after a separator mean
 thousands: `2.812` is 2812, `23.75` is 23.75.
 
 ## Reading item names
 
-Names take three steps, in both layouts.
+Names take four steps in both layouts: before the letters, the whole name is compared with the names it may be, drawn
+as the game draws them in that layout.
 
 ![How one item name is found: name picture, item picture, letters, then the New item window](assets/diagrams/name-reading.gv.png)
 
@@ -95,6 +117,11 @@ Perfect ones, none drops the Greater and Perfect items whose base is in the grou
 have their own art for each tier and no badge, so they're left as they are. On the saved pictures, every Greater and
 Perfect orb read as 2 and 3, and every base orb as none.
 
+**Then, in the keyboard-and-mouse layout, the whole name.** Every item name is stored as a picture, drawn the way the
+game draws it in that layout (see [The keyboard-and-mouse layout](#the-keyboard-and-mouse-layout)). The reader compares
+the name on screen with the drawing of each name the item's picture left, and names the one that looks clearly most like
+it. Only when none clearly leads, or a name of the group has no drawing yet, do the letters decide.
+
 **Then the letters, within the group.** The reader cuts the name into shapes, as for numbers, and compares each with the stored
 letters. The game font makes this harder than digits:
 
@@ -102,15 +129,42 @@ letters. The game font makes this harder than digits:
   taller than the name box and reads each line in it.
 - **Touching letters.** A shape may hold up to four letters that touch; the reader tries every way to cut it.
 - **Small marks.** Apostrophes, hyphens, colons and accents are too small to be letters. Their position decides what
-  they are: high between two letters is an apostrophe, flat and half-way down a hyphen, two stacked dots a colon, a mark
+  they are: high between two letters, or high at the end of a word (*Fenumus'*), is an apostrophe, flat and half-way down a hyphen, two stacked dots a colon, a mark
   above a letter its accent (`Í`, `Ó`).
 - **Digits only in a level.** Item names have digits only in `(Level n)`, so digits are tried only after `LEVEL`.
   Elsewhere a 1 would be mistaken for a T.
-- **Spaces.** A gap of about half a small letter is a space.
+- **Spaces.** A gap of about half a small letter is a space, when all but one of its columns are empty: the dim
+  edge of a letter doesn't count as gap. In the smallest sizes, words are as close as some letters, and only those
+  dim edges tell them apart.
 
-Again three cut-offs are tried. The reading with the fewest spaces and hyphens wins, then the one closest to the
-stored letters: a higher cut-off can break a letter in two (the H of `THIRD` as `I I`, or of `WEATHERED` as `I-I`, its
-crossbar left as a hyphen), never join two words. A real hyphen, as in `RAVEN-TOUCHED`, is there at every cut-off.
+Each letter is compared as a digit is: its bright pixels shrunk to 8×10 levels, the error the sum of the squared
+differences, plus the squared difference of the shape's width-to-height ratio from the stored letter's. Unlike digits,
+letters have no error limit: the reading goes on to fuzzy matching, which judges the whole name.
+
+Again three cut-offs are tried, 110, 130 and 120, stopping as soon as a reading averages under 40. The reading with the
+fewest spaces and hyphens wins, then the one closest to the stored letters: a higher cut-off can break a letter in two
+(the H of `THIRD` as `I I`, or of `WEATHERED` as `I-I`, its crossbar left as a hyphen), never join two words. A real
+hyphen, as in `RAVEN-TOUCHED`, is there at every cut-off.
+
+The two figures below run these steps on the same name, *Omen of the Hunt*, one per layout, with the values the reader
+works with, taken from two saved pictures of the same pair (`answered-prayers-for-hunt.png` in
+`tests/fixtures/exchange/gamepad/`, `answered-prayers-for-hunt-no-stock.png` in `keyboard/`). The name suits a figure
+because only the letters can tell it apart: its picture is shared with other omens, so the item's picture leaves a
+group of names, and the letters choose among them.
+
+**Controller layout.** The stored letters were taken from this font, so they fit closely: the letters of `OMEN` are
+within 2 to 23 of a stored letter, the first cut-off averages 24, and no other is tried. The reading,
+`OMEN OF THE HUNT`, matches one name of the group exactly.
+
+![The reader's letter steps on the controller layout's "Omen of the Hunt": the name's band and the item's picture, the band's grey pixels and its line of text, the shapes at cut-off 110 with the letter each reads as, the first word's 8×10 grids beside the stored letters, the cut-off kept, and the name chosen within the picture's group of two](assets/reader/reading-letters-controller.png)
+
+**Keyboard-and-mouse layout.** The same steps on this layout's font, Fontin, in mixed case, with its own stored letters
+(see [The keyboard-and-mouse layout](#the-keyboard-and-mouse-layout)): the letters of `Omen` are within 2 to 5 of a
+stored letter, and the reading, `OMEN OF THE UUNT`, is one letter from *Omen of the Hunt* (against 14 and 15 from the
+group's other omens), so the item is named. This picture is one of those the stored letters were cut from; the
+results on pictures they weren't cut from are in that section.
+
+![The reader's letter steps on the keyboard-and-mouse layout's "Omen of the Hunt": the name's band and the item's picture, the band's grey pixels and its line of text, the shapes at cut-off 130 with the letters each reads as, the first word's 8×10 grids beside the stored letters, the three cut-offs compared, and the name chosen within the picture's group of three](assets/reader/reading-letters-keyboard.png)
 
 ### Turning the letters into an item
 
@@ -138,7 +192,7 @@ names; the matching itself is C, in `Lib/Match.dll` (from `Lib/Match.c`), which 
   whatever its first word.
 
 Within a group, a poor reading is still enough when it's clearly closer to one name than to the others: at least 3
-changes closer (`CHROS OFB` picks Chaos Orb over Greater and Perfect Chaos Orb).
+changes closer, and at least 0.6 alike.
 
 Why does speed matter? Without a group, a reading is compared with all 728 names, each up to twice, and working out
 every edit distance in full is slow. Two shortcuts give the same answers in a fraction of the time:
@@ -155,8 +209,7 @@ real names).
 | Reading | What happens |
 |---|---|
 | Clearly one item | That item, at once |
-| Has a level, spelled exactly (controller layout) | That item, at once |
-| Has a level, keyboard-and-mouse layout | The picture names the item, and the digits of its second line, `(Level 13)`, read on their own, the level |
+| Has a level, read | That item, at once (how each layout reads a level: see its section) |
 | Has a level, misread | The New item window asks, offering the item's levels |
 | One letter from two items (`BEXR IDOL`: Bear Idol or Boar Idol) | The New item window asks, with the best guess filled in |
 | Clearly read, but not in the item list | Kept as a new item for this session |
@@ -166,11 +219,7 @@ When the item's picture found a group, the New item window offers that group alo
 
 A level changes one or two digits of a long name, so a saved name picture can't tell two levels apart: the same name
 read twice differs by up to 4, two levels of a gem by as little as 3. A level is therefore never taken from a saved
-picture, only from the letters or, in the keyboard-and-mouse layout, from its digits. The keyboard-and-mouse font's
-letters aren't known, but its ten digits are (`KeyDigitShapes`, each taken from one saved picture): on the 92 sides with
-a level saved, all 142 digits matched their own shape, and so did those of the Spirit Gem levels 5 to 19 added after
-the shapes were taken. A digit that matches none closely is left unread, and the level
-is asked.
+picture, only from what's written on screen, each layout in its own way (see its section).
 
 A name confirmed in the [New item](usage.md#new-item) window is saved with its picture under `[Names]` in
 `PoE2-CX-Optimizer.ini`, so the next reading recognises it at once. Closing the window leaves that side unread, and
@@ -183,50 +232,121 @@ press of **F6**:
 
 | Check | Why |
 |---|---|
-| The Market Ratio differs from the first Available row | The two always match in the game, so one of them was misread |
-| A list's rows are out of order | Available Trades run from the best ratio down, Competing Trades the other way |
+| The Market Ratio differs from the best offer (the first row of the offers) | The two always match in the game, so one of them was misread |
+| A list's rows are out of order | Offers run from the best ratio down, bids the other way |
 | The rate is over 3 times away from the own rate still fresh for that pair | A lost decimal point, most likely |
-| The best bid is better than the best offer, or 10 times worse | Bids are never above offers; a factor of 10 is again a lost decimal |
+| The best bid is better than the best offer, or 10 times worse (where the layout shows bids) | Bids are never above offers; a factor of 10 is again a lost decimal |
 
 Some readings change nothing or are refused:
 
-- **No item chosen yet:** a side of the exchange that shows *Item Not Set* has nothing to read. The status line says
-  which side to choose (Buying, Selling or both), and nothing is stored. *Item Not Set* is never taken for an item.
+- **No item chosen yet:** a side of the exchange with no item has nothing to read. Each layout says so in its own
+  words (see its section); the status line says which side to choose, and nothing is stored. Those words are never
+  taken for an item.
 - **An item picture covered:** when a tooltip or the cursor hides the picture beside a name, it matches no known icon.
   The status line says which side's picture is covered and that the reader needs to see both pictures clearly; nothing
   is stored and nothing is asked. Moving the cursor or the tooltip away and pressing F6 again reads the pair. Every
   clear picture saved matched an icon; an item the item list doesn't have yet would get the same message.
-- **Both lists empty:** when the Market Ratio says *No Stock*, nobody trades the pair either way, and that's stored
-  for both directions (the status line says nobody is offering or buying). Otherwise the lists may still be loading:
-  nothing is stored, and the status line asks for another press of **F6**.
+- **No Stock:** when the Market Ratio says *No Stock*, nobody offers the item, and that's stored as no trades for
+  every direction the layout shows (see its section). Empty lists without *No Stock* may still be loading: nothing is
+  stored, and the status line asks for another press of **F6**.
 - **No ratio at all, or an unknown pair:** nothing is stored, and the picture is saved as `PoE2-CX-Optimizer-Debug.png`
   next to the tool, to show what the reader saw.
-- **Competing Trades unreadable:** a saved rate for that direction is deleted rather than kept, since an old value
-  would mislead.
-- **First Available row unreadable, Market Ratio read:** the Market Ratio stands in for that row, without stock.
+- **Best offer unreadable, Market Ratio read:** the Market Ratio stands in for that row, without stock.
+
+## The controller layout
+
+The controller layout puts **Buying** and **Selling** at the top, each item's picture above its name, then the order
+being prepared (**Your Ratio**, **Market Ratio**, its gold cost), and below them two lists: **Available Trades**, the
+offers, and **Competing Trades**, the bids, 5 rows each. So, in that layout:
+
+- **Press F6 with the window as it is.** Both lists are always on screen; nothing needs to be opened first.
+- **The layout is told apart by the empty spot** where the keyboard-and-mouse layout has its "I Want" label.
+- **No item chosen yet:** a side that says *Item Not Set* has nothing to read; the status line says which side to
+  choose (Buying, Selling or both), and nothing is stored.
+- **Both directions per press.** The offers give the rate for buying the Buying item, the bids the rate for the way
+  back. A list of bids that can't be read deletes the saved rate of that direction rather than keeping it, since an
+  old value would mislead. With both lists empty, *No Available Trades* and *No Competing Trades*, the pair is stored
+  as no trades both ways only when the Market Ratio says *No Stock*.
+- **The bids are checked against the offers** (the best bid never above the best offer, nor 10 times below it), a
+  check only this layout allows.
+- **Names are in capitals and small capitals**, the font the stored letters were taken from, so the letters fit
+  closely: *Omen of the Hunt* above reads letter for letter, at an average error of 24.
+- **A level is read from the letters.** An item with a level, spelled out exactly (`UNCUT SKILL GEM (LEVEL 13)`), is
+  named at once: all 94 such names in the saved pictures were.
+- **Names are compared whole too,** with every name drawn as this layout shows it (`GamepadNames.png`): Fontin SmallCaps
+  at 19.25 px, centred in the box; a longer name is drawn smaller, at a size set by how wide it is at full size (264.6
+  px or less: full size; up to 272.8: 18.375 px; then 17.5, 16.5, 15.75 and 14.75 px), and the longest break onto two
+  lines at 14.75 px. The same checks
+  as in the other layout decide: the best name must lead the next by 0.02, and its drawing must not put ink where the
+  screen shows none. On the saved pictures, every group of several names was named right by the drawings but one rune
+  whose drawing doesn't match the game's, left to the letters, and levels are mostly left to the letters too (two
+  levels differ by a digit). The letters decide whatever the drawings leave, as before; the drawings add about 19 ms
+  to a side whose picture leaves several names (up to about 40 ms in a group of 20 levels).
+- **Any window shape, with Calibrate.** Its boxes are scaled from 1920×1080 for 16:9 sizes; for any other shape,
+  **Calibrate** asks for this layout's 7 boxes, drawn in blue over the game, dimmed (see
+  [Calibration](usage.md#calibration)).
 
 ## The keyboard-and-mouse layout
 
-The game's other layout of the exchange puts **I Want** and **I Have** at the top, with the Market Ratio between them,
-and has no Available or Competing Trades lists. Instead, the offers show in a small popup list (**Ratio**, **Stock**)
-while the mouse is over the Market Ratio. So, in that layout:
+The keyboard-and-mouse layout puts **I Want** and **I Have** at the top, each item's picture beside its name, with the
+Market Ratio between them. Its offers show in a small popup list (**Ratio**, **Stock**) while the mouse is over the
+Market Ratio, and it has no list of bids. So, in that layout:
 
 - **Hold the mouse over the Market Ratio, then press F6.** Without the popup, the status line asks for it, and nothing
-  is stored. When nobody offers the item, the Market Ratio says *No Stock* and no popup shows: that's stored as
-  nobody offering, as in the controller layout. While the game still shows *Retrieving Info...* there, the reader
-  finds neither a ratio nor *No Stock*: nothing is stored, and the picture is saved as `PoE2-CX-Optimizer-Debug.png`.
-  Pressing **F6** again once the ratio shows reads the pair.
+  is stored. While the game still shows *Retrieving Info...* there, the reader finds neither a ratio nor *No Stock*:
+  nothing is stored, and the picture is saved as `PoE2-CX-Optimizer-Debug.png`. Pressing **F6** again once the ratio
+  shows reads the pair.
 - **The layout is told apart by its "I Want" label**, compared with a stored picture of it.
 - **No item chosen yet:** a side that says *Click to Select* (in dim text, which no item name uses) has nothing to
   read; the status line says which side to choose, and nothing is stored.
 - **One direction per press.** The popup lists the offers for the pair as shown; for the other direction, swap the two
-  items and press **F6** again. The saved rate of the other direction is kept, since the screen doesn't show it.
+  items and press **F6** again. The saved rate of the other direction is kept, since the screen doesn't show it. When
+  nobody offers the item, the Market Ratio says *No Stock* and no popup shows: that's stored as no trades for that
+  direction.
 - **The popup's stock is written in darker digits**, so the reader tries lower cut-offs there.
-- **Names are in a mixed-case font** the stored letters don't cover (`Chaos Orb` reads as `CHROS OFB`), so the item's
-  picture does most of the work: the letters only need to pick within its group. The long two-line names in a smaller
-  font read too poorly for that, so for them the New item window asks once, offering the group, and the name's picture
-  is remembered from then on.
-- **Only 16:9 sizes.** This layout's boxes are scaled from 1920×1080; **Calibrate** covers the controller layout only.
+- **Names are compared whole.** The names are set in Fontin Regular, and the game's drawing of them was measured from
+  the saved pictures: 16.6 px in a 1080p window, with no extra spacing between letters. The game measures a line by
+  adding up each letter's width rounded to a whole pixel, and places each letter at those whole-pixel steps, one by
+  one: it doesn't kern (move pairs such as *Tw* or *Va* closer, as a text layout normally does) or join letters into
+  ligatures. A longer name is drawn smaller, at a size set by how wide it is on one line at full size (251 px or less:
+  full size; up to 266: 15.7 px; then 14.8, 13.92, 13.0 and, for the longest Zarokh key, 12.1 px). A line breaks before the word that would make it reach 168 px,
+  and the lines are 1.155 times the size apart at every size, the first line's baseline at the same row whatever the
+  size. Drawn so, every word of the saved names sits where the game puts it. The edges are smoothed as the game
+  smooths them: each name is drawn 6 times wider and 4 times taller without any smoothing, then each block of pixels is
+  averaged into one, and the share of a pixel the letter covers is brightened (raised to the power 0.6). Fewer samples
+  up and down than across leave the faint rows above and below a line dark, as on screen, which keeps the two lines
+  of the smallest names apart. The layout is the same in I Want and I Have, the text starting 6 pixels into the box. Every
+  item name is drawn that way once, ahead of time (`KeyboardNames.png`, which ships with the tool; the font doesn't, see
+  [Item names for the screen reader](content.md#item-names-for-the-screen-reader)). The band of the screen is compared with
+  each drawing of the group within 2 pixels of where the text starts, at every height, as a correlation of the whole band (so text a
+  name doesn't explain counts against it). The best name must lead the next by 0.02. On the saved pictures, every one
+  of the 598 sides with a name (levels aside) was named, none wrongly, none asked; on the 197 the item's picture leaves
+  to more than one name, the right one led by 0.082 at least. That lead compares names with each other only, so a
+  second check compares the best one with the screen alone: its drawing must not put ink where the screen shows none,
+  in a patch of 4 pixels or more. It guards against an item the drawings don't know, whose look-alike may lead the
+  others: with the right name left out of each group, the lead alone took the closest of the others on 119 of 156
+  sides, and on 18 of 176 level sides another level. Such a wrong name has a stroke the screen lacks (*Guilt*'s letters
+  for *Greed*, the tail of a 6 for a 9, a bracket one digit early); a right one differs only along the edges of its
+  strokes, a pixel wide. With the check, none of those was taken, and every right name is still
+  named. An item the saved pictures don't show could still slip through, so while the item list is older than the
+  league (see [Item list and icons](content.md)), the drawings aren't used, and the letters decide.
+- **Letters when the drawings can't decide.** For an item newer than the drawings, or a group no drawing clearly
+  leads, the letters read the name, with stored letters of this font (`KeyLetterShapes`): cut from the saved pictures
+  of this layout, and drawn from Fontin for the letters those pictures have few of. A name they don't read clearly is
+  read again at twice the size, its lines told apart at one empty row: the smallest size's letters are under the 8
+  rows a letter needs, and its two lines only 1 row apart. Only then is the New item window asked.
+- **A level is read from its digits.** The picture names the item, and the digits of the name's second line,
+  `(Level 13)`, read on their own, give the level. The levels are drawn too, and a drawing of the right level fits
+  best on every saved side, but levels differ by a digit or two, so on the whole band it leads by too little to be
+  sure; the digits are read
+  against the font's ten digits (`KeyDigitShapes`, each taken from
+  one saved picture): on the 92 sides with a level saved, all 142 digits matched
+  their own shape, and so did those of the Spirit Gem levels 5 to 19 added after the shapes were taken. A digit that
+  matches none closely is left unread, and the level is asked.
+- **Any window shape, with Calibrate.** Its boxes are scaled from 1920×1080 for 16:9 sizes; for any other shape,
+  **Calibrate** asks for this layout's 6 boxes, drawn in yellow over one picture of the game, taken while the mouse
+  rests on the Market Ratio so the list of offers shows. The box of the I Want label, which tells the layout apart, is
+  fitted around the label found in it, or refused when it holds none (see [Calibration](usage.md#calibration)).
 
 ## Gold costs
 
@@ -235,8 +355,8 @@ listed has one. The screen isn't read for them.
 
 ## How the reader is tested
 
-The tests read 262 pictures of the Currency Exchange, cut from screenshots taken at 1920×1080 with the controller
-layout (`tests/fixtures/exchange/gamepad/`), and 371 with the keyboard-and-mouse layout
+The tests read 576 pictures of the Currency Exchange, cut from screenshots taken at 1920×1080 with the controller
+layout (`tests/fixtures/exchange/gamepad/`), and 433 with the keyboard-and-mouse layout
 (`tests/fixtures/exchange/keyboard/`). For each picture, they check every number the reader takes from it, that the
 empty rows read as empty, and both item names; the expected values are typed from the screenshots, never copied from a
 run of the reader. The tests of the item pictures need the item list and icons, built on the user's computer; the
@@ -245,8 +365,17 @@ a picture that checks it (see [Development](development.md#unit-tests)).
 
 ## Limits
 
-- **Keyboard and mouse: hover, one direction, 16:9.** See [The keyboard-and-mouse layout](#the-keyboard-and-mouse-layout).
-- **16:9, or calibrated.** Other window shapes need [Calibration](usage.md#calibration).
+- **Per layout.** The controller layout reads both directions at once; the keyboard-and-mouse layout needs the mouse
+  on the Market Ratio and reads one direction per press.
+  See [The controller layout](#the-controller-layout) and
+  [The keyboard-and-mouse layout](#the-keyboard-and-mouse-layout).
+- **16:9, or calibrated.** Other window shapes need [Calibration](usage.md#calibration), in either layout.
+- **Items newer than the drawings.** An item added to the game after `KeyboardNames.png` was drawn is read by its letters
+  in the keyboard-and-mouse layout, and may be asked about once; drawing the names again
+  (`Content/Build-KeyNames.ahk`, see [Item names for the screen reader](content.md#item-names-for-the-screen-reader))
+  adds it. The tool offers both, the item list first, when a new league starts. While the item list is older than the
+  league, no name is taken from the drawings at all: an item missing from the list could be named as its closest
+  look-alike.
 - **Windowed Fullscreen.** In exclusive fullscreen, the picture comes back black.
 - **The game's font and layout.** The glyph data matches the current font. After a game update changes the font or the
   window's layout, `Lib/Screen/Constants.ahk` needs new glyph data, checked against new screenshots.

@@ -76,8 +76,10 @@ BuildItems(data) {
         if !kept.Has(name)
             removed.Push(name)
 
-    if !(added.Length || changed.Length || removed.Length)
+    if !(added.Length || changed.Length || removed.Length) {
+        try FileSetTime(, target)                ; checked now: the app compares this time with the league's (ItemsBehindLeague)
         return "Items.jsonl is up to date: the " items.Length " items on PoE2DB are all in it, unchanged."
+    }
     if (!byApp && old.lines.Count) {
         text := "Found " items.Length " items on PoE2DB."
             . Listed("New", added) Listed("Changed (gold, group or id)", changed) Listed("No longer on the exchange", removed)

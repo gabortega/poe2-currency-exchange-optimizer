@@ -40,11 +40,11 @@ files by explicit paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...`): t
 | `History.ahk` | ~155 | the hourly history since the league started, on disk | `FillHistory` |
 | `Screen/Reader.ahk` | ~140 | **optional** screen reader, its entry: includes the other `Screen/` files, one read from key press to `StoreRead`, in either layout of the exchange (controller, keyboard and mouse) | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
 | `Screen/Constants.ahk` | ~235 | the built-in boxes of both layouts, digit and letter shapes, name prints, the item-picture settings | globals (`RefBoxes`, `DigitShapes`, `LetterShapes`, `NamePrints`, ...) |
-| `Screen/Names.ahk` | ~330 | item names: name prints, the item's picture, letter by letter, learned prints | `ReadName`, `NameFromLetters`, `NameInGroup` |
+| `Screen/Names.ahk` | ~435 | item names: name prints, the item's picture, whole names drawn in Fontin (keyboard-and-mouse layout, `KeyboardNames.png`), letter by letter, learned prints | `ReadName`, `NameByDrawing`, `NameFromLetters`, `NameInGroup` |
 | `Screen/Numbers.ahk` | ~210 | ratios and stock | `ReadRows`, `ReadNumbers` |
-| `Screen/Capture.ahk` | ~105 | where to read (`LoadBoxes`, `KeyLayoutBoxes`, `IconBox`), the picture of the game window | `CaptureGame` |
+| `Screen/Capture.ahk` | ~115 | where to read (`LoadBoxes`, `KeyLayoutBoxes`, `IconBox`), the picture of the game window | `CaptureGame` |
 | `Screen/IconMatch.ahk` | ~90 | the item's picture as an index of the item list: the group of items whose icon looks like it | `IconGroup` |
-| `Screen/Calibration.ahk` | ~105 | Show boxes and Calibrate | `ShowBoxes`, `Calibrate` |
+| `Screen/Calibration.ahk` | ~195 | Show boxes (both layouts, blue and yellow) and Calibrate (either layout) | `ShowBoxes`, `Calibrate` |
 
 ### `Core.ahk`
 
@@ -96,8 +96,10 @@ tickboxes in Edit Rates).
 ### `Icons.ahk`
 
 - **`RequireContent()`** — the start-up contract with `Content/Build-Content.ahk`: runs `auto` when `Items.jsonl` or an
-  icon is missing (mandatory: Cancel closes the app); offers `league` once per new league (optional). Reloads the items
-  after either. Compiled (`A_IsCompiled`), it runs `Content/Build-Content.exe` directly instead: `A_AhkPath` is empty
+  icon is missing (mandatory: Cancel closes the app); offers `league` once per new league (optional), then, when it
+  succeeded and the reader is there, `Content/Build-KeyNames` with `league` (it asks for Fontin; Cancel leaves new
+  items to the letters). Reloads the items after either. A new league is first written as `[Content] LeagueSeen`
+  (`A_Now` and the league), which `ItemsBehindLeague` (`Screen/Names.ahk`) compares with `Items.jsonl`'s time. Compiled (`A_IsCompiled`), it runs `Content/Build-Content.exe` directly instead: `A_AhkPath` is empty
   where AutoHotkey isn't installed.
 - **`IconsMissing()`** — false when `Icon/Complete.txt` holds the current item count: the site has no picture for the
   rest.

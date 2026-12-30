@@ -294,7 +294,7 @@ global KeyScreens := [
     ; Bear and Boar Idol: one letter apart. Essences of all four tiers. Verisium: a stock of seven digits in row 3.
     {file: "bear-idol-for-boar-idol-no-stock", want: "Bear Idol", have: "Boar Idol", market: "", avail: [], noStock: true},
     {file: "boar-idol-for-bear-idol-no-stock", want: "Boar Idol", have: "Bear Idol", market: "", avail: [], noStock: true},
-    ; The same pair (29 December): Market Ratio still "Retrieving Info...", neither a ratio nor No Stock, and no list;
+    ; The same pair: Market Ratio still "Retrieving Info...", neither a ratio nor No Stock, and no list;
     ; then No Stock with the game's notice over the title.
     {file: "bear-idol-for-boar-idol-retrieving", want: "Bear Idol", have: "Boar Idol", market: "", avail: []},
     {file: "boar-idol-for-bear-idol-retrieving", want: "Boar Idol", have: "Bear Idol", market: "", avail: []},
@@ -521,13 +521,91 @@ global KeyScreens := [
     {file: "skill-gem-17-for-18-no-stock", want: "Uncut Skill Gem (Level 17)", have: "Uncut Skill Gem (Level 18)", market: "", avail: [], noStock: true},
     {file: "skill-gem-18-for-17-no-stock-b", want: "Uncut Skill Gem (Level 18)", have: "Uncut Skill Gem (Level 17)", market: "", avail: [], noStock: true},
     {file: "skill-gem-19-for-20-no-stock-b", want: "Uncut Skill Gem (Level 19)", have: "Uncut Skill Gem (Level 20)", market: "", avail: [], noStock: true},
-    {file: "skill-gem-20-for-19-no-stock-b", want: "Uncut Skill Gem (Level 20)", have: "Uncut Skill Gem (Level 19)", market: "", avail: [], noStock: true}
+    {file: "skill-gem-20-for-19-no-stock-b", want: "Uncut Skill Gem (Level 20)", have: "Uncut Skill Gem (Level 19)", market: "", avail: [], noStock: true},
+    ; Reliquary keys: No Stock; read with the keyboard font's own letters (KeyLetterShapes), none built from these
+    {file: "weathered-crisis-for-azmeri-key-no-stock", want: "Weathered Crisis Fragment", have: "Azmeri Reliquary Key", market: "", avail: [], noStock: true},
+    {file: "azmeri-key-for-weathered-crisis-no-stock", want: "Azmeri Reliquary Key", have: "Weathered Crisis Fragment", market: "", avail: [], noStock: true},
+    {file: "xesht-key-for-twilight-key-no-stock", want: "Xesht's Reliquary Key", have: "Twilight Reliquary Key", market: "", avail: [], noStock: true},
+    {file: "twilight-key-for-xesht-key-no-stock", want: "Twilight Reliquary Key", have: "Xesht's Reliquary Key", market: "", avail: [], noStock: true},
+    {file: "ritualistic-key-for-trialmaster-key-no-stock", want: "Ritualistic Reliquary Key", have: "The Trialmaster's Reliquary Key", market: "", avail: [], noStock: true},
+    {file: "trialmaster-key-for-ritualistic-key-no-stock", want: "The Trialmaster's Reliquary Key", have: "Ritualistic Reliquary Key", market: "", avail: [], noStock: true},
+    {file: "tangmazu-key-for-olroth-key-no-stock", want: "Tangmazu's Reliquary Key", have: "Olroth's Reliquary Key", market: "", avail: [], noStock: true},
+    {file: "olroth-key-for-tangmazu-key-no-stock", want: "Olroth's Reliquary Key", have: "Tangmazu's Reliquary Key", market: "", avail: [], noStock: true},
+    {file: "zarokh-darkness-for-arbiter-key-no-stock", want: "Zarokh's Reliquary Key: Against the Darkness", have: "The Arbiter's Reliquary Key", market: "", avail: [], noStock: true},
+    {file: "arbiter-key-for-zarokh-darkness-no-stock", want: "The Arbiter's Reliquary Key", have: "Zarokh's Reliquary Key: Against the Darkness", market: "", avail: [], noStock: true},
+    {file: "zarokh-blessed-bonds-for-sandstorm-no-stock", want: "Zarokh's Reliquary Key: Blessed Bonds", have: "Zarokh's Reliquary Key: Sandstorm Visage", market: "", avail: [], noStock: true},
+    {file: "zarokh-sandstorm-for-blessed-bonds-no-stock", want: "Zarokh's Reliquary Key: Sandstorm Visage", have: "Zarokh's Reliquary Key: Blessed Bonds", market: "", avail: [], noStock: true},
+    {file: "zarokh-sekhema-for-temporalis-no-stock", want: "Zarokh's Reliquary Key: Sekhema's Resolve", have: "Zarokh's Reliquary Key: Temporalis", market: "", avail: [], noStock: true},
+    {file: "zarokh-temporalis-for-sekhema-no-stock", want: "Zarokh's Reliquary Key: Temporalis", have: "Zarokh's Reliquary Key: Sekhema's Resolve", market: "", avail: [], noStock: true},
+    ; Zarokh keys side by side: their names' sizes and offsets, which the drawings follow
+    {file: "zarokh-sekhema-for-darkness-no-stock", want: "Zarokh's Reliquary Key: Sekhema's Resolve", have: "Zarokh's Reliquary Key: Against the Darkness", market: "", avail: [], noStock: true},
+    {file: "zarokh-darkness-for-sekhema-no-stock", want: "Zarokh's Reliquary Key: Against the Darkness", have: "Zarokh's Reliquary Key: Sekhema's Resolve", market: "", avail: [], noStock: true},
+    {file: "zarokh-sandstorm-for-sekhema-no-stock", want: "Zarokh's Reliquary Key: Sandstorm Visage", have: "Zarokh's Reliquary Key: Sekhema's Resolve", market: "", avail: [], noStock: true},
+    {file: "zarokh-sekhema-for-sandstorm-no-stock", want: "Zarokh's Reliquary Key: Sekhema's Resolve", have: "Zarokh's Reliquary Key: Sandstorm Visage", market: "", avail: [], noStock: true},
+    ; 30 December: runes side by side, most of them with no trades
+    {file: "greater-leadership-for-greater-tithing-no-stock", want: "Greater Rune of Leadership", have: "Greater Rune of Tithing", market: "", avail: [], noStock: true},
+    {file: "greater-tithing-for-greater-leadership-no-stock", want: "Greater Rune of Tithing", have: "Greater Rune of Leadership", market: "", avail: [], noStock: true},
+    {file: "greater-nobility-for-greater-alacrity", want: "Greater Rune of Nobility", have: "Greater Rune of Alacrity", market: "1:1", avail: [["1:1", "1"]]},
+    {file: "greater-alacrity-for-greater-nobility-no-stock", want: "Greater Rune of Alacrity", have: "Greater Rune of Nobility", market: "", avail: [], noStock: true},
+    {file: "thane-myrk-summer-for-farrul-hunt-no-stock", want: "Thane Myrk's Rune of Summer", have: "Farrul's Rune of the Hunt", market: "", avail: [], noStock: true},
+    {file: "farrul-hunt-for-thane-myrk-summer-no-stock", want: "Farrul's Rune of the Hunt", have: "Thane Myrk's Rune of Summer", market: "", avail: [], noStock: true},
+    {file: "lady-hestra-winter-for-farrul-hunt-no-stock", want: "Lady Hestra's Rune of Winter", have: "Farrul's Rune of the Hunt", market: "", avail: [], noStock: true},
+    {file: "farrul-hunt-for-lady-hestra-winter-no-stock", want: "Farrul's Rune of the Hunt", have: "Lady Hestra's Rune of Winter", market: "", avail: [], noStock: true},
+    {file: "lady-hestra-winter-for-thane-leld-spring-no-stock", want: "Lady Hestra's Rune of Winter", have: "Thane Leld's Rune of Spring", market: "", avail: [], noStock: true},
+    {file: "thane-leld-spring-for-lady-hestra-winter-no-stock", want: "Thane Leld's Rune of Spring", have: "Lady Hestra's Rune of Winter", market: "", avail: [], noStock: true},
+    {file: "fenumus-agony-for-thane-girt-wildness-no-stock", want: "Fenumus' Rune of Agony", have: "Thane Girt's Rune of Wildness", market: "", avail: [], noStock: true},
+    {file: "thane-girt-wildness-for-fenumus-agony-no-stock", want: "Thane Girt's Rune of Wildness", have: "Fenumus' Rune of Agony", market: "", avail: [], noStock: true},
+    {file: "hedgewitch-assandra-wisdom-for-saqawal-sky-no-stock", want: "Hedgewitch Assandra's Rune of Wisdom", have: "Saqawal's Rune of the Sky", market: "", avail: [], noStock: true},
+    {file: "saqawal-sky-for-hedgewitch-assandra-wisdom-no-stock", want: "Saqawal's Rune of the Sky", have: "Hedgewitch Assandra's Rune of Wisdom", market: "", avail: [], noStock: true},
+    {file: "greatwolf-willpower-for-craiceann-recovery-no-stock", want: "The Greatwolf's Rune of Willpower", have: "Craiceann's Rune of Recovery", market: "", avail: [], noStock: true},
+    {file: "craiceann-recovery-for-greatwolf-willpower-no-stock", want: "Craiceann's Rune of Recovery", have: "The Greatwolf's Rune of Willpower", market: "", avail: [], noStock: true},
+    {file: "craiceann-warding-for-countess-seske-archery-no-stock", want: "Craiceann's Rune of Warding", have: "Countess Seske's Rune of Archery", market: "", avail: [], noStock: true},
+    {file: "countess-seske-archery-for-craiceann-warding-no-stock", want: "Countess Seske's Rune of Archery", have: "Craiceann's Rune of Warding", market: "", avail: [], noStock: true},
+    {file: "saqawal-erosion-for-saqawal-memory-no-stock", want: "Saqawal's Rune of Erosion", have: "Saqawal's Rune of Memory", market: "", avail: [], noStock: true},
+    {file: "saqawal-memory-for-saqawal-erosion-no-stock", want: "Saqawal's Rune of Memory", have: "Saqawal's Rune of Erosion", market: "", avail: [], noStock: true},
+    {file: "greatwolf-claws-for-courtesan-mannan-cruelty-no-stock", want: "The Greatwolf's Rune of Claws", have: "Courtesan Mannan's Rune of Cruelty", market: "", avail: [], noStock: true},
+    {file: "courtesan-mannan-cruelty-for-greatwolf-claws-no-stock", want: "Courtesan Mannan's Rune of Cruelty", have: "The Greatwolf's Rune of Claws", market: "", avail: [], noStock: true},
+    {file: "fenumus-spinning-for-thane-grannell-mastery-no-stock", want: "Fenumus' Rune of Spinning", have: "Thane Grannell's Rune of Mastery", market: "", avail: [], noStock: true},
+    {file: "thane-grannell-mastery-for-fenumus-spinning-no-stock", want: "Thane Grannell's Rune of Mastery", have: "Fenumus' Rune of Spinning", market: "", avail: [], noStock: true},
+    {file: "fenumus-draining-for-farrul-grace-no-stock", want: "Fenumus' Rune of Draining", have: "Farrul's Rune of Grace", market: "", avail: [], noStock: true},
+    {file: "farrul-grace-for-fenumus-draining", want: "Farrul's Rune of Grace", have: "Fenumus' Rune of Draining", market: "1:1", avail: [["1:1", "1"]]},
+    {file: "farrul-chase-for-ancient-splinters-no-stock", want: "Farrul's Rune of the Chase", have: "Ancient Rune of Splinters", market: "", avail: [], noStock: true},
+    {file: "ancient-splinters-for-farrul-chase-no-stock", want: "Ancient Rune of Splinters", have: "Farrul's Rune of the Chase", market: "", avail: [], noStock: true},
+    {file: "ancient-dueling-for-ancient-titan-no-stock", want: "Ancient Rune of Dueling", have: "Ancient Rune of the Titan", market: "", avail: [], noStock: true},
+    {file: "ancient-titan-for-ancient-dueling-no-stock", want: "Ancient Rune of the Titan", have: "Ancient Rune of Dueling", market: "", avail: [], noStock: true},
+    {file: "ancient-prowess-for-ancient-shattering-no-stock", want: "Ancient Rune of Prowess", have: "Ancient Rune of Shattering", market: "", avail: [], noStock: true},
+    {file: "ancient-shattering-for-ancient-prowess-no-stock", want: "Ancient Rune of Shattering", have: "Ancient Rune of Prowess", market: "", avail: [], noStock: true},
+    {file: "ancient-control-for-ancient-discovery-no-stock", want: "Ancient Rune of Control", have: "Ancient Rune of Discovery", market: "", avail: [], noStock: true},
+    {file: "ancient-discovery-for-ancient-control-no-stock", want: "Ancient Rune of Discovery", have: "Ancient Rune of Control", market: "", avail: [], noStock: true},
+    {file: "ancient-decay-for-ancient-witchcraft-no-stock", want: "Ancient Rune of Decay", have: "Ancient Rune of Witchcraft", market: "", avail: [], noStock: true},
+    {file: "ancient-witchcraft-for-ancient-decay-no-stock", want: "Ancient Rune of Witchcraft", have: "Ancient Rune of Decay", market: "", avail: [], noStock: true},
+    {file: "ancient-horde-for-ancient-animosity-no-stock", want: "Ancient Rune of the Horde", have: "Ancient Rune of Animosity", market: "", avail: [], noStock: true},
+    {file: "ancient-animosity-for-ancient-horde-no-stock", want: "Ancient Rune of Animosity", have: "Ancient Rune of the Horde", market: "", avail: [], noStock: true},
+    {file: "ancient-detonation-for-ancient-retaliation-no-stock", want: "Ancient Rune of Detonation", have: "Ancient Rune of Retaliation", market: "", avail: [], noStock: true},
+    {file: "ancient-retaliation-for-ancient-detonation-no-stock", want: "Ancient Rune of Retaliation", have: "Ancient Rune of Detonation", market: "", avail: [], noStock: true},
+    {file: "hayoxi-heatproofing-for-guatelitzi-endurance-no-stock", want: "Hayoxi's Soul Core of Heatproofing", have: "Guatelitzi's Soul Core of Endurance", market: "", avail: [], noStock: true},
+    {file: "guatelitzi-endurance-for-hayoxi-heatproofing-no-stock", want: "Guatelitzi's Soul Core of Endurance", have: "Hayoxi's Soul Core of Heatproofing", market: "", avail: [], noStock: true},
+    {file: "citaqualotl-for-citaqualotl-foulness-no-stock", want: "Soul Core of Citaqualotl", have: "Citaqualotl's Soul Core of Foulness", market: "", avail: [], noStock: true},
+    {file: "citaqualotl-foulness-for-citaqualotl-no-stock", want: "Citaqualotl's Soul Core of Foulness", have: "Soul Core of Citaqualotl", market: "", avail: [], noStock: true}
 ]
 
 ScreenReaderKeyboardTests := [["NameFromLetters in a group of items sharing a picture", Test_NameInGroup],
     ["Keyboard and mouse: the letters pick in a group, or ask", Test_KeyNames],
     ["The tier badge: II on a Greater orb, III on a Perfect one, none on the base orb", Test_KeyBadges],
-    ["TierFilter: the badge narrows a group to its tier, and leaves other groups alone", Test_TierFilter]]
+    ["TierFilter: the badge narrows a group to its tier, and leaves other groups alone", Test_TierFilter],
+    ["Calibration: boxes calibrated for a window size win, other shapes need them", Test_KeyCalibration],
+    ["TextLines: a name's second line reaching the band's last row is a line too", Test_KeySecondLine],
+    ["NameScore: a drawing on itself scores 1, on a flat band -2, at the offset it lies", Test_NameScore],
+    ["NameFit: NameScore's score and the offset it was found at", Test_NameFit],
+    ["An item the drawings don't know: a look-alike passing the lead but drawing ink the screen lacks isn't taken", Test_KeyStrayRefuses],
+    ["An item list older than the league: the drawings step aside, the letters decide", Test_KeyItemsBehindLeague],
+    ["A name with an accent (Oisín's Oath) has its drawing under that very name", Test_KeyDrawingAccents],
+    ["Both pairs of drawings hold every item of the list, levels included; the controller's in Fontin SmallCaps", Test_GamepadNamesComplete],
+    ["Each word of a drawing sits where the game puts it: no kerning, long names smaller", Test_KeyWordPlaces],
+    ["Whole names drawn in Fontin: every group the picture leaves, named right", Test_KeyDrawings],
+    ["InkBox: the box around the pixels over the cut-off, x2 and y2 exclusive; none: x2 <= x1", Test_InkBox],
+    ["GrayLevels: a drawing cropped, each pixel's blue through the grey table", Test_GrayLevels],
+    ["StrayInk: the largest patch of drawing ink on dark band, 8 neighbours, the drawing where it is placed", Test_StrayInk]]
 for screen in KeyScreens
     ScreenReaderKeyboardTests.Push([screen.file ": the layout, Market Ratio and the popup list", Test_KeyNumbers.Bind(screen)])
 for screen in KeyScreens
@@ -536,12 +614,297 @@ for screen in KeyScreens
 
 ; ================================================================ tests
 
+; Two-line names whose second line runs down to the last row of the band ReadLetters reads (the descender of the y of
+; Body, the p of Compartments): TextLines closed a line only after 3 empty rows, so that line was never closed and its
+; letters were lost ("LESSER ESSENCE OF THE" for Lesser Essence of the Body).
+Test_KeySecondLine() {
+    for screen in [["lesser-ice-for-lesser-body", "have"], ["reinforcements-for-secret-compartments-no-stock", "have"]] {
+        frame := LoadScreen(screen[1], KeyScreenFolder), box := KeyBoxAt(screen[2])
+        try {
+            band := {x: box.x, y: box.y - 6, w: box.w, h: box.h + 10}   ; as ReadLetters
+            lines := TextLines(GrayPixels(frame, band, band.w, band.h), band.w, band.h)
+            Expect(lines.Length, 2, screen[1] ": both lines")
+            Expect(lines[2].y2, band.h, screen[1] ": the second to the band's last row")
+        } finally
+            DllCall("DeleteObject", "ptr", frame)
+    }
+}
+
+; NameScore (Pixels.dll) on made-up pictures: a drawing laid on a band that is the drawing itself scores 1, the best
+; offset is where it lies (a band holding it 3 pixels right and 2 down), and a flat band scores -2.
+Test_NameScore() {
+    drawing := Buffer(6 * 4), band := Buffer(12 * 9, 0), flat := Buffer(12 * 9, 100)
+    Loop 24
+        NumPut("uchar", Mod(A_Index * 37, 251), drawing, A_Index - 1)
+    Loop 4 {
+        row := A_Index - 1
+        Loop 6
+            NumPut("uchar", NumGet(drawing, row * 6 + A_Index - 1, "uchar"), band, (row + 2) * 12 + A_Index - 1 + 3)
+    }
+    Score(bandBuffer, w, h, offsets) {
+        bandPack := PicturePack(bandBuffer, w, h), drawingPack := PicturePack(drawing, 6, 4), match := Buffer(32, 0)
+        NumPut("ptr", bandPack.Ptr, "ptr", drawingPack.Ptr, match)
+        NumPut("int", offsets[1], "int", offsets[2], "int", offsets[3], "int", offsets[4], match, 16)
+        return DllCall("Pixels\NameScore", "ptr", match, "double")
+    }
+    ExpectNear(Score(drawing, 6, 4, [0, 0, 1, 1]), 1, "the drawing on itself")
+    ExpectNear(Score(band, 12, 9, [3, 2, 4, 3]), 1, "at the offset where it lies")
+    ExpectTrue(Score(band, 12, 9, [0, 0, 3, 2]) < 0.9, "elsewhere, less")
+    ExpectNear(Score(band, 12, 9, [-2, -2, 6, 6]), 1, "found among the offsets")
+    ExpectNear(Score(flat, 12, 9, [0, 0, 3, 3]), -2, "a flat band")
+}
+
+; The made-up drawing of Test_NameScore (6 x 4), and a band (12 x 9) holding it 3 pixels right and 2 down.
+MadeUpBand(&drawing) {
+    drawing := Buffer(6 * 4), band := Buffer(12 * 9, 0)
+    Loop 24
+        NumPut("uchar", Mod(A_Index * 37, 251), drawing, A_Index - 1)
+    Loop 4 {
+        row := A_Index - 1
+        Loop 6
+            NumPut("uchar", NumGet(drawing, row * 6 + A_Index - 1, "uchar"), band, (row + 2) * 12 + A_Index - 1 + 3)
+    }
+    return band
+}
+
+; NameFit (Pixels.dll): the score NameScore gives, and where: the offset the drawing lies at, among those tried.
+Test_NameFit() {
+    band := MadeUpBand(&drawing), bandPack := PicturePack(band, 12, 9), drawingPack := PicturePack(drawing, 6, 4)
+    match := Buffer(32, 0), placed := Buffer(16, 0)
+    NumPut("ptr", bandPack.Ptr, "ptr", drawingPack.Ptr, match), NumPut("int", -2, "int", -2, "int", 6, "int", 6, match, 16)
+    score := DllCall("Pixels\NameFit", "ptr", match, "ptr", placed, "double")
+    Expect(score, DllCall("Pixels\NameScore", "ptr", match, "double"), "NameScore's score")
+    ExpectNear(score, 1, "the drawing where it lies")
+    Expect(NumGet(placed, 0, "ptr") "," NumGet(placed, 8, "int") "," NumGet(placed, 12, "int"), drawingPack.Ptr ",3,2"
+        , "the drawing and its offset")
+}
+
+; Build-KeyNames draws both pairs from one item list: every item of Items.jsonl, levels included (all characters written
+; out: Fontin has the digits and brackets), has a drawing in KeyboardNames.txt; GamepadNames.txt names the same drawings,
+; one each, in the same order; each header names its face, the controller layout's Fontin SmallCaps.
+Test_GamepadNamesComplete() {
+    UseContent()
+    folder := A_LineFile "\..\..\..\src\Content\"
+    Names(file, &header) {
+        list := "", header := ""
+        Loop Parse FileRead(folder file, "UTF-8"), "`n", "`r"
+            if (SubStr(A_LoopField, 1, 1) = ";")
+                header .= A_LoopField "`n"
+            else if (A_LoopField != "")
+                list .= StrSplit(A_LoopField, "`t")[2] "`n"
+        return list
+    }
+    keyboard := Names("KeyboardNames.txt", &keyboardHeader), gamepad := Names("GamepadNames.txt", &gamepadHeader)
+    drawn := Map(), missing := "", levels := 0, items := 0
+    for name in StrSplit(RTrim(keyboard, "`n"), "`n")
+        drawn[name] := true
+    Loop Parse FileRead(ItemsPath, "UTF-8"), "`n", "`r"
+        if RegExMatch(A_LoopField, '"name"\s*:\s*"((?:[^"\\]|\\.)+)"', &m)
+            name := StrReplace(m[1], '\"', '"'), items++, drawn.Has(name) ? (levels += HasLevel(name)) : missing .= " [" name "]"
+    ExpectTrue(items > 600, "the item list read (" items " items)")
+    Expect(missing, "", "items without a drawing")
+    ExpectTrue(levels > 50, "the level names drawn too (" levels ")")
+    ExpectTrue(keyboard == gamepad, "the same names, in the same order")
+    ExpectTrue(InStr(gamepadHeader, "in Fontin SmallCaps:") && InStr(keyboardHeader, "in Fontin Regular:")
+        , "each header names its face")
+}
+
+; Every name of the item list with a letter beyond ASCII (levels aside) has a drawing under that very name: Build-KeyNames
+; reads Items.jsonl as UTF-8, so Oisín's Oath and Mórrigan's Insight keep their accents.
+Test_KeyDrawingAccents() {
+    UseContent()
+    drawings := KeyNameDrawings(), found := 0, missing := ""
+    Loop Parse FileRead(A_LineFile "\..\..\..\src\Content\Items.jsonl", "UTF-8"), "`n", "`r"
+        if (RegExMatch(A_LoopField, '"name"\s*:\s*"([^"]+)"', &m) && RegExMatch(m[1], "[^\x00-\x7F]") && !HasLevel(m[1]))
+            found++, missing .= drawings.Has(m[1]) ? "" : " " m[1]
+    ExpectTrue(found >= 2, "the item list has names with accents (" found ")")
+    Expect(missing, "", "names without their drawing")
+}
+
+; Each word of a name's drawing (ink split at 3 empty columns), fitted alone within 3 px of where the whole drawing fits,
+; sits where the drawing puts it: moved when another offset scores 0.02 more. The game draws each character on its own
+; at whole-pixel steps, without kerning (Twilight Reliquary Key), and draws a long name smaller (Temporalis at 15.7,
+; Against the Darkness at 12.1, Isolation at 13.92). Drawn so, all 826 words after a line's first on the 598 named
+; sides sit where they are drawn.
+Test_KeyWordPlaces() {
+    UseContent()
+    moved := ""
+    Fit(bandPack, gray, w, h, offsets) {                ; NameFit with offsets [x1, y1, x2, y2], x2 and y2 exclusive
+        pack := PicturePack(gray, w, h), match := Buffer(32, 0), placed := Buffer(16, 0)
+        NumPut("ptr", bandPack.Ptr, "ptr", pack.Ptr, match)
+        NumPut("int", offsets[1], "int", offsets[2], "int", offsets[3], "int", offsets[4], match, 16)
+        return {score: DllCall("Pixels\NameFit", "ptr", match, "ptr", placed, "double"), x: NumGet(placed, 8, "int")
+            , y: NumGet(placed, 12, "int")}
+    }
+    Runs(count, inked, gap) {                           ; [first, last + 1] of each run of inked(i), split at gap empty
+        spans := [], start := -1, empty := 0
+        Loop count
+            if inked(A_Index - 1)
+                start := start < 0 ? A_Index - 1 : start, empty := 0, last := A_Index - 1
+            else if (start >= 0 && ++empty >= gap)
+                spans.Push([start, last + 1]), start := -1
+        if (start >= 0)
+            spans.Push([start, last + 1])
+        return spans
+    }
+    for side in [["twilight-key-for-tangmazu-key-no-stock", "want", "Twilight Reliquary Key"]
+        , ["zarokh-temporalis-for-sekhema-no-stock", "want", "Zarokh's Reliquary Key: Temporalis"]
+        , ["zarokh-darkness-for-arbiter-key-no-stock", "want", "Zarokh's Reliquary Key: Against the Darkness"]
+        , ["skittering-for-isolation-no-stock", "have", "Ancient Concentrated Liquid Isolation"]] {
+        frame := LoadScreen(side[1], KeyScreenFolder), box := KeyBoxAt(side[2])
+        band := {x: box.x, y: box.y - 6, w: box.w, h: box.h + 10}, gray := GrayPixels(frame, band, band.w, band.h)
+        DllCall("DeleteObject", "ptr", frame)
+        bandPack := PicturePack(gray, band.w, band.h), d := KeyNameDrawings()[side[3]][1], words := 0
+        whole := Fit(bandPack, d.gray, d.w, d.h, KeyNameOffsets)
+        RowInked(y) {
+            Loop d.w
+                if (NumGet(d.gray, y * d.w + A_Index - 1, "uchar") > 40)
+                    return true
+            return false
+        }
+        for line in Runs(d.h, RowInked, 1) {
+            top := Max(0, line[1] - 1), rows := Min(d.h, line[2] + 1) - top
+            ColumnInked(x) {
+                Loop rows
+                    if (NumGet(d.gray, (top + A_Index - 1) * d.w + x, "uchar") > 40)
+                        return true
+                return false
+            }
+            for word in Runs(d.w, ColumnInked, 3) {
+                w := word[2] - word[1], piece := Buffer(w * rows), words++
+                Loop rows
+                    DllCall("RtlMoveMemory", "ptr", piece.Ptr + (A_Index - 1) * w
+                        , "ptr", d.gray.Ptr + (top + A_Index - 1) * d.w + word[1], "uptr", w)
+                x := whole.x + word[1], y := whole.y + top
+                at := Fit(bandPack, piece, w, rows, [x, y, x + 1, y + 1])
+                best := Fit(bandPack, piece, w, rows, [x - 3, y - 3, x + 4, y + 4])
+                if (best.score - at.score >= 0.02)
+                    moved .= Format(" [{}, columns {}-{}: {:+d}, {:+d}]", side[3], word[1], word[2], best.x - x, best.y - y)
+            }
+        }
+        ExpectTrue(words >= 3, side[3] ": " words " words found")
+    }
+    Expect(moved, "", "words not where drawn")
+}
+
+; Items the drawings don't know, as an item missing from the list would be (its name left out of the group), whose
+; closest look-alike passed the lead: Ancient Diluted Liquid Guilt for Greed (0.033 on the whole band), a level 6 for
+; 9 and a level 1 for 11 (0.024 and 0.022). Each drawing puts ink where the screen has none (Guilt's u, 6's
+; tail, the bracket one digit early: StrayInk 6 or more, a right name's 1 at most), so none is taken; with the right
+; name in the group, it is.
+Test_KeyStrayRefuses() {
+    UseContent()
+    for trial in [["ancient-diluted-greed-for-concentrated-fear-no-stock", "want", "Ancient Diluted Liquid Greed"]
+        , ["skill-gem-9-for-10", "want", "Uncut Skill Gem (Level 9)"]
+        , ["skill-gem-12-for-11", "have", "Uncut Skill Gem (Level 11)"]] {
+        frame := LoadScreen(trial[1], KeyScreenFolder)
+        try {
+            box := KeyBoxAt(trial[2]), group := IconGroup(frame, IconBox(box, IconOffsets["keyboard"], 1)), others := []
+            for name in group
+                if (name != trial[3])
+                    others.Push(name)
+            Expect(group.Length - others.Length, 1, trial[3] " in the picture's group")
+            Expect(NameByDrawing(frame, box, group, 1), trial[3], trial[1] ": the right name, with its group")
+            Expect(NameByDrawing(frame, box, others, 1), "", trial[1] ": without it, no name taken")
+        } finally
+            DllCall("DeleteObject", "ptr", frame)
+    }
+}
+
+; An item list older than the league the app saw start ([Content] LeagueSeen, RequireContent) may miss the league's
+; items, and the drawings could name such an item's closest look-alike (119 of 156 sides on the lead alone): the letters decide until the
+; list is built again (ItemsBehindLeague). Without a LeagueSeen, or with the list newer than it, the drawings name it.
+Test_KeyItemsBehindLeague() {
+    global IniPath, ItemsPath
+    UseContent()
+    frame := LoadScreen("grounding-for-enhancement-no-stock", KeyScreenFolder), iniBefore := IniPath, itemsBefore := ItemsPath
+    IniPath := A_Temp "\PoE2-CX-Optimizer-tests-league.ini", ItemsPath := A_Temp "\PoE2-CX-Optimizer-tests-league.jsonl"
+    try {
+        box := KeyBoxAt("have"), group := IconGroup(frame, IconBox(box, IconOffsets["keyboard"], 1))
+        FileOpen(ItemsPath, "w", "UTF-8-RAW").Close(), FileSetTime("20260101120000", ItemsPath)
+        try FileDelete(IniPath)
+        Expect(NameByDrawing(frame, box, group, 1), "Essence of Enhancement", "no league seen: the drawings name it")
+        IniWrite("20260102120000 Test League", IniPath, "Content", "LeagueSeen")
+        Expect(NameByDrawing(frame, box, group, 1), "", "an item list older than the league: the letters decide")
+        FileSetTime("20260102120001", ItemsPath)
+        Expect(NameByDrawing(frame, box, group, 1), "Essence of Enhancement", "the list built again: the drawings name it")
+    } finally {
+        IniPath := iniBefore, ItemsPath := itemsBefore
+        try FileDelete(A_Temp "\PoE2-CX-Optimizer-tests-league.*")
+        DllCall("DeleteObject", "ptr", frame)
+    }
+}
+
+; Every side of the saved pictures whose item picture leaves several names (a level's aside: its digits are read): the
+; whole name compared with the group's names drawn in Fontin (NameByDrawing, KeyboardNames.png) names it right. A group with
+; a name that has no drawing (an item newer than the drawings) is left to the letters.
+Test_KeyDrawings() {
+    UseContent()
+    ExpectTrue(KeyNameDrawings().Count > 600, "the drawings loaded (" KeyNameDrawings().Count " names)")
+    checked := 0, missed := ""
+    for screen in KeyScreens {
+        frame := LoadScreen(screen.file, KeyScreenFolder)
+        try
+            for side in ["want", "have"] {
+                expected := screen.%side%
+                if (expected = "Click to Select" || HasLevel(expected))
+                    continue
+                box := KeyBoxAt(side), group := IconGroup(frame, IconBox(box, IconOffsets["keyboard"], 1))
+                if (group.Length < 2)
+                    continue
+                checked += 1
+                if ((name := NameByDrawing(frame, box, group, 1)) != expected)
+                    missed .= "`n            " screen.file " " side ": " expected " -> " (name = "" ? "not named" : name)
+                if (checked = 1) {
+                    unknown := group.Clone(), unknown.Push("An Item Newer Than The Drawings")
+                    Expect(NameByDrawing(frame, box, unknown, 1), "", "a name without a drawing in the group")
+                }
+            }
+        finally
+            DllCall("DeleteObject", "ptr", frame)
+    }
+    ExpectTrue(checked > 150, checked " sides checked")
+    Expect(missed, "", "named by the drawings")
+}
+
+; A box as a hand might draw it around another: a few pixels larger on every side.
+Grown(box) => {x: box.x - 8, y: box.y - 6, w: box.w + 17, h: box.h + 12}
+
+; Boxes calibrated for a window size (Key... under [<width>x<height>], as Calibrate saves them) are the layout's boxes
+; there, whatever its shape; without them, a 16:9 window has the built-in ones scaled, any other shape none.
+Test_KeyCalibration() {
+    Expect(KeyLayoutBoxes(1600, 1200), 0, "4:3 without calibration: no boxes")
+    Expect(KeyLayoutBoxes(1920, 1080)["market"].x, KeyBoxes["market"][1], "16:9: the built-in boxes")
+    had := FileExist(IniPath)
+    try {
+        for name in KeyBoxes
+            IniWrite(A_Index "," (A_Index + 10) ",50,20", IniPath, "1600x1200", "Key" StrUpper(SubStr(name, 1, 1)) SubStr(name, 2))
+        boxes := KeyLayoutBoxes(1600, 1200)
+        ExpectTrue(boxes, "4:3, calibrated: its boxes")
+        for name in KeyBoxes
+            Expect(boxes[name].x " " boxes[name].y, A_Index " " (A_Index + 10), name)
+        IniDelete(IniPath, "1600x1200", "KeyMarket")
+        Expect(KeyLayoutBoxes(1600, 1200), 0, "one box missing: no boxes")
+    } finally {
+        if had
+            IniDelete(IniPath, "1600x1200")
+        else
+            try FileDelete(IniPath)
+    }
+}
+
 ; The layout told apart by its "I Want" label; Market Ratio, or "No Stock" in its place; each row of the popup list as
 ; ReadRows reads it (ratio and stock), none from the order fields. With "No Stock", ReadKeyLayout reads no rows.
 Test_KeyNumbers(screen) {
     frame := LoadScreen(screen.file, KeyScreenFolder)
     try {
         ExpectTrue(LooksLike(frame, KeyBoxAt("label"), KeyLabelPrint, 1), "the I Want label: this layout")
+        ; Calibrate: a loose box drawn around the label is fitted to the label's own box; around a name, it is refused
+        label := KeyBoxAt("label"), fitted := FitKeyLabel(frame, Grown(label), 1)
+        ExpectTrue(fitted && fitted.x = label.x && fitted.y = label.y && fitted.w = label.w && fitted.h = label.h
+            , "a box drawn around the label fitted to it")
+        if (screen.want != "Click to Select")
+            Expect(FitKeyLabel(frame, Grown(KeyBoxAt("want")), 1), 0, "a box drawn around the name: not the label")
         for side in ["want", "have"]                ; "Click to Select" is dim: no bright text, no item chosen
             Expect(!NamePrint(frame, KeyBoxAt(side), 1), screen.%side% = "Click to Select", side ": no item chosen")
         Expect(ReadNumbers(frame, KeyBoxAt("market"), 1), screen.market, "Market Ratio")
@@ -587,8 +950,11 @@ Test_NameInGroup() {
     KnownNames := [], Asked := []
 }
 
-; The letters really read from the keyboard-and-mouse pictures, whose font the letter shapes fit poorly: the Chaos Orb
-; group is still told apart; the two-line Zarokh key reads too poorly to pick among the keys, so the keys are offered.
+; The letters really read from the keyboard-and-mouse pictures with that font's own shapes (KeyLetterTable), as ReadName
+; reads them: the Chaos Orb letter for letter (the controller's shapes read CHROS OFB); the Zarokh key, two lines in the
+; smallest font, its letters under the 8 rows a letter needs, reads too poorly to pick among the keys at 1080p, and is
+; named from the second reading, at twice the size, before anything is asked; so is Sandstorm Visage, whose two lines are
+; only 2 empty rows apart at that size (TextLines' gap, 1 for the second reading).
 Test_KeyNames() {
     global KnownNames := [], Asked := []
     print := {name: "", width: 0, grid: ""}, chaos := ["Chaos Orb", "Greater Chaos Orb", "Perfect Chaos Orb"]
@@ -598,20 +964,36 @@ Test_KeyNames() {
     for screen in [["chaos-for-divine", "want"], ["divine-for-chaos", "have"]] {
         frame := LoadScreen(screen[1], KeyScreenFolder)
         try
-            seen := ReadLetters(frame, KeyBoxAt(screen[2]), 1)
+            seen := ReadLetters(frame, KeyBoxAt(screen[2]), 1, KeyLetterTable)
         finally
             DllCall("DeleteObject", "ptr", frame)
+        Expect(seen.text, "CHAOS ORB", screen[1] ": the letters")
         Expect(NameFromLetters(seen, "I Want", print, 1080, chaos), "Chaos Orb", screen[1] ": " seen.text)
     }
     Expect(Asked.Length, 0, "nothing asked for the Chaos Orb")
     frame := LoadScreen("divine-for-zarokh-key-no-list", KeyScreenFolder)
     try
-        seen := ReadLetters(frame, KeyBoxAt("have"), 1)
+        seen := ReadLetters(frame, KeyBoxAt("have"), 1, KeyLetterTable)
     finally
         DllCall("DeleteObject", "ptr", frame)
-    Expect(NameFromLetters(seen, "I Have", print, 1080, keys), "", "the key: asked (" seen.text ")")
+    Expect(NameFromLetters(seen, "I Have", print, 1080, keys), "", "the key at 1080p alone: asked (" seen.text ")")
     Expect(Asked.Length, 1, "asked once")
     Expect(Asked[1].names, keys, "offering the keys alone")
+    frame := LoadScreen("divine-for-zarokh-key-no-list", KeyScreenFolder), Asked := []
+    again := () => ReadLetters(frame, KeyBoxAt("have"), 1, KeyLetterTable, 2)
+    try
+        Expect(NameFromLetters(seen, "I Have", print, 1080, keys, again), keys[1], "the key, read again at twice the size")
+    finally
+        DllCall("DeleteObject", "ptr", frame)
+    Expect(Asked.Length, 0, "nothing asked")
+    frame := LoadScreen("divine-for-zarokh-sandstorm", KeyScreenFolder)
+    try {
+        seen := ReadLetters(frame, KeyBoxAt("have"), 1, KeyLetterTable)
+        again := () => ReadLetters(frame, KeyBoxAt("have"), 1, KeyLetterTable, 2)
+        Expect(NameFromLetters(seen, "I Have", print, 1080, keys, again), keys[4], "Sandstorm Visage, lines 2 rows apart")
+    } finally
+        DllCall("DeleteObject", "ptr", frame)
+    Expect(Asked.Length, 0, "nothing asked for it either")
     KnownNames := [], Asked := []
 }
 
@@ -633,9 +1015,10 @@ Test_TierFilter() {
     Expect(TierFilter(["Divine Orb"], 3)[1], "Divine Orb", "nothing of that tier: kept")
 }
 
-; The whole of ReadName with the real item list and icons (UseContent), on a font the letters fit poorly: each name is
-; in its picture's group (with the tier badge), then named right, or asked about with the right name among those
-; offered; never named wrongly. A level is named from its digits (KeyLevel), never asked about.
+; The whole of ReadName with the real item list and icons (UseContent), with the names drawn in Fontin (NameByDrawing)
+; and its letters (KeyLetterTable): each name is in its picture's group (with the tier badge), then named right, never
+; asked about and never named wrongly; only a name without a drawing may be asked about, the right one among those
+; offered. A level is named from its digits (KeyLevel), never asked about.
 Test_IconKeyNames(screen) {
     UseContent()
     global Asked := []
@@ -650,7 +1033,7 @@ Test_IconKeyNames(screen) {
             name := ReadName(frame, box, icon, side[1], 1080, , , true)
             if HasLevel(side[2])                        ; read from its digits (KeyLevel), not asked (a user decision)
                 ExpectTrue(name = side[2] && !Asked.Length, side[1] ": the level named " name ", expected " side[2])
-            else if (name = "")
+            else if (name = "" && !KeyNameDrawings().Has(side[2]))   ; no drawing of it (none today): asked
                 ExpectTrue(Asked.Length && InGroup(side[2], Asked[-1].names), side[1] ": " side[2] " among the names offered")
             else
                 ExpectTrue(name = side[2], side[1] ": named " name ", expected " side[2])
@@ -658,4 +1041,57 @@ Test_IconKeyNames(screen) {
         }
     finally
         DllCall("DeleteObject", "ptr", frame)
+}
+
+; Pixels.dll's InkBox, which Content\Build-KeyNames.ahk crops each drawing with: the box around the pixels brighter than
+; the cut-off (not equal to it), on a made-up 7 x 5 picture, x2 and y2 exclusive; with none, an empty box (x2 <= x1).
+Test_InkBox() {
+    gray := Buffer(7 * 5, 0)
+    NumPut("uchar", 41, gray, 1 * 7 + 2), NumPut("uchar", 200, gray, 3 * 7 + 5), NumPut("uchar", 40, gray, 4 * 7 + 6)
+    Ink(cutoff) {
+        picture := PicturePack(gray, 7, 5), box := Buffer(16)
+        DllCall("Pixels\InkBox", "ptr", picture, "int", cutoff, "ptr", box)
+        return NumGet(box, 0, "int") "," NumGet(box, 4, "int") "," NumGet(box, 8, "int") "," NumGet(box, 12, "int")
+    }
+    Expect(Ink(40), "2,1,6,4", "41 and 200 count, 40 doesn't")
+    Expect(Ink(100), "5,3,6,4", "only 200 over 100")
+    box := StrSplit(Ink(200), ",")
+    ExpectTrue(box[3] <= box[1] && box[4] <= box[2], "nothing over 200: an empty box")
+}
+
+; Pixels.dll's GrayLevels, which Content\Build-KeyNames.ahk saves each drawing's pixels with: a made-up 4 x 3 BGRA
+; picture (blue 10 x index + 1, red 0xAB everywhere), cropped to x 1 to 3, y 1 to 3 (exclusive), each blue through a
+; table of twice the coverage; red and green don't count.
+Test_GrayLevels() {
+    bits := Buffer(4 * 3 * 4), levels := Buffer(256 * 4), rows := Buffer(2 * 2 * 4, 0), map := Buffer(48, 0)   ; LevelMap
+    Loop 12
+        NumPut("uint", 0xFFAB0000 | (10 * (A_Index - 1) + 1), bits, (A_Index - 1) * 4)
+    Loop 256
+        NumPut("uint", 0xFF000000 | Mod(2 * (A_Index - 1), 256), levels, (A_Index - 1) * 4)
+    NumPut("ptr", bits.Ptr, "int", 4, "int", 1, "int", 1, "int", 3, "int", 3, map)
+    NumPut("ptr", levels.Ptr, "ptr", rows.Ptr, map, 32)
+    DllCall("Pixels\GrayLevels", "ptr", map)
+    got := ""
+    Loop 4
+        got .= Format("{:08X} ", NumGet(rows, (A_Index - 1) * 4, "uint"))
+    Expect(Trim(got), "FF000066 FF00007A FF0000B6 FF0000CA", "pixels 5, 6, 9, 10: blue 51, 61, 91, 101, doubled")
+}
+
+; Pixels.dll's StrayInk on a made-up 5 x 4 band, dark but for (1, 1), and a 5 x 2 drawing whose lit pixels are (0, 0),
+; (1, 0), (4, 0) and (1, 1). Placed at (0, 1): (0, 1) and (1, 2) are drawn on dark band and touch corner to corner, (1, 1)
+; is lit on the band too, (4, 1) stands alone: 2. Placed at (-1, 1), partly outside the band: (0, 1) and (0, 2) touch, (3,
+; 1) alone: 2 again. With ink counted only over 200: none, 0.
+Test_StrayInk() {
+    band := Buffer(5 * 4, 0), drawing := Buffer(5 * 2, 0), match := Buffer(32, 0)          ; StrayMatch
+    NumPut("uchar", 200, band, 1 * 5 + 1)
+    for at in [0, 1, 4, 5 + 1]
+        NumPut("uchar", 200, drawing, at)
+    bandPack := PicturePack(band, 5, 4), drawingPack := PicturePack(drawing, 5, 2)
+    Patch(x, y, inked) {
+        NumPut("ptr", bandPack.Ptr, "ptr", drawingPack.Ptr, "int", x, "int", y, "int", inked, "int", 40, match)
+        return DllCall("Pixels\StrayInk", "ptr", match, "int")
+    }
+    Expect(Patch(0, 1, 160), 2, "two corner to corner, the lit band pixel not counted, one alone")
+    Expect(Patch(-1, 1, 160), 2, "partly outside the band")
+    Expect(Patch(0, 1, 200), 0, "no ink over 200")
 }

@@ -1,9 +1,10 @@
 ; IconMatch.ahk  -  names the group of items whose picture is shown beside a name (keyboard-and-mouse layout)
 ; Part of the optional screen reader: Reader.ahk in this folder includes it.
 ;
-; That layout writes names in a mixed-case font the letter shapes don't cover. Its picture is the item's icon, the same
-; art as Content\Icon, so the icons are the index: the picture narrows the 728 items down to the few that share it, and
-; the letters read only have to pick among those (NameInGroup in Names.ahk).
+; That layout writes names in Fontin Regular, mixed case, 16 px at 1080p (its own letter shapes, KeyLetterShapes). Its
+; picture is the item's icon, the same art as Content\Icon, so the icons are the index: the picture narrows the 728
+; items down to the few that share it, and the letters read only have to pick among those (NameFromLetters in
+; Names.ahk).
 
 #Requires AutoHotkey v2.0
 

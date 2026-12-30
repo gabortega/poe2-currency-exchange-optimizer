@@ -11,7 +11,7 @@
 ;      disabled, and rates come from Fetch Rates or Edit Rates > Create.
 ;   3. Run the game in Windowed Fullscreen, open the Currency Exchange, pick a pair.
 ;   4. Press F6. Positions are built in for 16:9 screens (measured at 1920x1080).
-;      "Show boxes" shows where it reads; "Calibrate" is only for other layouts.
+;      "Show boxes" shows where it reads, both layouts; "Calibrate" is for other window shapes, either layout.
 ;
 ; The script only looks at the screen. It never sends a key or click to the game,
 ; and it reads once per press of F6 (no timer-driven reading).

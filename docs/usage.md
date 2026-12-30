@@ -5,8 +5,10 @@
 1. Start the tool. It fetches GGG's rates for every pair by itself, as a baseline (the status line says so). Press
    **Fetch Rates** again later to load a newer hour.
 2. In the game, open the Currency Exchange and pick a pair.
-3. Press **F6**. The tool reads the pair, its ratios and the stock, and saves them. With the keyboard-and-mouse layout
-   of the exchange, hold the mouse over the Market Ratio first, so its list of offers shows (see
+3. Press **F6**. The tool reads the pair, its ratios and the stock, and saves them. In the controller layout of the
+   exchange, the window is read as it is, both directions at once; in the keyboard-and-mouse layout, hold the mouse
+   over the Market Ratio first, so its list of offers shows, and each press reads one direction (see
+   [The controller layout](screen-reader.md#the-controller-layout) and
    [The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)).
 4. Repeat for the pairs of the route worth checking.
 5. In the tool's window, choose the items to **Buy** and to **Sell**. **Swap** flips the two.
@@ -22,8 +24,10 @@
     pairs of a promising route with **F6** (or type them with **Edit Rates > Create**), and those fresh own rates take
     over for the next 10 minutes.
 
-    That's why the tool fetches GGG's latest hour on every start, quietly in the background: the status line keeps its
-    start-up help, and the table simply fills in. When the latest hour is already loaded, nothing is downloaded, and
+    That's why the tool fetches GGG's latest hour on every start, the latest hour alone, never the missing history:
+    the window stays greyed out, with the status line saying it's loading, until that hour is in (see
+    [First start](installation.md#first-start)), then shows the start-up help. When the latest hour is already loaded,
+    nothing is downloaded, and
     without a connection the tool just starts with the rates it saved last time.
 
     GGG publishes a new hour each hour, so for a long session, press **Fetch Rates** every hour or so to keep the
@@ -36,40 +40,68 @@ and puts the game back in front (or, when the game isn't running, the app that w
 nothing. A *hotkey* like these is a key the tool listens for even while another program has the focus.
 
 The screen is read only when **F6** is pressed; nothing reads it in the background. The reader understands both
-layouts of the Currency Exchange: the controller (gamepad) one, shown below, and the keyboard-and-mouse one, where the
-mouse has to rest on the Market Ratio while **F6** is pressed (see
-[The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)).
+layouts of the Currency Exchange, the controller (gamepad) one and the keyboard-and-mouse one, both shown below.
 
 ### What the Currency Exchange shows
 
+The Currency Exchange works like a stock exchange's *order book*: a list of standing orders from other players, each
+waiting for someone to take the other side. Orders to sell an item are the *offers* (in finance, the *ask* side);
+orders to buy it are the *bids*. A ratio such as `1 : 345` reads "1 of the item bought for 345 of the item sold". Each row also shows its *stock*: how many items are left at that ratio.
+
+The game draws the exchange in one of two layouts: one for a controller, one for keyboard and mouse. Both screenshots
+below show the same pair, buying a Divine Orb with Exalted Orbs.
+
+#### Controller layout
+
 ![The in-game Currency Exchange, controller layout, buying a Divine Orb with Exalted Orbs](assets/screenshots/currency-exchange.jpg)
 
-This is the in-game window that **F6** reads, in the controller (gamepad) layout. Here it's set up to buy Divine Orbs
-with Exalted Orbs. From top to bottom:
+From top to bottom:
 
 - **Buying** and **Selling**: the two items of the pair, with the amounts of the order being prepared below them
   (1 Divine Orb for 345 Exalted Orbs).
 - **Your Ratio** and **Market Ratio**: the ratio of that order, and the ratio the market is trading at right now, both
-  `1 : 345` here. A ratio reads "1 of the item bought for 345 of the item sold".
+  `1 : 345` here.
 - The **gold** cost of the order (800 for one Divine Orb), charged on top of the trade itself.
-- **Available Trades** and **Competing Trades**: the two halves of the *order book*, explained below.
+- **Available Trades**: the offers, players selling Divine Orbs for Exalted Orbs, best ratio first, 5 rows here. Buying
+  takes from these rows, top row first. Notice that the best row, `1 : 345`, has a stock of just 1: a second Divine Orb
+  already costs 346, then 347, and so on.
+- **Competing Trades**: the bids, other players who also want Divine Orbs and are waiting for a seller, at `1 : 342`
+  and below, 5 rows here. They show roughly what a Divine Orb would fetch if sold back for Exalted Orbs. The gap between the
+  best offer (345) and the best bid (342) is the *spread*, here about 0.9 % (3 ÷ 345). A wide spread means trading back
+  and forth costs a lot; a narrow one, like this, is typical of a busy pair.
 
-The Currency Exchange works like a stock exchange's order book: a list of standing orders from other players, each
-waiting for someone to take the other side.
+**What the tool reads:** both item names, the Market Ratio, and up to 5 rows of each table. That's both directions of
+the pair in one press, and how deep the market is near the best rate. **F6** works with the window as it is.
 
-- **Available Trades** are the *offers* (in finance, the *ask* side): players selling Divine Orbs for Exalted Orbs, best
-  ratio first, with how much is left at each ratio. Buying takes from these rows, top row first. Notice that the best
-  row, `1 : 345`, has a stock of just 1: a second Divine Orb already costs 346, then 347, and so on.
-- **Competing Trades** are the *bids*: other players who also want Divine Orbs and are waiting for a seller, at
-  `1 : 342` and below. They show roughly what a Divine Orb would fetch if sold back for Exalted Orbs.
-- The gap between the best offer (345) and the best bid (342) is the *spread*, here about 0.9 % (3 ÷ 345). A wide
-  spread means trading back and forth costs a lot; a narrow one, like this, is typical of a busy pair.
+#### Keyboard-and-mouse layout
 
-The tool reads the item names, the Market Ratio and up to 5 rows of each table. That's enough to know the best rate in
-both directions and how deep the market is near it ([Screen reading](screen-reader.md) explains how). The gold cost
-comes from the item list instead (see [Item list and icons](content.md)). The
-**Average the rows** option (see [Routes view](#routes-view)) exists because of rows like the `1 : 345` above: one item
-at the best ratio says little about the price of fifty.
+![The in-game Currency Exchange, keyboard-and-mouse layout, buying a Divine Orb with Exalted Orbs, the list of offers open](assets/screenshots/currency-exchange-keyboard.jpg)
+
+From top to bottom:
+
+- **I Want** and **I Have**: the two items of the pair, the item bought on the left and the item paid with on the
+  right, each with the box for its amount beside it (here partly hidden by the list).
+- **Market Ratio**: the ratio the market is trading at right now, `1 : 371` here, between the two items. This layout
+  shows neither an order's own ratio nor its gold cost.
+- The **list of offers** (**Ratio**, **Stock**): players selling Divine Orbs for Exalted Orbs, best ratio first. It
+  appears only while the mouse rests on the Market Ratio, and covers part of the window. Its first 5 rows are single
+  ratios: the best, `1 : 371`, has a stock of 15, then 6 at `1 : 372`, 4 at `1 : 374`, and so on. The sixth row,
+  `< 1 : 376` with 1.242, adds up everything offered beyond the fifth ratio.
+- **No bids.** The layout has no list of players waiting to buy, so the spread can't be seen here. The other direction
+  of the pair (selling Divine Orbs for Exalted Orbs) shows its own offers once the two items are swapped.
+
+**What the tool reads:** both item names, the Market Ratio, and the first 5 rows of the list (here 15, 6, 4, 21 and 77
+from `1 : 371` to `1 : 376`); the sixth, summed row is left out. That's one direction per press, and how deep the
+market is near the best rate. The mouse has to rest on the Market Ratio while **F6** is pressed, so the list is open;
+[The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout) explains the rest.
+
+#### In both layouts
+
+The Market Ratio is checked against the best row: when the two differ, the rate is stored as doubtful and the status
+line says so ([Screen reading](screen-reader.md) explains how the reading works and its other checks). The gold cost comes from the item list, not from the screen (see
+[Item list and icons](content.md)). The **Average the rows** option (see [Routes view](#routes-view)) exists because of
+rows like the controller layout's `1 : 345` with a stock of 1: one item at the best ratio says little about the price
+of fifty.
 
 ## Routes view
 
@@ -168,8 +200,8 @@ above one that's already on sale), so a Competing ratio above the Available one 
 
 ![New item](assets/screenshots/new-item.png)
 
-The New item window pops up during an **F6** read when the reader isn't sure which item is under **Buying** or
-**Selling**: a name it sees for the first time and can't read clearly, an item whose level it can't read, or a
+The New item window pops up during an **F6** read when the reader isn't sure which item is on one side of the pair
+(**Buying** or **Selling** in the controller layout, **I Want** or **I Have** in the keyboard-and-mouse one): a name it sees for the first time and can't read clearly, an item whose level it can't read, or a
 reading one letter away from two items. Bear Idol and Boar Idol differ by one letter, so a misread "BEXR IDOL" could
 be either: rather than guess, the reader asks. The box holds its best guess, ready to be corrected, and lists every known
 item name.
@@ -181,22 +213,33 @@ capture. [Turning the letters into an item](screen-reader.md#turning-the-letters
 
 ## Calibration
 
-The built-in positions fit 16:9 screens. For other window shapes, **Calibrate** asks for 7 boxes, drawn with the mouse over the
-Currency Exchange (every part named below is visible in the screenshot under
-[What the Currency Exchange shows](#what-the-currency-exchange-shows)):
+The built-in positions fit 16:9 screens, in both layouts of the exchange. For other window shapes, **Calibrate** asks
+which layout is open in the game, **Controller** or **Keyboard and mouse**, then for that layout's boxes, drawn with the
+mouse over the Currency Exchange. Each layout is calibrated on its own, with its own boxes: calibrating one leaves the
+other's as they are. Every part named below is visible in that layout's screenshot under
+[What the Currency Exchange shows](#what-the-currency-exchange-shows).
 
-1. The item name under Buying.
-2. The item name under Selling.
-3. The Market Ratio numbers, with room for longer numbers.
-4. The first ratio in Available Trades, one row high.
-5. The first stock in Available Trades, one row high.
-6. The first ratio in Competing Trades, one row high.
-7. The first stock in Competing Trades, one row high.
+| Controller layout (7 boxes, drawn in blue) | Keyboard-and-mouse layout (6 boxes, drawn in yellow) |
+|---|---|
+| 1. The item name under Buying | 1. The I Want label |
+| 2. The item name under Selling | 2. The item name under I Want, both lines of a long name |
+| 3. The Market Ratio numbers, with room for longer numbers | 3. The item name under I Have, up to the star |
+| 4. The first ratio in Available Trades, one row high | 4. The Market Ratio numbers, with room for longer numbers |
+| 5. The first stock in Available Trades, one row high | 5. The first ratio in the list of offers, one row high |
+| 6. The first ratio in Competing Trades, one row high | 6. The first stock in the list of offers, one row high |
+| 7. The first stock in Competing Trades, one row high | |
 
-Calibration covers the controller layout of the exchange; the keyboard-and-mouse layout is read on 16:9 screens only.
+**Controller layout:** a dim sheet covers the game while the boxes are drawn, so no click reaches the game.
 
-A dim sheet covers the game during calibration, so no click reaches the game. The boxes are saved per window size in
-`PoE2-CX-Optimizer.ini`.
+**Keyboard-and-mouse layout:** the list of offers shows only while the mouse rests on the Market Ratio, which can't
+happen while boxes are being drawn elsewhere. So the tool first counts down three seconds, with the mouse resting on
+the Market Ratio, and takes one picture of the game; the boxes are then drawn over that picture, which also keeps
+clicks from the game. The I Want label tells this layout apart from the other, so its box is fitted around the label
+the tool finds in it, and refused (nothing is saved) when the box holds no label.
+
+The blue and the yellow differ in lightness as well as in colour, so the two layouts' boxes stay apart for colour-blind
+eyes too. **Show boxes** shows both layouts' boxes at once, in the same colours, for three seconds. The boxes are saved
+per window size in `PoE2-CX-Optimizer.ini`.
 
 ## Working without screen reading
 

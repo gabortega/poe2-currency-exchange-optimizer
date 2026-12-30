@@ -107,7 +107,7 @@ jobs:
           Remove-Item "tests\WarnCheck.ahk"
           if ($LASTEXITCODE -or $output -match "Warning|Error") { throw "The screen tests load with warnings" }
 
-      # About half a minute locally (23 s on 29 December, with Names.dll and Numbers.dll).
+      # About half a minute locally (23 s, with Names.dll and Numbers.dll).
       - name: Run the screen reader's tests
         timeout-minutes: 25
         run: |

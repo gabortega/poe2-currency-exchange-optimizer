@@ -16,12 +16,22 @@ one AutoHotkey function: `Picture` (brightness values, width, height; `PicturePa
 y2; `BoxPack`), `Grid` (columns, rows, levels; in `ShrinkShape`), `Shape` (88 bytes: 80 levels, width, character;
 `ShapePack`, `Names.ahk`) and `ShapeTable` (the shapes, their count, the error limit; `ShapeTablePack`). `Reader.ahk`
 packs the shapes once: `LetterPack` and `LetterTable`, `DigitPack` and `DigitTable`. `Pixels.h` adds `IconSizes` and
-`IconSet` (`CoarseError`, `IconGroup` in `IconMatch.ahk`). Related arguments travel in these records so that no two
+`IconSet` (`CoarseError`, `IconGroup` in `IconMatch.ahk`), `NameMatch` (a band, a drawing, the offsets to try, 32
+bytes), `Placed` (a drawing and its top-left on the band, 16 bytes) and `StrayMatch` (a band, a placed drawing, the
+two grey cut-offs, 32 bytes), all three packed by `NameByDrawing` in `Names.ahk`. Related arguments travel in these records so that no two
 neighbouring parameters can be swapped (clang-tidy).
 
 - **Pixels.dll** — called by `GrayPixels`, `FindShapes`, `ShrinkShape`, `CoarseGrid`, `CoarseError` and
   `GridError`; `IconGroup` scores every icon in one call (`IconErrors`, on `IconPack`). `Shapes`' flood fill is in two
-  helpers (`Flood`, `PushNeighbours`).
+  helpers (`Flood`, `PushNeighbours`). `NameScore` (`NameByDrawing`): a name's drawing against the band, the best
+  normalized correlation over the offsets of the whole band with a canvas holding the drawing (black elsewhere); the
+  sums per offset in `OverlapAt`; `OverlapWithin` takes the drawing's own sums, added up once per call, wherever it lies wholly inside the band, and adds only the products (the same values). `NameFit`: the same score, and the offset it was found at (`Placed`; `NameScore` is
+  `NameFit` without it, value for value). `StrayInk`: the largest 8-connected patch where a placed drawing's canvas
+  (`CanvasAt`: the drawing where it lies, black elsewhere) is over the first cut-off and the band under the second
+  (`Stray`, a flood fill like `Shapes`'), -1 without memory; checked value for
+  value against the probe's measure on 705 fits. `InkBox` (`Content\Build-KeyNames.ahk`'s `InkBox`): `BrightBox` over a whole
+  picture, the box each name drawing is cropped to. `GrayLevels` (`Build-KeyNames.ahk`'s `GrayLevels`, `LevelMap`, 48
+  bytes): a drawing cropped to that box, each pixel's coverage (blue) through the 256-entry grey table, as saved.
 - **Names.dll** — `ReadPart` (`SplitPart`, `MatchLetter` inside): a letter part read as 1 to 4 letters against
   `LetterShapes`, with every cut. `SplitPart` fills a table, one level of letters at a time (`FillSplit`), rather than
   recursing: each reading of n letters is the first best cut of one letter and n - 1 after it, so the readings are
@@ -31,7 +41,7 @@ neighbouring parameters can be swapped (clang-tidy).
 
 A whole read of a saved picture (no capture) takes 13.8 to 15.9 ms on average on the controller layout and 8.2 to
 9.8 ms on the keyboard one (two runs), measured with no learned name prints, so every name the picture leaves open is read
-by its letters. A change to a `.c` file must keep every value its caller gets: the screen tests check them on all 633
+by its letters. A change to a `.c` file must keep every value its caller gets: the screen tests check them on all 665
 saved pictures; a rewrite is also compared with the code it rewrites, value for value, part by part.
 
 ## Purpose
@@ -74,7 +84,7 @@ the tests set `IniPath` before including it).
   tooltip or the cursor over it): `ReadName` gives "" and sets `&covered` when no icon matches; `DoRead` then says
   which side's picture to clear (`CoveredText`), stores nothing and asks nothing. **Both lists empty:** stored as no
   trades in both directions (`StoreRead` with `noAvail` and `noComp`) only when Market Ratio says "No Stock"
-  (`LooksLike` with `NoStockPrint`, the keyboard layout's picture, which fits this layout too: all 183 saved controller
+  (`LooksLike` with `NoStockPrint`, the keyboard layout's picture, which fits this layout too: all 459 saved controller
   pictures without a ratio matched it at 48, every one with a ratio failed it); otherwise the lists may still be
   loading, and nothing is stored.
 - **`ReadKeyLayout(frame, boxes, cw, ch)`** — the keyboard-and-mouse layout: the popup's rows (`KeyRowStep`,
@@ -89,12 +99,18 @@ the tests set `IniPath` before including it).
 | Global | Content |
 |---|---|
 | `RowStep`, `BoxNames`, `RefBoxes` | the controller layout's 7 boxes (names, Market Ratio, first row of each list) as x, y, width, height on a 1920x1080 window, the distance between rows; calibratable |
-| `KeyRowStep`, `KeyBoxes`, `KeyStockCuts` | the keyboard-and-mouse layout's boxes (16:9 only, not calibrated), the popup's row distance, the cut-offs for its darker stock digits |
+| `KeyRowStep`, `KeyBoxes`, `KeyStockCuts` | the keyboard-and-mouse layout's boxes (scaled for 16:9, or calibrated as `Key...`), the popup's row distance, the cut-offs for its darker stock digits |
+| `KeyLabelText`, `BoxColors` | where the "I Want" label's text starts in its box (10, 4 at 1080p, on all 433 keyboard pictures), to fit a calibrated label box; each layout's colour in Show boxes and Calibrate (Okabe-Ito dark blue `0072B2`, light yellow `F0E442`: apart in hue and lightness, for colour blindness) |
 | `IconGridSize`, `IconCoarseSize`, `MaxIconError`, `IconGroupGap`, `IconOffsets` | item pictures: grid size, the error above which no icon matches, the gap within which icons count as one picture, and where the picture is from each layout's name box |
 | `DigitShapes`, `MaxShapeError` | the game's digits as 8x10 brightness grids (several per digit, split by `\|`); the error above which a shape is rejected |
 | `LetterShapes` | letter, 8x10 grid, width in twentieths of the height; capitals and small capitals, Q, Z, J, the digits and brackets of a gem's level. A shape taken from a picture is named in a comment above it |
 | `NamePrints`, `MaxNameError` | the most common names as 64x11 pictures; learned ones are added from the `.ini` |
 | `KeyDigitShapes`, `MaxKeyDigitError` | the ten digits of a level in the keyboard-and-mouse font, as `LetterShapes`, each from the saved picture named beside it; 600: the 142 saved digits matched their own within 379, another at 909 or more |
+| `KeyLetterShapes` | the keyboard-and-mouse layout's letters, Fontin Regular at 16 px in a 1080p window (drawn, its letters match 91 % of those cut from the pictures), as `LetterShapes`, a capital for either case: up to 6 a letter, medoids of letters cut from the saved pictures whose names split into as many shapes as letters (each named beside it), then Fontin's own J, K, Q, W, X, Y, Z, which the pictures have few of; packed as `KeyLetterTable` (`Reader.ahk`). Built from half of the pictures, they named 326 of the other half's 370 names (the controller's letters: 254), none wrongly |
+| `KeyNameOffsets`, `KeyNameMargin` | whole names (`NameByDrawing`): where a drawing's top-left may lie in the band `ReadLetters` reads (x -2 to 14, y -6 to 16), and the lead the best name's `NameScore` needs over the next (0.02: on the saved pictures, the right name led all 197 groups of several by 0.082 or more) |
+| `KeyNameBand`, `KeyTextNear`, `KeyTextStart` | the band around the name box (x, y, width, height added); every drawing is fitted only near where the text starts: the band's first pixel over 160, the box's frame (its first 4 columns) left out; its top-left from 4 px before that edge to the edge, at every height, since one line sits lower in the box than two. 115 offsets instead of 391; on the saved pictures the right name fitted 0 to 3 px before that edge, and every decision is the same as over the whole window |
+| `PadNameBand`, `PadNameOffsets`, `PadTextNear` | the same for the controller layout (`NameByDrawing` with `pad`): its band 2 px wider each side and 10 px higher and lower than the box, the offsets when no text start is found, and the window from 7 px before the text's edge (the right name fitted 1 to 6 px before it: a faint first capital, T or J, starts the text later). The keyboard's margins and stray check: every group of several named right by the drawings, never another name, with the right name present or left out (`Test_PadDrawings`) |
+| `KeyStrayLimit`, `KeyStrayCuts` | then the best name alone against the screen (`StrayInk`): its drawing's largest patch of ink (over 160) on dark band (under 40) must be under 4 pixels. A right name's was 1 at most on all 373 sides whose picture leaves several names; with the right name left out of each group (an item the drawings don't know), the lead alone took a wrong name on 119 of 156 sides (and a wrong level on 18 of 176: 6 for 9, 1 for 11, 5 for 7), and those left 6 or more; none is taken now (`Test_KeyStrayRefuses`) |
 
 A game update that changes the font or the layout needs new data here, checked with the game open.
 
@@ -102,11 +118,32 @@ A game update that changes the font or the layout needs new data here, checked w
 
 **Role:** the item names under Buying and Selling.
 
+- **Whole names, both layouts** — `NameDrawings(base)` loads a pair once: `KeyNameDrawings()` `KeyboardNames.png` and
+  `.txt`, `PadNameDrawings()` `GamepadNames.png` and `.txt` (`PrepareReader`; about 65 ms each, most of it `GrayPixels`' HALFTONE `StretchBlt`, which at 1:1 lowers some bright edge
+  pixels, 255 to about 200 to 230). They are in `Content`, beside the item list, in `src` and in the package alike,
+  where `build.yml` copies them: name -> its drawings at 1080p.
+  Made by `Content/Build-KeyNames.ahk` from Fontin Regular and `Items.jsonl`, with the layout measured from the saved
+  pictures: 16.6 px, no extra letter spacing; characters at whole-pixel steps, widths their sums (rounded advances),
+  each drawn on its own (no kerning or ligatures); a longer name smaller, by its one-line width at full size (`Layouts`: 15.7 over 251 px, down to 12.1); a line breaks
+  where it would reach 168; lines round(size x 1.155) px apart; anti-aliased by hand (drawn 6 x 4 times larger without any, averaged down, coverage ^ 0.6); one drawing a name; levels drawn too, but read first from their digits (`KeyLevel`): the drawings put the right level first on all 176 level sides, yet lead on the whole band by only 0.007 to 0.067 (85 over `KeyNameMargin`), and with the right level left out a wrong one passed the lead on 18 (none with `StrayInk`), against the digits' 176 of 176.
+  `NameByDrawing(frame, box, group, k, pad)`: each group name's best `NameFit` on the band around the box (within `KeyTextNear`, or `PadTextNear`, of where the text starts, `KeyTextStart`), the best
+  name when it leads the next by `KeyNameMargin` and its drawing puts no patch of ink where the screen is dark
+  (`StrayInk`, under `KeyStrayLimit`);
+  "" when it doesn't, or when a group name has no drawing (an item
+  newer than the drawings: the letters decide), or while `ItemsBehindLeague()`: `Items.jsonl` older than
+  `[Content] LeagueSeen` (`RequireContent`), when a league's item missing from the list would be named as its closest
+  look-alike (119 of 156 sides with the right name left out on the lead alone, none with `StrayInk`; `Test_KeyItemsBehindLeague`). `ReadName` calls it in both layouts before `NameFromLetters` (in the keyboard layout after
+  the level digits); on the saved keyboard pictures every named side is named (598, levels aside), none asked, none
+  wrongly. In the controller layout it adds about 19 ms to a side whose picture leaves several names (up to about 40
+  ms in a group of 20 levels, most of which it leaves to the letters); the letters are read there anyway, for "Item
+  Not Set".
+
 - **`ReadName(frame, box, iconBox, side, ch, &notSet, &covered, levelDigits)`** — both layouts, in this order: a known name print
   (`NamePrint`, `MatchName`); the item's picture (`IconGroup`), whose group of one is the answer without the letters
   (227 of 502 named controller sides; the letters, in `Names.dll`, take a few ms); else the letters (`ReadLetters`, not in
   the keyboard-and-mouse layout, where the digits come first), checked for "Item Not Set" (an empty slot looks like a
-  dark icon and matched 18 items, never one: `Test_EmptySlotGroup`), then `NameFromLetters` in that group. No icon matching is a covered picture (`&covered`, ""): every clear picture saved matched one (worst 22.8
+  dark icon and matched 18 items, never one: `Test_EmptySlotGroup`), then the whole name against the group's drawings
+  (`NameByDrawing`, both layouts), then `NameFromLetters` in that group. No icon matching is a covered picture (`&covered`, ""): every clear picture saved matched one (worst 22.8
   against `MaxIconError` 23), the hidden ones 26.8 and over. Without icons at all, the letters among all names. With
   `levelDigits` (the keyboard-and-mouse layout) and a group of levels, `KeyLevel` reads the digits of the name's second
   line, `(Level 13)`, against `KeyDigitShapes`, and the group's name with that level is the answer. `MatchName` skips
@@ -118,11 +155,17 @@ A game update that changes the font or the layout needs new data here, checked w
   a user decision), a name one letter from another (`FuzzyMatcher`'s `unclear`) or an
   unclear reading. Split from `ReadName` so the tests can give it a reading without a capture. A confirmed name is
   learned as a print (`LearnPrint`).
-- **Letters:** `ReadLetters` reads a band taller than the name box (6 pixels above, 4 below at 1080p), since a long
-  name wraps onto two lines, and reads each line of text in it (`TextLines`, `ReadLine`); name prints use the
-  box itself. Apostrophes, hyphens, colons and accents (Í, Ó) are marks found by position (`LetterParts`); digits are
+- **Letters:** `ReadLetters(frame, box, k, letters)` reads with the layout's letters (`KeyLetterTable` in the
+  keyboard-and-mouse layout, `LetterTable` when 0), a band taller than the name box (6 pixels above, 4 below at
+  1080p), since a long name wraps onto two lines, and reads each line of text in it (`TextLines`, `ReadLine`); a line
+  running to the band's last row is closed too (the second line of a keyboard-and-mouse name, its descenders there:
+  `Test_KeySecondLine`; before, it was dropped). Name prints use the box itself. Apostrophes, hyphens, colons and accents (Í, Ó) are marks found by position (`LetterParts`); digits are
   read only after "LEVEL" (`ReadPart`), the one place an item name has them. A space is half a small letter wide (4 or
-  5 pixels). Of the three cut-offs, the reading with the fewest spaces and hyphens wins, then the lowest average
+  5 pixels) with all but one of its columns empty (no pixel over 70, `EmptyColumns`): a letter's dim edge isn't gap
+  (HESTRA's H), and at 9 rows a letter gap of 4 (WILLPOWER's I) is told from a word gap of 4 (FEAR); on the 692
+  controller sides that split into their letters it parts every gap rightly (`Test_NameGaps`). An apostrophe also
+  after a word's last letter, if taller than wide (FENUMUS', not a T's broken crossbar). Of the three cut-offs, the
+  reading with the fewest wide gaps (spaces or not) and hyphens wins, then the lowest average
   error: a higher cut-off can break a letter in two (the H of THIRD, or of WEATHERED as I-I, its crossbar a hyphen),
   never join two words; a real hyphen is there at every cut-off.
 
@@ -142,7 +185,8 @@ A game update that changes the font or the layout needs new data here, checked w
 
 - **`LoadBoxes(cw, ch)`** — boxes calibrated for this window size (from the `.ini`), else `RefBoxes` scaled for 16:9;
   0 for another shape.
-- **`KeyLayoutBoxes(cw, ch)`** — `KeyBoxes` scaled, 0 unless 16:9. **`IconBox(nameBox, offset, k)`** — the item's
+- **`KeyLayoutBoxes(cw, ch)`** — the keyboard-and-mouse boxes calibrated for this window size (`Key...` under
+  `[<width>x<height>]`, all 6), else `KeyBoxes` scaled for 16:9; 0 for another shape. **`IconBox(nameBox, offset, k)`** — the item's
   picture for a name box (`IconOffsets`), calibrated boxes included.
 - **`CaptureGame(hwnd, x, y, w, h)`** — a screen copy (`GrabScreen`), or the window's own picture (`GrabWindow`) when
   that is black. A failed read saves it as `PoE2-CX-Optimizer-Debug.png` (`SaveDebug`).
@@ -173,9 +217,17 @@ centred, as the game draws it in its square slot (`ImageGrid`); stretched to a s
 
 **Role:** Show boxes and Calibrate.
 
-- **`ShowBoxes()`** → `Reader.showBoxes`: highlights the boxes for three seconds.
-- **`Calibrate()`** → `Reader.calibrate`: the user drags the 7 boxes of the controller layout (`DragBox`); stored per
-  window size in the `.ini`.
+- **`ShowBoxes()`** → `Reader.showBoxes`: highlights both layouts' boxes for three seconds, each in its colour
+  (`BoxColors`), with the popup's rows at `KeyRowStep`; the status line names a layout with no boxes for the size.
+- **`Calibrate()`** → `Reader.calibrate`: asks the layout (`AskLayout`: Controller, Keyboard and mouse; closed:
+  cancelled), then the user drags its boxes in its colour (`DragBox`): the controller layout's 7 over the game, dimmed,
+  saved under their names; the keyboard-and-mouse layout's 6 (label, names, Market Ratio, the popup's first ratio and
+  stock) over one picture (`CaptureGame`), taken after a 3 s countdown with the mouse on Market Ratio, since the popup
+  shows only then, saved as `Key...`. Per window size in the `.ini`; the other layout's boxes stay.
+- **`FitKeyLabel(frame, drawn, k)`** — the label's box as `KeyBoxes` has it, around the text `NamePrint` would find in
+  the box drawn (placed `KeyLabelText` from its corner), so `LooksLike` reads it as measured; 0, and nothing saved,
+  when that isn't the label. `Test_KeyNumbers` checks the fit on all 433 keyboard pictures, and that a box around a
+  name is refused.
 
 ## Dependencies
 

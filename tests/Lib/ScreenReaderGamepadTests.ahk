@@ -586,18 +586,336 @@ global Screens := [
         , avail: [], comp: []},
     {file: "skill-gem-19-for-20", want: "UNCUT SKILL GEM (LEVEL 19)", have: "UNCUT SKILL GEM (LEVEL 20)", market: ""
         , avail: [], comp: []},
-    ; Bear and Boar Idol (29 December): one letter apart, the same picture; No Stock and No Competing Trades.
+    ; Bear and Boar Idol: one letter apart, the same picture; No Stock and No Competing Trades.
     {file: "bear-idol-for-boar-idol-no-stock", want: "BEAR IDOL", have: "BOAR IDOL", market: "", avail: [], comp: []},
-    {file: "boar-idol-for-bear-idol-no-stock", want: "BOAR IDOL", have: "BEAR IDOL", market: "", avail: [], comp: []}
+    {file: "boar-idol-for-bear-idol-no-stock", want: "BOAR IDOL", have: "BEAR IDOL", market: "", avail: [], comp: []},
+    ; Reliquary keys: No Stock and No Competing Trades.
+    {file: "weathered-crisis-for-azmeri-key-no-stock", want: "WEATHERED CRISIS FRAGMENT", have: "AZMERI RELIQUARY KEY", market: "", avail: [], comp: []},
+    {file: "azmeri-key-for-weathered-crisis-no-stock", want: "AZMERI RELIQUARY KEY", have: "WEATHERED CRISIS FRAGMENT", market: "", avail: [], comp: []},
+    {file: "xesht-key-for-twilight-key-no-stock", want: "XESHT'S RELIQUARY KEY", have: "TWILIGHT RELIQUARY KEY", market: "", avail: [], comp: []},
+    {file: "twilight-key-for-xesht-key-no-stock", want: "TWILIGHT RELIQUARY KEY", have: "XESHT'S RELIQUARY KEY", market: "", avail: [], comp: []},
+    {file: "ritualistic-key-for-trialmaster-key-no-stock", want: "RITUALISTIC RELIQUARY KEY", have: "THE TRIALMASTER'S RELIQUARY KEY", market: "", avail: [], comp: []},
+    {file: "trialmaster-key-for-ritualistic-key-no-stock", want: "THE TRIALMASTER'S RELIQUARY KEY", have: "RITUALISTIC RELIQUARY KEY", market: "", avail: [], comp: []},
+    {file: "tangmazu-key-for-olroth-key-no-stock", want: "TANGMAZU'S RELIQUARY KEY", have: "OLROTH'S RELIQUARY KEY", market: "", avail: [], comp: []},
+    {file: "olroth-key-for-tangmazu-key-no-stock", want: "OLROTH'S RELIQUARY KEY", have: "TANGMAZU'S RELIQUARY KEY", market: "", avail: [], comp: []},
+    {file: "zarokh-darkness-for-arbiter-key-no-stock", want: "ZAROKH'S RELIQUARY KEY: AGAINST THE DARKNESS", have: "THE ARBITER'S RELIQUARY KEY", market: "", avail: [], comp: []},
+    {file: "arbiter-key-for-zarokh-darkness-no-stock", want: "THE ARBITER'S RELIQUARY KEY", have: "ZAROKH'S RELIQUARY KEY: AGAINST THE DARKNESS", market: "", avail: [], comp: []},
+    {file: "zarokh-blessed-bonds-for-sandstorm-no-stock", want: "ZAROKH'S RELIQUARY KEY: BLESSED BONDS", have: "ZAROKH'S RELIQUARY KEY: SANDSTORM VISAGE", market: "", avail: [], comp: []},
+    {file: "zarokh-sandstorm-for-blessed-bonds-no-stock", want: "ZAROKH'S RELIQUARY KEY: SANDSTORM VISAGE", have: "ZAROKH'S RELIQUARY KEY: BLESSED BONDS", market: "", avail: [], comp: []},
+    {file: "zarokh-sekhema-for-temporalis-no-stock", want: "ZAROKH'S RELIQUARY KEY: SEKHEMA'S RESOLVE", have: "ZAROKH'S RELIQUARY KEY: TEMPORALIS", market: "", avail: [], comp: []},
+    {file: "zarokh-temporalis-for-sekhema-no-stock", want: "ZAROKH'S RELIQUARY KEY: TEMPORALIS", have: "ZAROKH'S RELIQUARY KEY: SEKHEMA'S RESOLVE", market: "", avail: [], comp: []},
+    ; 30 December: pairs of the same kind (runes, essences, liquids, omens, soul cores...), most of them with no trades
+    {file: "greater-leadership-for-greater-tithing-no-stock", want: "GREATER RUNE OF LEADERSHIP", have: "GREATER RUNE OF TITHING", market: "", avail: [], comp: []},
+    {file: "greater-tithing-for-greater-leadership-no-stock", want: "GREATER RUNE OF TITHING", have: "GREATER RUNE OF LEADERSHIP", market: "", avail: [], comp: []},
+    {file: "greater-nobility-for-greater-alacrity", want: "GREATER RUNE OF NOBILITY", have: "GREATER RUNE OF ALACRITY", market: "1:1", avail: [["1:1", "1"]], comp: []},
+    {file: "greater-alacrity-for-greater-nobility-no-stock", want: "GREATER RUNE OF ALACRITY", have: "GREATER RUNE OF NOBILITY", market: "", avail: [], comp: [["1:1", "1"]]},
+    {file: "thane-myrk-summer-for-farrul-hunt-no-stock", want: "THANE MYRK'S RUNE OF SUMMER", have: "FARRUL'S RUNE OF THE HUNT", market: "", avail: [], comp: []},
+    {file: "farrul-hunt-for-thane-myrk-summer-no-stock", want: "FARRUL'S RUNE OF THE HUNT", have: "THANE MYRK'S RUNE OF SUMMER", market: "", avail: [], comp: []},
+    {file: "lady-hestra-winter-for-thane-leld-spring-no-stock", want: "LADY HESTRA'S RUNE OF WINTER", have: "THANE LELD'S RUNE OF SPRING", market: "", avail: [], comp: []},
+    {file: "thane-leld-spring-for-lady-hestra-winter-no-stock", want: "THANE LELD'S RUNE OF SPRING", have: "LADY HESTRA'S RUNE OF WINTER", market: "", avail: [], comp: []},
+    {file: "fenumus-agony-for-thane-girt-wildness-no-stock", want: "FENUMUS' RUNE OF AGONY", have: "THANE GIRT'S RUNE OF WILDNESS", market: "", avail: [], comp: []},
+    {file: "thane-girt-wildness-for-fenumus-agony-no-stock", want: "THANE GIRT'S RUNE OF WILDNESS", have: "FENUMUS' RUNE OF AGONY", market: "", avail: [], comp: []},
+    {file: "hedgewitch-assandra-wisdom-for-saqawal-sky-no-stock", want: "HEDGEWITCH ASSANDRA'S RUNE OF WISDOM", have: "SAQAWAL'S RUNE OF THE SKY", market: "", avail: [], comp: []},
+    {file: "saqawal-sky-for-hedgewitch-assandra-wisdom-no-stock", want: "SAQAWAL'S RUNE OF THE SKY", have: "HEDGEWITCH ASSANDRA'S RUNE OF WISDOM", market: "", avail: [], comp: []},
+    {file: "greatwolf-willpower-for-craiceann-recovery-no-stock", want: "THE GREATWOLF'S RUNE OF WILLPOWER", have: "CRAICEANN'S RUNE OF RECOVERY", market: "", avail: [], comp: []},
+    {file: "craiceann-recovery-for-greatwolf-willpower-no-stock", want: "CRAICEANN'S RUNE OF RECOVERY", have: "THE GREATWOLF'S RUNE OF WILLPOWER", market: "", avail: [], comp: []},
+    {file: "craiceann-warding-for-countess-seske-archery-no-stock", want: "CRAICEANN'S RUNE OF WARDING", have: "COUNTESS SESKE'S RUNE OF ARCHERY", market: "", avail: [], comp: []},
+    {file: "countess-seske-archery-for-craiceann-warding-no-stock", want: "COUNTESS SESKE'S RUNE OF ARCHERY", have: "CRAICEANN'S RUNE OF WARDING", market: "", avail: [], comp: []},
+    {file: "saqawal-erosion-for-countess-seske-archery-no-stock", want: "SAQAWAL'S RUNE OF EROSION", have: "COUNTESS SESKE'S RUNE OF ARCHERY", market: "", avail: [], comp: []},
+    {file: "countess-seske-archery-for-saqawal-erosion-no-stock", want: "COUNTESS SESKE'S RUNE OF ARCHERY", have: "SAQAWAL'S RUNE OF EROSION", market: "", avail: [], comp: []},
+    {file: "saqawal-memory-for-greatwolf-claws-no-stock", want: "SAQAWAL'S RUNE OF MEMORY", have: "THE GREATWOLF'S RUNE OF CLAWS", market: "", avail: [], comp: []},
+    {file: "greatwolf-claws-for-saqawal-memory-no-stock", want: "THE GREATWOLF'S RUNE OF CLAWS", have: "SAQAWAL'S RUNE OF MEMORY", market: "", avail: [], comp: []},
+    {file: "thane-grannell-mastery-for-courtesan-mannan-cruelty-no-stock", want: "THANE GRANNELL'S RUNE OF MASTERY", have: "COURTESAN MANNAN'S RUNE OF CRUELTY", market: "", avail: [], comp: []},
+    {file: "courtesan-mannan-cruelty-for-thane-grannell-mastery-no-stock", want: "COURTESAN MANNAN'S RUNE OF CRUELTY", have: "THANE GRANNELL'S RUNE OF MASTERY", market: "", avail: [], comp: []},
+    {file: "thane-grannell-mastery-for-fenumus-spinning-no-stock", want: "THANE GRANNELL'S RUNE OF MASTERY", have: "FENUMUS' RUNE OF SPINNING", market: "", avail: [], comp: []},
+    {file: "fenumus-spinning-for-thane-grannell-mastery-no-stock", want: "FENUMUS' RUNE OF SPINNING", have: "THANE GRANNELL'S RUNE OF MASTERY", market: "", avail: [], comp: []},
+    {file: "fenumus-draining-for-farrul-grace-no-stock", want: "FENUMUS' RUNE OF DRAINING", have: "FARRUL'S RUNE OF GRACE", market: "", avail: [], comp: [["1:1", "1"]]},
+    {file: "farrul-grace-for-fenumus-draining", want: "FARRUL'S RUNE OF GRACE", have: "FENUMUS' RUNE OF DRAINING", market: "1:1", avail: [["1:1", "1"]], comp: []},
+    {file: "ancient-splinters-for-farrul-chase-no-stock", want: "ANCIENT RUNE OF SPLINTERS", have: "FARRUL'S RUNE OF THE CHASE", market: "", avail: [], comp: []},
+    {file: "farrul-chase-for-ancient-splinters-no-stock", want: "FARRUL'S RUNE OF THE CHASE", have: "ANCIENT RUNE OF SPLINTERS", market: "", avail: [], comp: []},
+    {file: "ancient-titan-for-ancient-dueling-no-stock", want: "ANCIENT RUNE OF THE TITAN", have: "ANCIENT RUNE OF DUELING", market: "", avail: [], comp: []},
+    {file: "ancient-dueling-for-ancient-titan-no-stock", want: "ANCIENT RUNE OF DUELING", have: "ANCIENT RUNE OF THE TITAN", market: "", avail: [], comp: []},
+    {file: "ancient-prowess-for-ancient-shattering-no-stock", want: "ANCIENT RUNE OF PROWESS", have: "ANCIENT RUNE OF SHATTERING", market: "", avail: [], comp: []},
+    {file: "ancient-shattering-for-ancient-prowess-no-stock", want: "ANCIENT RUNE OF SHATTERING", have: "ANCIENT RUNE OF PROWESS", market: "", avail: [], comp: []},
+    {file: "ancient-control-for-ancient-discovery-no-stock", want: "ANCIENT RUNE OF CONTROL", have: "ANCIENT RUNE OF DISCOVERY", market: "", avail: [], comp: []},
+    {file: "ancient-discovery-for-ancient-control-no-stock", want: "ANCIENT RUNE OF DISCOVERY", have: "ANCIENT RUNE OF CONTROL", market: "", avail: [], comp: []},
+    {file: "ancient-decay-for-ancient-witchcraft-no-stock", want: "ANCIENT RUNE OF DECAY", have: "ANCIENT RUNE OF WITCHCRAFT", market: "", avail: [], comp: []},
+    {file: "ancient-witchcraft-for-ancient-decay-no-stock", want: "ANCIENT RUNE OF WITCHCRAFT", have: "ANCIENT RUNE OF DECAY", market: "", avail: [], comp: []},
+    {file: "ancient-animosity-for-ancient-horde-no-stock", want: "ANCIENT RUNE OF ANIMOSITY", have: "ANCIENT RUNE OF THE HORDE", market: "", avail: [], comp: []},
+    {file: "ancient-horde-for-ancient-animosity-no-stock", want: "ANCIENT RUNE OF THE HORDE", have: "ANCIENT RUNE OF ANIMOSITY", market: "", avail: [], comp: []},
+    {file: "ancient-detonation-for-ancient-retaliation-no-stock", want: "ANCIENT RUNE OF DETONATION", have: "ANCIENT RUNE OF RETALIATION", market: "", avail: [], comp: []},
+    {file: "ancient-retaliation-for-ancient-detonation-no-stock", want: "ANCIENT RUNE OF RETALIATION", have: "ANCIENT RUNE OF DETONATION", market: "", avail: [], comp: []},
+    {file: "mind-for-body", want: "ESSENCE OF THE MIND", have: "ESSENCE OF THE BODY", market: "1:1", avail: [["1:1", "5"]], comp: []},
+    {file: "body-for-mind-no-stock", want: "ESSENCE OF THE BODY", have: "ESSENCE OF THE MIND", market: "", avail: [], comp: [["1:1", "5"]]},
+    {file: "enhancement-for-abrasion-no-stock", want: "ESSENCE OF ENHANCEMENT", have: "ESSENCE OF ABRASION", market: "", avail: [], comp: []},
+    {file: "abrasion-for-enhancement-no-stock", want: "ESSENCE OF ABRASION", have: "ESSENCE OF ENHANCEMENT", market: "", avail: [], comp: []},
+    {file: "flames-for-insulation-no-stock", want: "ESSENCE OF FLAMES", have: "ESSENCE OF INSULATION", market: "", avail: [], comp: []},
+    {file: "insulation-for-flames-no-stock", want: "ESSENCE OF INSULATION", have: "ESSENCE OF FLAMES", market: "", avail: [], comp: []},
+    {file: "ice-for-thawing", want: "ESSENCE OF ICE", have: "ESSENCE OF THAWING", market: "1:1", avail: [["1:1", "1"]], comp: []},
+    {file: "thawing-for-ice-no-stock", want: "ESSENCE OF THAWING", have: "ESSENCE OF ICE", market: "", avail: [], comp: [["1:1", "1"]]},
+    {file: "electricity-for-grounding", want: "ESSENCE OF ELECTRICITY", have: "ESSENCE OF GROUNDING", market: "1:1", avail: [["1:1", "1"]], comp: []},
+    {file: "grounding-for-electricity-no-stock", want: "ESSENCE OF GROUNDING", have: "ESSENCE OF ELECTRICITY", market: "", avail: [], comp: [["1:1", "1"]]},
+    {file: "ruin-for-command-no-stock", want: "ESSENCE OF RUIN", have: "ESSENCE OF COMMAND", market: "", avail: [], comp: []},
+    {file: "command-for-ruin-no-stock", want: "ESSENCE OF COMMAND", have: "ESSENCE OF RUIN", market: "", avail: [], comp: []},
+    {file: "battle-for-sorcery", want: "ESSENCE OF BATTLE", have: "ESSENCE OF SORCERY", market: "1:1", avail: [["1:1", "2"]], comp: []},
+    {file: "sorcery-for-battle-no-stock", want: "ESSENCE OF SORCERY", have: "ESSENCE OF BATTLE", market: "", avail: [], comp: [["1:1", "2"]]},
+    {file: "haste-for-alacrity-no-stock", want: "ESSENCE OF HASTE", have: "ESSENCE OF ALACRITY", market: "", avail: [], comp: []},
+    {file: "alacrity-for-haste-no-stock", want: "ESSENCE OF ALACRITY", have: "ESSENCE OF HASTE", market: "", avail: [], comp: []},
+    {file: "infinite-for-seeking-no-stock", want: "ESSENCE OF THE INFINITE", have: "ESSENCE OF SEEKING", market: "", avail: [], comp: []},
+    {file: "seeking-for-infinite-no-stock", want: "ESSENCE OF SEEKING", have: "ESSENCE OF THE INFINITE", market: "", avail: [], comp: []},
+    {file: "opulence-for-infinite-no-stock", want: "ESSENCE OF OPULENCE", have: "ESSENCE OF THE INFINITE", market: "", avail: [], comp: []},
+    {file: "infinite-for-opulence-no-stock", want: "ESSENCE OF THE INFINITE", have: "ESSENCE OF OPULENCE", market: "", avail: [], comp: []},
+    {file: "lesser-body-for-lesser-mind", want: "LESSER ESSENCE OF THE BODY", have: "LESSER ESSENCE OF THE MIND", market: "1:4", avail: [["1:4", "1"]], comp: []},
+    {file: "lesser-mind-for-lesser-body-no-stock", want: "LESSER ESSENCE OF THE MIND", have: "LESSER ESSENCE OF THE BODY", market: "", avail: [], comp: [["4:1", "1"]]},
+    {file: "lesser-enhancement-for-lesser-abrasion", want: "LESSER ESSENCE OF ENHANCEMENT", have: "LESSER ESSENCE OF ABRASION", market: "1:1", avail: [["1:1", "3"]], comp: []},
+    {file: "lesser-abrasion-for-lesser-enhancement-no-stock", want: "LESSER ESSENCE OF ABRASION", have: "LESSER ESSENCE OF ENHANCEMENT", market: "", avail: [], comp: [["1:1", "3"]]},
+    {file: "lesser-flames-for-lesser-insulation-no-stock", want: "LESSER ESSENCE OF FLAMES", have: "LESSER ESSENCE OF INSULATION", market: "", avail: [], comp: []},
+    {file: "lesser-insulation-for-lesser-flames-no-stock", want: "LESSER ESSENCE OF INSULATION", have: "LESSER ESSENCE OF FLAMES", market: "", avail: [], comp: []},
+    {file: "lesser-insulation-item-not-set", want: "LESSER ESSENCE OF INSULATION", have: "ITEM NOT SET", market: "", avail: [], comp: []},
+    {file: "lesser-ice-for-lesser-thawing-no-stock", want: "LESSER ESSENCE OF ICE", have: "LESSER ESSENCE OF THAWING", market: "", avail: [], comp: []},
+    {file: "lesser-thawing-for-lesser-ice-no-stock", want: "LESSER ESSENCE OF THAWING", have: "LESSER ESSENCE OF ICE", market: "", avail: [], comp: []},
+    {file: "lesser-electricity-for-lesser-grounding", want: "LESSER ESSENCE OF ELECTRICITY", have: "LESSER ESSENCE OF GROUNDING", market: "1:1", avail: [["1:1", "1"]], comp: []},
+    {file: "lesser-grounding-for-lesser-electricity-no-stock", want: "LESSER ESSENCE OF GROUNDING", have: "LESSER ESSENCE OF ELECTRICITY", market: "", avail: [], comp: [["1:1", "1"]]},
+    {file: "lesser-command-for-lesser-ruin-no-stock", want: "LESSER ESSENCE OF COMMAND", have: "LESSER ESSENCE OF RUIN", market: "", avail: [], comp: []},
+    {file: "lesser-ruin-for-lesser-command-no-stock", want: "LESSER ESSENCE OF RUIN", have: "LESSER ESSENCE OF COMMAND", market: "", avail: [], comp: []},
+    {file: "lesser-battle-for-lesser-sorcery-no-stock", want: "LESSER ESSENCE OF BATTLE", have: "LESSER ESSENCE OF SORCERY", market: "", avail: [], comp: []},
+    {file: "lesser-sorcery-for-lesser-battle-no-stock", want: "LESSER ESSENCE OF SORCERY", have: "LESSER ESSENCE OF BATTLE", market: "", avail: [], comp: []},
+    {file: "lesser-haste-for-lesser-alacrity-no-stock", want: "LESSER ESSENCE OF HASTE", have: "LESSER ESSENCE OF ALACRITY", market: "", avail: [], comp: []},
+    {file: "lesser-alacrity-for-lesser-haste-no-stock", want: "LESSER ESSENCE OF ALACRITY", have: "LESSER ESSENCE OF HASTE", market: "", avail: [], comp: []},
+    {file: "lesser-infinite-for-lesser-seeking-no-stock", want: "LESSER ESSENCE OF THE INFINITE", have: "LESSER ESSENCE OF SEEKING", market: "", avail: [], comp: []},
+    {file: "lesser-seeking-for-lesser-infinite-no-stock", want: "LESSER ESSENCE OF SEEKING", have: "LESSER ESSENCE OF THE INFINITE", market: "", avail: [], comp: []},
+    {file: "lesser-opulence-for-lesser-infinite-no-stock", want: "LESSER ESSENCE OF OPULENCE", have: "LESSER ESSENCE OF THE INFINITE", market: "", avail: [], comp: []},
+    {file: "lesser-infinite-for-lesser-opulence-no-stock", want: "LESSER ESSENCE OF THE INFINITE", have: "LESSER ESSENCE OF OPULENCE", market: "", avail: [], comp: []},
+    {file: "mind-for-greater-body-no-stock", want: "ESSENCE OF THE MIND", have: "GREATER ESSENCE OF THE BODY", market: "", avail: [], comp: []},
+    {file: "greater-mind-for-greater-body", want: "GREATER ESSENCE OF THE MIND", have: "GREATER ESSENCE OF THE BODY", market: "1:1", avail: [["1:1", "6"]], comp: []},
+    {file: "greater-body-for-greater-mind-no-stock", want: "GREATER ESSENCE OF THE BODY", have: "GREATER ESSENCE OF THE MIND", market: "", avail: [], comp: [["1:1", "6"]]},
+    {file: "greater-enhancement-for-greater-infinite-no-stock", want: "GREATER ESSENCE OF ENHANCEMENT", have: "GREATER ESSENCE OF THE INFINITE", market: "", avail: [], comp: []},
+    {file: "greater-infinite-for-greater-enhancement-no-stock", want: "GREATER ESSENCE OF THE INFINITE", have: "GREATER ESSENCE OF ENHANCEMENT", market: "", avail: [], comp: []},
+    {file: "greater-flames-for-greater-insulation-no-stock", want: "GREATER ESSENCE OF FLAMES", have: "GREATER ESSENCE OF INSULATION", market: "", avail: [], comp: []},
+    {file: "greater-insulation-for-greater-flames-no-stock", want: "GREATER ESSENCE OF INSULATION", have: "GREATER ESSENCE OF FLAMES", market: "", avail: [], comp: []},
+    {file: "greater-ice-for-greater-thawing-no-stock", want: "GREATER ESSENCE OF ICE", have: "GREATER ESSENCE OF THAWING", market: "", avail: [], comp: []},
+    {file: "greater-thawing-for-greater-ice-no-stock", want: "GREATER ESSENCE OF THAWING", have: "GREATER ESSENCE OF ICE", market: "", avail: [], comp: []},
+    {file: "greater-electricity-for-greater-grounding-no-stock", want: "GREATER ESSENCE OF ELECTRICITY", have: "GREATER ESSENCE OF GROUNDING", market: "", avail: [], comp: []},
+    {file: "greater-grounding-for-greater-electricity-no-stock", want: "GREATER ESSENCE OF GROUNDING", have: "GREATER ESSENCE OF ELECTRICITY", market: "", avail: [], comp: []},
+    {file: "greater-abrasion-for-greater-battle-no-stock", want: "GREATER ESSENCE OF ABRASION", have: "GREATER ESSENCE OF BATTLE", market: "", avail: [], comp: [["1:1", "1"]]},
+    {file: "greater-battle-for-greater-abrasion", want: "GREATER ESSENCE OF BATTLE", have: "GREATER ESSENCE OF ABRASION", market: "1:1", avail: [["1:1", "1"]], comp: []},
+    {file: "greater-sorcery-for-greater-ruin-no-stock", want: "GREATER ESSENCE OF SORCERY", have: "GREATER ESSENCE OF RUIN", market: "", avail: [], comp: []},
+    {file: "greater-ruin-for-greater-sorcery-no-stock", want: "GREATER ESSENCE OF RUIN", have: "GREATER ESSENCE OF SORCERY", market: "", avail: [], comp: []},
+    {file: "greater-command-for-greater-haste-no-stock", want: "GREATER ESSENCE OF COMMAND", have: "GREATER ESSENCE OF HASTE", market: "", avail: [], comp: []},
+    {file: "greater-haste-for-greater-command-no-stock", want: "GREATER ESSENCE OF HASTE", have: "GREATER ESSENCE OF COMMAND", market: "", avail: [], comp: []},
+    {file: "greater-alacrity-for-greater-seeking-no-stock", want: "GREATER ESSENCE OF ALACRITY", have: "GREATER ESSENCE OF SEEKING", market: "", avail: [], comp: []},
+    {file: "greater-seeking-for-greater-alacrity-no-stock", want: "GREATER ESSENCE OF SEEKING", have: "GREATER ESSENCE OF ALACRITY", market: "", avail: [], comp: []},
+    {file: "greater-opulence-for-greater-alacrity-no-stock", want: "GREATER ESSENCE OF OPULENCE", have: "GREATER ESSENCE OF ALACRITY", market: "", avail: [], comp: []},
+    {file: "greater-alacrity-for-greater-opulence-no-stock", want: "GREATER ESSENCE OF ALACRITY", have: "GREATER ESSENCE OF OPULENCE", market: "", avail: [], comp: []},
+    {file: "perfect-body-for-perfect-mind-no-stock", want: "PERFECT ESSENCE OF THE BODY", have: "PERFECT ESSENCE OF THE MIND", market: "", avail: [], comp: []},
+    {file: "perfect-mind-for-perfect-body-no-stock", want: "PERFECT ESSENCE OF THE MIND", have: "PERFECT ESSENCE OF THE BODY", market: "", avail: [], comp: []},
+    {file: "perfect-enhancement-for-perfect-abrasion-no-stock", want: "PERFECT ESSENCE OF ENHANCEMENT", have: "PERFECT ESSENCE OF ABRASION", market: "", avail: [], comp: []},
+    {file: "perfect-abrasion-for-perfect-enhancement-no-stock", want: "PERFECT ESSENCE OF ABRASION", have: "PERFECT ESSENCE OF ENHANCEMENT", market: "", avail: [], comp: []},
+    {file: "perfect-insulation-for-perfect-flames-no-stock", want: "PERFECT ESSENCE OF INSULATION", have: "PERFECT ESSENCE OF FLAMES", market: "", avail: [], comp: []},
+    {file: "perfect-flames-for-perfect-insulation-no-stock", want: "PERFECT ESSENCE OF FLAMES", have: "PERFECT ESSENCE OF INSULATION", market: "", avail: [], comp: []},
+    {file: "perfect-ice-for-perfect-thawing-no-stock", want: "PERFECT ESSENCE OF ICE", have: "PERFECT ESSENCE OF THAWING", market: "", avail: [], comp: []},
+    {file: "perfect-thawing-for-perfect-ice-no-stock", want: "PERFECT ESSENCE OF THAWING", have: "PERFECT ESSENCE OF ICE", market: "", avail: [], comp: []},
+    {file: "perfect-electricity-for-perfect-grounding-no-stock", want: "PERFECT ESSENCE OF ELECTRICITY", have: "PERFECT ESSENCE OF GROUNDING", market: "", avail: [], comp: []},
+    {file: "perfect-grounding-for-perfect-electricity-no-stock", want: "PERFECT ESSENCE OF GROUNDING", have: "PERFECT ESSENCE OF ELECTRICITY", market: "", avail: [], comp: []},
+    {file: "perfect-ruin-for-perfect-command-no-stock", want: "PERFECT ESSENCE OF RUIN", have: "PERFECT ESSENCE OF COMMAND", market: "", avail: [], comp: []},
+    {file: "perfect-command-for-perfect-ruin-no-stock", want: "PERFECT ESSENCE OF COMMAND", have: "PERFECT ESSENCE OF RUIN", market: "", avail: [], comp: []},
+    {file: "perfect-battle-for-perfect-sorcery-no-stock", want: "PERFECT ESSENCE OF BATTLE", have: "PERFECT ESSENCE OF SORCERY", market: "", avail: [], comp: [["1:1", "7"]]},
+    {file: "perfect-sorcery-for-perfect-battle", want: "PERFECT ESSENCE OF SORCERY", have: "PERFECT ESSENCE OF BATTLE", market: "1:1", avail: [["1:1", "7"]], comp: []},
+    {file: "perfect-haste-for-perfect-alacrity-no-stock", want: "PERFECT ESSENCE OF HASTE", have: "PERFECT ESSENCE OF ALACRITY", market: "", avail: [], comp: []},
+    {file: "perfect-alacrity-for-perfect-haste-no-stock", want: "PERFECT ESSENCE OF ALACRITY", have: "PERFECT ESSENCE OF HASTE", market: "", avail: [], comp: []},
+    {file: "perfect-infinite-for-perfect-seeking-no-stock", want: "PERFECT ESSENCE OF THE INFINITE", have: "PERFECT ESSENCE OF SEEKING", market: "", avail: [], comp: []},
+    {file: "perfect-seeking-for-perfect-infinite-no-stock", want: "PERFECT ESSENCE OF SEEKING", have: "PERFECT ESSENCE OF THE INFINITE", market: "", avail: [], comp: []},
+    {file: "perfect-opulence-for-perfect-infinite-no-stock", want: "PERFECT ESSENCE OF OPULENCE", have: "PERFECT ESSENCE OF THE INFINITE", market: "", avail: [], comp: []},
+    {file: "perfect-infinite-for-perfect-opulence-no-stock", want: "PERFECT ESSENCE OF THE INFINITE", have: "PERFECT ESSENCE OF OPULENCE", market: "", avail: [], comp: []},
+    {file: "hysteria-for-delirium-no-stock", want: "ESSENCE OF HYSTERIA", have: "ESSENCE OF DELIRIUM", market: "", avail: [], comp: []},
+    {file: "delirium-for-hysteria-no-stock", want: "ESSENCE OF DELIRIUM", have: "ESSENCE OF HYSTERIA", market: "", avail: [], comp: []},
+    {file: "horror-for-insanity-no-stock", want: "ESSENCE OF HORROR", have: "ESSENCE OF INSANITY", market: "", avail: [], comp: []},
+    {file: "insanity-for-horror-no-stock", want: "ESSENCE OF INSANITY", have: "ESSENCE OF HORROR", market: "", avail: [], comp: []},
+    {file: "breach-for-abyss-no-stock", want: "ESSENCE OF THE BREACH", have: "ESSENCE OF THE ABYSS", market: "", avail: [], comp: []},
+    {file: "abyss-for-breach-no-stock", want: "ESSENCE OF THE ABYSS", have: "ESSENCE OF THE BREACH", market: "", avail: [], comp: []},
+    {file: "sanguar-for-bloodbound-no-stock", want: "ESSENCE OF THE SANGUAR", have: "BLOODBOUND ESSENCE", market: "", avail: [], comp: []},
+    {file: "bloodbound-for-sanguar-no-stock", want: "BLOODBOUND ESSENCE", have: "ESSENCE OF THE SANGUAR", market: "", avail: [], comp: []},
+    {file: "simulacrum-splinter-for-simulacrum-b", want: "SIMULACRUM SPLINTER", have: "SIMULACRUM", market: "30:1", avail: [["30:1", "60"], ["13:1", "13"], ["1:5", "1"]], comp: []},
+    {file: "simulacrum-for-simulacrum-splinter-no-stock", want: "SIMULACRUM", have: "SIMULACRUM SPLINTER", market: "", avail: [], comp: [["1:30", "60"], ["1:13", "13"], ["5:1", "1"]]},
+    {file: "raven-reflection-for-raven-touched-shard-no-stock", want: "RAVEN'S REFLECTION", have: "RAVEN-TOUCHED SHARD", market: "", avail: [], comp: []},
+    {file: "raven-touched-shard-for-raven-reflection-no-stock", want: "RAVEN-TOUCHED SHARD", have: "RAVEN'S REFLECTION", market: "", avail: [], comp: []},
+    {file: "diluted-ire-for-diluted-guilt", want: "DILUTED LIQUID IRE", have: "DILUTED LIQUID GUILT", market: "1:1", avail: [["1:1", "1"]], comp: []},
+    {file: "diluted-guilt-for-diluted-ire-no-stock", want: "DILUTED LIQUID GUILT", have: "DILUTED LIQUID IRE", market: "", avail: [], comp: [["1:1", "1"]]},
+    {file: "diluted-greed-for-paranoia-no-stock", want: "DILUTED LIQUID GREED", have: "LIQUID PARANOIA", market: "", avail: [], comp: []},
+    {file: "paranoia-for-diluted-greed-no-stock", want: "LIQUID PARANOIA", have: "DILUTED LIQUID GREED", market: "", avail: [], comp: []},
+    {file: "envy-for-disgust-no-stock", want: "LIQUID ENVY", have: "LIQUID DISGUST", market: "", avail: [], comp: []},
+    {file: "disgust-for-envy-no-stock", want: "LIQUID DISGUST", have: "LIQUID ENVY", market: "", avail: [], comp: []},
+    {file: "despair-for-concentrated-fear", want: "LIQUID DESPAIR", have: "CONCENTRATED LIQUID FEAR", market: "1:1", avail: [["1:1", "1"]], comp: []},
+    {file: "concentrated-fear-for-despair-no-stock", want: "CONCENTRATED LIQUID FEAR", have: "LIQUID DESPAIR", market: "", avail: [], comp: [["1:1", "1"]]},
+    {file: "concentrated-suffering-for-concentrated-isolation-no-stock", want: "CONCENTRATED LIQUID SUFFERING", have: "CONCENTRATED LIQUID ISOLATION", market: "", avail: [], comp: []},
+    {file: "concentrated-isolation-for-concentrated-suffering-no-stock", want: "CONCENTRATED LIQUID ISOLATION", have: "CONCENTRATED LIQUID SUFFERING", market: "", avail: [], comp: []},
+    {file: "ancient-diluted-ire-for-ancient-diluted-guilt-no-stock", want: "ANCIENT DILUTED LIQUID IRE", have: "ANCIENT DILUTED LIQUID GUILT", market: "", avail: [], comp: []},
+    {file: "ancient-diluted-guilt-for-ancient-diluted-ire-no-stock", want: "ANCIENT DILUTED LIQUID GUILT", have: "ANCIENT DILUTED LIQUID IRE", market: "", avail: [], comp: []},
+    {file: "ancient-diluted-greed-for-ancient-paranoia-no-stock", want: "ANCIENT DILUTED LIQUID GREED", have: "ANCIENT LIQUID PARANOIA", market: "", avail: [], comp: []},
+    {file: "ancient-paranoia-for-ancient-diluted-greed-no-stock", want: "ANCIENT LIQUID PARANOIA", have: "ANCIENT DILUTED LIQUID GREED", market: "", avail: [], comp: []},
+    {file: "ancient-envy-for-ancient-disgust-no-stock", want: "ANCIENT LIQUID ENVY", have: "ANCIENT LIQUID DISGUST", market: "", avail: [], comp: []},
+    {file: "ancient-disgust-for-ancient-envy-no-stock", want: "ANCIENT LIQUID DISGUST", have: "ANCIENT LIQUID ENVY", market: "", avail: [], comp: []},
+    {file: "ancient-despair-for-ancient-concentrated-fear-no-stock", want: "ANCIENT LIQUID DESPAIR", have: "ANCIENT CONCENTRATED LIQUID FEAR", market: "", avail: [], comp: []},
+    {file: "ancient-concentrated-fear-for-ancient-despair-no-stock", want: "ANCIENT CONCENTRATED LIQUID FEAR", have: "ANCIENT LIQUID DESPAIR", market: "", avail: [], comp: []},
+    {file: "ancient-concentrated-suffering-for-ancient-concentrated-isolation-no-stock", want: "ANCIENT CONCENTRATED LIQUID SUFFERING", have: "ANCIENT CONCENTRATED LIQUID ISOLATION", market: "", avail: [], comp: []},
+    {file: "ancient-concentrated-isolation-for-ancient-concentrated-suffering-no-stock", want: "ANCIENT CONCENTRATED LIQUID ISOLATION", have: "ANCIENT CONCENTRATED LIQUID SUFFERING", market: "", avail: [], comp: []},
+    {file: "potent-melancholy-for-potent-ferocity-no-stock", want: "POTENT LIQUID MELANCHOLY", have: "POTENT LIQUID FEROCITY", market: "", avail: [], comp: []},
+    {file: "potent-ferocity-for-potent-melancholy-no-stock", want: "POTENT LIQUID FEROCITY", have: "POTENT LIQUID MELANCHOLY", market: "", avail: [], comp: []},
+    {file: "potent-contempt-for-ancient-potent-melancholy-no-stock", want: "POTENT LIQUID CONTEMPT", have: "ANCIENT POTENT LIQUID MELANCHOLY", market: "", avail: [], comp: []},
+    {file: "ancient-potent-melancholy-for-potent-contempt-no-stock", want: "ANCIENT POTENT LIQUID MELANCHOLY", have: "POTENT LIQUID CONTEMPT", market: "", avail: [], comp: []},
+    {file: "ancient-potent-ferocity-for-ancient-potent-contempt-no-stock", want: "ANCIENT POTENT LIQUID FEROCITY", have: "ANCIENT POTENT LIQUID CONTEMPT", market: "", avail: [], comp: []},
+    {file: "ancient-potent-contempt-for-ancient-potent-ferocity-no-stock", want: "ANCIENT POTENT LIQUID CONTEMPT", have: "ANCIENT POTENT LIQUID FEROCITY", market: "", avail: [], comp: []},
+    {file: "sacred-bloom-for-divine-no-stock", want: "SACRED BLOOM", have: "DIVINE ORB", market: "", avail: [], comp: [["1:7", "7"], ["1:6", "6"], ["1:4", "4"], ["1:3", "3"], ["1:1", "8"]]},
+    {file: "divine-for-sacred-bloom", want: "DIVINE ORB", have: "SACRED BLOOM", market: "7:1", avail: [["7:1", "7"], ["6:1", "6"], ["4:1", "4"], ["3:1", "3"], ["1:1", "8"]], comp: []},
+    {file: "head-king-for-an-audience-with-no-stock", want: "HEAD OF THE KING", have: "AN AUDIENCE WITH THE KING", market: "", avail: [], comp: [["1:1.25", "5"], ["1:1", "32"]]},
+    {file: "an-audience-with-for-head-king", want: "AN AUDIENCE WITH THE KING", have: "HEAD OF THE KING", market: "1.25:1", avail: [["1.25:1", "5"], ["1:1", "32"]], comp: []},
+    {file: "answered-prayers-for-hunt-no-stock", want: "OMEN OF ANSWERED PRAYERS", have: "OMEN OF THE HUNT", market: "", avail: [], comp: []},
+    {file: "hunt-for-answered-prayers-no-stock", want: "OMEN OF THE HUNT", have: "OMEN OF ANSWERED PRAYERS", market: "", avail: [], comp: []},
+    {file: "reinforcements-for-secret-compartments-no-stock", want: "OMEN OF REINFORCEMENTS", have: "OMEN OF SECRET COMPARTMENTS", market: "", avail: [], comp: []},
+    {file: "secret-compartments-for-reinforcements-no-stock", want: "OMEN OF SECRET COMPARTMENTS", have: "OMEN OF REINFORCEMENTS", market: "", avail: [], comp: []},
+    {file: "refreshment-for-resurgence", want: "OMEN OF REFRESHMENT", have: "OMEN OF RESURGENCE", market: "10:1", avail: [["10:1", "10"]], comp: []},
+    {file: "resurgence-for-refreshment-no-stock", want: "OMEN OF RESURGENCE", have: "OMEN OF REFRESHMENT", market: "", avail: [], comp: [["1:10", "10"]]},
+    {file: "amelioration-for-sinistral-exaltation-no-stock", want: "OMEN OF AMELIORATION", have: "OMEN OF SINISTRAL EXALTATION", market: "", avail: [], comp: []},
+    {file: "sinistral-exaltation-for-amelioration-no-stock", want: "OMEN OF SINISTRAL EXALTATION", have: "OMEN OF AMELIORATION", market: "", avail: [], comp: []},
+    {file: "dextral-exaltation-for-catalysing-exaltation-no-stock", want: "OMEN OF DEXTRAL EXALTATION", have: "OMEN OF CATALYSING EXALTATION", market: "", avail: [], comp: []},
+    {file: "catalysing-exaltation-for-dextral-exaltation-no-stock", want: "OMEN OF CATALYSING EXALTATION", have: "OMEN OF DEXTRAL EXALTATION", market: "", avail: [], comp: []},
+    {file: "whittling-for-sinistral-erasure-no-stock", want: "OMEN OF WHITTLING", have: "OMEN OF SINISTRAL ERASURE", market: "", avail: [], comp: []},
+    {file: "sinistral-erasure-for-whittling-no-stock", want: "OMEN OF SINISTRAL ERASURE", have: "OMEN OF WHITTLING", market: "", avail: [], comp: []},
+    {file: "dextral-erasure-for-chaotic-rarity-no-stock", want: "OMEN OF DEXTRAL ERASURE", have: "OMEN OF CHAOTIC RARITY", market: "", avail: [], comp: []},
+    {file: "chaotic-rarity-for-dextral-erasure-no-stock", want: "OMEN OF CHAOTIC RARITY", have: "OMEN OF DEXTRAL ERASURE", market: "", avail: [], comp: []},
+    {file: "chaotic-quantity-for-chaotic-monsters-no-stock", want: "OMEN OF CHAOTIC QUANTITY", have: "OMEN OF CHAOTIC MONSTERS", market: "", avail: [], comp: []},
+    {file: "chaotic-monsters-for-chaotic-quantity-no-stock", want: "OMEN OF CHAOTIC MONSTERS", have: "OMEN OF CHAOTIC QUANTITY", market: "", avail: [], comp: []},
+    {file: "chaotic-effectiveness-for-sinistral-annulment-no-stock", want: "OMEN OF CHAOTIC EFFECTIVENESS", have: "OMEN OF SINISTRAL ANNULMENT", market: "", avail: [], comp: []},
+    {file: "sinistral-annulment-for-chaotic-effectiveness-no-stock", want: "OMEN OF SINISTRAL ANNULMENT", have: "OMEN OF CHAOTIC EFFECTIVENESS", market: "", avail: [], comp: []},
+    {file: "dextral-annulment-for-chance-no-stock", want: "OMEN OF DEXTRAL ANNULMENT", have: "OMEN OF CHANCE", market: "", avail: [], comp: []},
+    {file: "chance-for-dextral-annulment-no-stock", want: "OMEN OF CHANCE", have: "OMEN OF DEXTRAL ANNULMENT", market: "", avail: [], comp: []},
+    {file: "ancients-for-dextral-crystallisation-no-stock", want: "OMEN OF THE ANCIENTS", have: "OMEN OF DEXTRAL CRYSTALLISATION", market: "", avail: [], comp: []},
+    {file: "dextral-crystallisation-for-ancients-no-stock", want: "OMEN OF DEXTRAL CRYSTALLISATION", have: "OMEN OF THE ANCIENTS", market: "", avail: [], comp: []},
+    {file: "sinistral-crystallisation-for-greater-exaltation-no-stock", want: "OMEN OF SINISTRAL CRYSTALLISATION", have: "OMEN OF GREATER EXALTATION", market: "", avail: [], comp: [["1:1", "1"]]},
+    {file: "greater-exaltation-for-sinistral-crystallisation", want: "OMEN OF GREATER EXALTATION", have: "OMEN OF SINISTRAL CRYSTALLISATION", market: "1:1", avail: [["1:1", "1"]], comp: []},
+    {file: "blessed-for-sanctification-no-stock", want: "OMEN OF THE BLESSED", have: "OMEN OF SANCTIFICATION", market: "", avail: [], comp: []},
+    {file: "sanctification-for-blessed-no-stock", want: "OMEN OF SANCTIFICATION", have: "OMEN OF THE BLESSED", market: "", avail: [], comp: []},
+    {file: "gambling-for-bartering-no-stock", want: "OMEN OF GAMBLING", have: "OMEN OF BARTERING", market: "", avail: [], comp: []},
+    {file: "bartering-for-gambling-no-stock", want: "OMEN OF BARTERING", have: "OMEN OF GAMBLING", market: "", avail: [], comp: []},
+    {file: "ancient-extraction-for-ancient-blades-no-stock", want: "ANCIENT RUNE OF EXTRACTION", have: "ANCIENT RUNE OF BLADES", market: "", avail: [], comp: []},
+    {file: "ancient-blades-for-ancient-extraction-no-stock", want: "ANCIENT RUNE OF BLADES", have: "ANCIENT RUNE OF EXTRACTION", market: "", avail: [], comp: []},
+    {file: "ancient-mechanism-for-ancient-extraction-no-stock", want: "ANCIENT RUNE OF MECHANISM", have: "ANCIENT RUNE OF EXTRACTION", market: "", avail: [], comp: []},
+    {file: "ancient-extraction-for-ancient-mechanism-no-stock", want: "ANCIENT RUNE OF EXTRACTION", have: "ANCIENT RUNE OF MECHANISM", market: "", avail: [], comp: []},
+    {file: "warding-reinforcement-for-warding-protection-no-stock", want: "WARDING RUNE OF REINFORCEMENT", have: "WARDING RUNE OF PROTECTION", market: "", avail: [], comp: []},
+    {file: "warding-protection-for-warding-reinforcement-no-stock", want: "WARDING RUNE OF PROTECTION", have: "WARDING RUNE OF REINFORCEMENT", market: "", avail: [], comp: []},
+    {file: "warding-disintegration-for-warding-desperation-no-stock", want: "WARDING RUNE OF DISINTEGRATION", have: "WARDING RUNE OF DESPERATION", market: "", avail: [], comp: []},
+    {file: "warding-desperation-for-warding-disintegration-no-stock", want: "WARDING RUNE OF DESPERATION", have: "WARDING RUNE OF DISINTEGRATION", market: "", avail: [], comp: []},
+    {file: "warding-symbiosis-for-warding-courage-no-stock", want: "WARDING RUNE OF SYMBIOSIS", have: "WARDING RUNE OF COURAGE", market: "", avail: [], comp: []},
+    {file: "warding-courage-for-warding-symbiosis-no-stock", want: "WARDING RUNE OF COURAGE", have: "WARDING RUNE OF SYMBIOSIS", market: "", avail: [], comp: []},
+    {file: "warding-stability-for-warding-glancing-no-stock", want: "WARDING RUNE OF STABILITY", have: "WARDING RUNE OF GLANCING", market: "", avail: [], comp: []},
+    {file: "warding-glancing-for-warding-stability-no-stock", want: "WARDING RUNE OF GLANCING", have: "WARDING RUNE OF STABILITY", market: "", avail: [], comp: []},
+    {file: "warding-heart-for-warding-nourishment-no-stock", want: "WARDING RUNE OF HEART", have: "WARDING RUNE OF NOURISHMENT", market: "", avail: [], comp: []},
+    {file: "warding-nourishment-for-warding-heart-no-stock", want: "WARDING RUNE OF NOURISHMENT", have: "WARDING RUNE OF HEART", market: "", avail: [], comp: []},
+    {file: "warding-annihilation-for-warding-armature-no-stock", want: "WARDING RUNE OF ANNIHILATION", have: "WARDING RUNE OF ARMATURE", market: "", avail: [], comp: []},
+    {file: "warding-armature-for-warding-annihilation-no-stock", want: "WARDING RUNE OF ARMATURE", have: "WARDING RUNE OF ANNIHILATION", market: "", avail: [], comp: []},
+    {file: "warding-obsession-for-warding-equinox-no-stock", want: "WARDING RUNE OF OBSESSION", have: "WARDING RUNE OF EQUINOX", market: "", avail: [], comp: []},
+    {file: "warding-equinox-for-warding-obsession-no-stock", want: "WARDING RUNE OF EQUINOX", have: "WARDING RUNE OF OBSESSION", market: "", avail: [], comp: []},
+    {file: "warding-salvaging-for-warding-bodyguards-no-stock", want: "WARDING RUNE OF SALVAGING", have: "WARDING RUNE OF BODYGUARDS", market: "", avail: [], comp: []},
+    {file: "warding-bodyguards-for-warding-salvaging-no-stock", want: "WARDING RUNE OF BODYGUARDS", have: "WARDING RUNE OF SALVAGING", market: "", avail: [], comp: []},
+    {file: "warding-hollowing-for-serle-triumph-no-stock", want: "WARDING RUNE OF HOLLOWING", have: "SERLE'S TRIUMPH", market: "", avail: [], comp: []},
+    {file: "serle-triumph-for-warding-hollowing-no-stock", want: "SERLE'S TRIUMPH", have: "WARDING RUNE OF HOLLOWING", market: "", avail: [], comp: []},
+    {file: "cadigan-epiphany-for-astrid-creativity-no-stock", want: "CADIGAN'S EPIPHANY", have: "ASTRID'S CREATIVITY", market: "", avail: [], comp: []},
+    {file: "astrid-creativity-for-cadigan-epiphany-no-stock", want: "ASTRID'S CREATIVITY", have: "CADIGAN'S EPIPHANY", market: "", avail: [], comp: []},
+    {file: "emergent-vigour-for-emergent-possibility-no-stock", want: "EMERGENT VIGOUR", have: "EMERGENT POSSIBILITY", market: "", avail: [], comp: []},
+    {file: "emergent-possibility-for-emergent-vigour-no-stock", want: "EMERGENT POSSIBILITY", have: "EMERGENT VIGOUR", market: "", avail: [], comp: []},
+    {file: "emergent-protection-for-emergent-instinct-no-stock", want: "EMERGENT PROTECTION", have: "EMERGENT INSTINCT", market: "", avail: [], comp: []},
+    {file: "emergent-instinct-for-emergent-protection-no-stock", want: "EMERGENT INSTINCT", have: "EMERGENT PROTECTION", market: "", avail: [], comp: []},
+    {file: "uhtred-sidereus-for-kolr-hunt-no-stock", want: "UHTRED'S SIDEREUS", have: "KOLR'S HUNT", market: "", avail: [], comp: []},
+    {file: "kolr-hunt-for-uhtred-sidereus-no-stock", want: "KOLR'S HUNT", have: "UHTRED'S SIDEREUS", market: "", avail: [], comp: []},
+    {file: "vorana-carnage-for-thrud-might-no-stock", want: "VORANA'S CARNAGE", have: "THRUD'S MIGHT", market: "", avail: [], comp: []},
+    {file: "thrud-might-for-vorana-carnage-no-stock", want: "THRUD'S MIGHT", have: "VORANA'S CARNAGE", market: "", avail: [], comp: []},
+    {file: "medved-tending-for-katla-gloom-no-stock", want: "MEDVED'S TENDING", have: "KATLA'S GLOOM", market: "", avail: [], comp: []},
+    {file: "katla-gloom-for-medved-tending-no-stock", want: "KATLA'S GLOOM", have: "MEDVED'S TENDING", market: "", avail: [], comp: []},
+    {file: "aldur-legacy-for-passion-aldur-no-stock", want: "ALDUR'S LEGACY", have: "PASSION OF ALDUR", market: "", avail: [], comp: []},
+    {file: "passion-aldur-for-aldur-legacy-no-stock", want: "PASSION OF ALDUR", have: "ALDUR'S LEGACY", market: "", avail: [], comp: []},
+    {file: "breath-aldur-for-ire-aldur-no-stock", want: "BREATH OF ALDUR", have: "IRE OF ALDUR", market: "", avail: [], comp: []},
+    {file: "ire-aldur-for-breath-aldur-no-stock", want: "IRE OF ALDUR", have: "BREATH OF ALDUR", market: "", avail: [], comp: []},
+    {file: "betrayal-aldur-for-breath-aldur-no-stock", want: "BETRAYAL OF ALDUR", have: "BREATH OF ALDUR", market: "", avail: [], comp: []},
+    {file: "breath-aldur-for-betrayal-aldur-no-stock", want: "BREATH OF ALDUR", have: "BETRAYAL OF ALDUR", market: "", avail: [], comp: []},
+    {file: "topotante-for-tacati", want: "SOUL CORE OF TOPOTANTE", have: "SOUL CORE OF TACATI", market: "1:1", avail: [["1:1", "12"], ["1:1.50", "2"]], comp: []},
+    {file: "tacati-for-topotante-no-stock", want: "SOUL CORE OF TACATI", have: "SOUL CORE OF TOPOTANTE", market: "", avail: [], comp: [["1:1", "12"], ["1.50:1", "2"]]},
+    {file: "opiloti-for-jiquani", want: "SOUL CORE OF OPILOTI", have: "SOUL CORE OF JIQUANI", market: "1:1", avail: [["1:1", "3"]], comp: []},
+    {file: "jiquani-for-opiloti-no-stock", want: "SOUL CORE OF JIQUANI", have: "SOUL CORE OF OPILOTI", market: "", avail: [], comp: [["1:1", "3"]]},
+    {file: "zalatl-for-citaqualotl-no-stock", want: "SOUL CORE OF ZALATL", have: "SOUL CORE OF CITAQUALOTL", market: "", avail: [], comp: [["1:1", "1"]]},
+    {file: "citaqualotl-for-zalatl", want: "SOUL CORE OF CITAQUALOTL", have: "SOUL CORE OF ZALATL", market: "1:1", avail: [["1:1", "1"]], comp: []},
+    {file: "puhuarte-for-tzamoto-no-stock", want: "SOUL CORE OF PUHUARTE", have: "SOUL CORE OF TZAMOTO", market: "", avail: [], comp: []},
+    {file: "tzamoto-for-puhuarte-no-stock", want: "SOUL CORE OF TZAMOTO", have: "SOUL CORE OF PUHUARTE", market: "", avail: [], comp: []},
+    {file: "xopec-for-quipolatl-no-stock", want: "SOUL CORE OF XOPEC", have: "SOUL CORE OF QUIPOLATL", market: "", avail: [], comp: []},
+    {file: "quipolatl-for-xopec-no-stock", want: "SOUL CORE OF QUIPOLATL", have: "SOUL CORE OF XOPEC", market: "", avail: [], comp: []},
+    {file: "ticaba-for-atmohua-no-stock", want: "SOUL CORE OF TICABA", have: "SOUL CORE OF ATMOHUA", market: "", avail: [], comp: []},
+    {file: "atmohua-for-ticaba-no-stock", want: "SOUL CORE OF ATMOHUA", have: "SOUL CORE OF TICABA", market: "", avail: [], comp: []},
+    {file: "cholotl-for-zantipi-no-stock", want: "SOUL CORE OF CHOLOTL", have: "SOUL CORE OF ZANTIPI", market: "", avail: [], comp: []},
+    {file: "zantipi-for-cholotl-no-stock", want: "SOUL CORE OF ZANTIPI", have: "SOUL CORE OF CHOLOTL", market: "", avail: [], comp: []},
+    {file: "azcapa-for-vizoma-no-stock", want: "SOUL CORE OF AZCAPA", have: "SOUL CORE OF VIZOMA", market: "", avail: [], comp: []},
+    {file: "vizoma-for-azcapa-no-stock", want: "SOUL CORE OF VIZOMA", have: "SOUL CORE OF AZCAPA", market: "", avail: [], comp: []},
+    {file: "atmohua-retreat-for-hayoxi-heatproofing-no-stock", want: "ATMOHUA'S SOUL CORE OF RETREAT", have: "HAYOXI'S SOUL CORE OF HEATPROOFING", market: "", avail: [], comp: []},
+    {file: "hayoxi-heatproofing-for-atmohua-retreat-no-stock", want: "HAYOXI'S SOUL CORE OF HEATPROOFING", have: "ATMOHUA'S SOUL CORE OF RETREAT", market: "", avail: [], comp: []},
+    {file: "zalatl-insulation-for-topotante-dampening-no-stock", want: "ZALATL'S SOUL CORE OF INSULATION", have: "TOPOTANTE'S SOUL CORE OF DAMPENING", market: "", avail: [], comp: []},
+    {file: "topotante-dampening-for-zalatl-insulation-no-stock", want: "TOPOTANTE'S SOUL CORE OF DAMPENING", have: "ZALATL'S SOUL CORE OF INSULATION", market: "", avail: [], comp: []},
+    {file: "opiloti-assault-for-guatelitzi-endurance-no-stock", want: "OPILOTI'S SOUL CORE OF ASSAULT", have: "GUATELITZI'S SOUL CORE OF ENDURANCE", market: "", avail: [], comp: []},
+    {file: "guatelitzi-endurance-for-opiloti-assault-no-stock", want: "GUATELITZI'S SOUL CORE OF ENDURANCE", have: "OPILOTI'S SOUL CORE OF ASSAULT", market: "", avail: [], comp: []},
+    {file: "xopec-power-for-xipocado-dominion-no-stock", want: "XOPEC'S SOUL CORE OF POWER", have: "XIPOCADO'S SOUL CORE OF DOMINION", market: "", avail: [], comp: []},
+    {file: "xipocado-dominion-for-xopec-power-no-stock", want: "XIPOCADO'S SOUL CORE OF DOMINION", have: "XOPEC'S SOUL CORE OF POWER", market: "", avail: [], comp: []},
+    {file: "citaqualotl-foulness-for-cholotl-war-no-stock", want: "CITAQUALOTL'S SOUL CORE OF FOULNESS", have: "CHOLOTL'S SOUL CORE OF WAR", market: "", avail: [], comp: []},
+    {file: "cholotl-war-for-citaqualotl-foulness-no-stock", want: "CHOLOTL'S SOUL CORE OF WAR", have: "CITAQUALOTL'S SOUL CORE OF FOULNESS", market: "", avail: [], comp: []},
+    {file: "tacati-affliction-for-quipolatl-flow-no-stock", want: "TACATI'S SOUL CORE OF AFFLICTION", have: "QUIPOLATL'S SOUL CORE OF FLOW", market: "", avail: [], comp: []},
+    {file: "quipolatl-flow-for-tacati-affliction-no-stock", want: "QUIPOLATL'S SOUL CORE OF FLOW", have: "TACATI'S SOUL CORE OF AFFLICTION", market: "", avail: [], comp: []},
+    {file: "tzamoto-ferocity-for-uromoti-attenuation-no-stock", want: "TZAMOTO'S SOUL CORE OF FEROCITY", have: "UROMOTI'S SOUL CORE OF ATTENUATION", market: "", avail: [], comp: []},
+    {file: "uromoti-attenuation-for-tzamoto-ferocity-no-stock", want: "UROMOTI'S SOUL CORE OF ATTENUATION", have: "TZAMOTO'S SOUL CORE OF FEROCITY", market: "", avail: [], comp: []},
+    {file: "jiquani-automation-for-estazunti-convalescence-no-stock", want: "JIQUANI'S SOUL CORE OF AUTOMATION", have: "ESTAZUNTI'S SOUL CORE OF CONVALESCENCE", market: "", avail: [], comp: []},
+    {file: "estazunti-convalescence-for-jiquani-automation-no-stock", want: "ESTAZUNTI'S SOUL CORE OF CONVALESCENCE", have: "JIQUANI'S SOUL CORE OF AUTOMATION", market: "", avail: [], comp: []},
+    {file: "jiquani-malediction-for-jiquani-targeting-no-stock", want: "JIQUANI'S SOUL CORE OF MALEDICTION", have: "JIQUANI'S SOUL CORE OF TARGETING", market: "", avail: [], comp: []},
+    {file: "jiquani-targeting-for-jiquani-malediction-no-stock", want: "JIQUANI'S SOUL CORE OF TARGETING", have: "JIQUANI'S SOUL CORE OF MALEDICTION", market: "", avail: [], comp: []},
+    {file: "jiquani-rallying-for-jiquani-radiance-no-stock", want: "JIQUANI'S SOUL CORE OF RALLYING", have: "JIQUANI'S SOUL CORE OF RADIANCE", market: "", avail: [], comp: []},
+    {file: "jiquani-radiance-for-jiquani-rallying-no-stock", want: "JIQUANI'S SOUL CORE OF RADIANCE", have: "JIQUANI'S SOUL CORE OF RALLYING", market: "", avail: [], comp: []},
+    {file: "jiquani-severing-for-jiquani-rippling-no-stock", want: "JIQUANI'S SOUL CORE OF SEVERING", have: "JIQUANI'S SOUL CORE OF RIPPLING", market: "", avail: [], comp: []},
+    {file: "jiquani-rippling-for-jiquani-severing-no-stock", want: "JIQUANI'S SOUL CORE OF RIPPLING", have: "JIQUANI'S SOUL CORE OF SEVERING", market: "", avail: [], comp: []},
+    {file: "jiquani-quaking-for-jiquani-munitions-no-stock", want: "JIQUANI'S SOUL CORE OF QUAKING", have: "JIQUANI'S SOUL CORE OF MUNITIONS", market: "", avail: [], comp: []},
+    {file: "jiquani-munitions-for-jiquani-quaking-no-stock", want: "JIQUANI'S SOUL CORE OF MUNITIONS", have: "JIQUANI'S SOUL CORE OF QUAKING", market: "", avail: [], comp: []},
+    {file: "jiquani-snares-for-jiquani-abundance-no-stock", want: "JIQUANI'S SOUL CORE OF SNARES", have: "JIQUANI'S SOUL CORE OF ABUNDANCE", market: "", avail: [], comp: []},
+    {file: "jiquani-abundance-for-jiquani-snares-no-stock", want: "JIQUANI'S SOUL CORE OF ABUNDANCE", have: "JIQUANI'S SOUL CORE OF SNARES", market: "", avail: [], comp: []},
+    {file: "jiquani-squalls-for-jiquani-thundering-no-stock", want: "JIQUANI'S SOUL CORE OF SQUALLS", have: "JIQUANI'S SOUL CORE OF THUNDERING", market: "", avail: [], comp: []},
+    {file: "jiquani-thundering-for-jiquani-squalls-no-stock", want: "JIQUANI'S SOUL CORE OF THUNDERING", have: "JIQUANI'S SOUL CORE OF SQUALLS", market: "", avail: [], comp: []},
+    {file: "atziri-devotion-for-atziri-vitality-no-stock", want: "ATZIRI'S SOUL CORE OF DEVOTION", have: "ATZIRI'S SOUL CORE OF VITALITY", market: "", avail: [], comp: []},
+    {file: "atziri-vitality-for-atziri-devotion-no-stock", want: "ATZIRI'S SOUL CORE OF VITALITY", have: "ATZIRI'S SOUL CORE OF DEVOTION", market: "", avail: [], comp: []},
+    {file: "atziri-alacrity-for-atziri-inoculation-no-stock", want: "ATZIRI'S SOUL CORE OF ALACRITY", have: "ATZIRI'S SOUL CORE OF INOCULATION", market: "", avail: [], comp: []},
+    {file: "atziri-inoculation-for-atziri-alacrity-no-stock", want: "ATZIRI'S SOUL CORE OF INOCULATION", have: "ATZIRI'S SOUL CORE OF ALACRITY", market: "", avail: [], comp: []},
+    {file: "architect-for-crystallised-corruption-no-stock", want: "ARCHITECT'S ORB", have: "CRYSTALLISED CORRUPTION", market: "", avail: [], comp: []},
+    {file: "crystallised-corruption-for-architect-no-stock", want: "CRYSTALLISED CORRUPTION", have: "ARCHITECT'S ORB", market: "", avail: [], comp: []},
+    {file: "destabiliser-for-ancient-infuser-no-stock", want: "CORE DESTABILISER", have: "ANCIENT INFUSER", market: "", avail: [], comp: []},
+    {file: "ancient-infuser-for-destabiliser-no-stock", want: "ANCIENT INFUSER", have: "CORE DESTABILISER", market: "", avail: [], comp: []},
+    {file: "vaal-cultivation-for-yaomac-sacrifice-no-stock", want: "VAAL CULTIVATION ORB", have: "YAOMAC'S ORB OF SACRIFICE", market: "", avail: [], comp: []},
+    {file: "yaomac-sacrifice-for-vaal-cultivation-no-stock", want: "YAOMAC'S ORB OF SACRIFICE", have: "VAAL CULTIVATION ORB", market: "", avail: [], comp: []},
+    {file: "kopec-sacrifice-for-kamasa-sacrifice-no-stock", want: "KOPEC'S ORB OF SACRIFICE", have: "KAMASA'S ORB OF SACRIFICE", market: "", avail: [], comp: []},
+    {file: "kamasa-sacrifice-for-kopec-sacrifice-no-stock", want: "KAMASA'S ORB OF SACRIFICE", have: "KOPEC'S ORB OF SACRIFICE", market: "", avail: [], comp: []},
+    {file: "yugul-sacrifice-for-vaal-armourer-infuser-no-stock", want: "YUGUL'S ORB OF SACRIFICE", have: "VAAL ARMOURER'S INFUSER", market: "", avail: [], comp: []},
+    {file: "vaal-armourer-infuser-for-yugul-sacrifice-no-stock", want: "VAAL ARMOURER'S INFUSER", have: "YUGUL'S ORB OF SACRIFICE", market: "", avail: [], comp: []},
+    {file: "vaal-blacksmith-infuser-for-vaal-arcanist-infuser-no-stock", want: "VAAL BLACKSMITH'S INFUSER", have: "VAAL ARCANIST'S INFUSER", market: "", avail: [], comp: [["1:1", "15"]]},
+    {file: "vaal-arcanist-infuser-for-vaal-blacksmith-infuser", want: "VAAL ARCANIST'S INFUSER", have: "VAAL BLACKSMITH'S INFUSER", market: "1:1", avail: [["1:1", "15"]], comp: []},
+    {file: "vaal-catalysing-infuser-for-extraction-no-stock", want: "VAAL CATALYSING INFUSER", have: "ORB OF EXTRACTION", market: "", avail: [], comp: []},
+    {file: "extraction-for-vaal-catalysing-infuser-no-stock", want: "ORB OF EXTRACTION", have: "VAAL CATALYSING INFUSER", market: "", avail: [], comp: []},
+    {file: "vaal-siphoner-for-vaal-catalysing-infuser-no-stock", want: "VAAL SIPHONER", have: "VAAL CATALYSING INFUSER", market: "", avail: [], comp: []},
+    {file: "vaal-catalysing-infuser-for-vaal-siphoner-no-stock", want: "VAAL CATALYSING INFUSER", have: "VAAL SIPHONER", market: "", avail: [], comp: []},
+    {file: "guatelitzi-thesis-for-citaqualotl-thesis-no-stock", want: "GUATELITZI'S THESIS", have: "CITAQUALOTL'S THESIS", market: "", avail: [], comp: []},
+    {file: "citaqualotl-thesis-for-guatelitzi-thesis-no-stock", want: "CITAQUALOTL'S THESIS", have: "GUATELITZI'S THESIS", market: "", avail: [], comp: []},
+    {file: "jiquani-thesis-for-quipolatl-thesis-no-stock", want: "JIQUANI'S THESIS", have: "QUIPOLATL'S THESIS", market: "", avail: [], comp: []},
+    {file: "quipolatl-thesis-for-jiquani-thesis-no-stock", want: "QUIPOLATL'S THESIS", have: "JIQUANI'S THESIS", market: "", avail: [], comp: []}
 ]
 
 ScreenReaderGamepadTests := [["Item names, letter by letter, on all pictures", Test_Names],
+    ["Spaces and apostrophes between letters: a dim letter edge, small fonts, a word's last apostrophe", Test_NameGaps],
     ["NameFromLetters asks for a level or a name one letter from another", Test_NameFromLetters],
     ["ReadName: Item Not Set is no item, neither learned nor asked about", Test_ItemNotSet],
     ["An empty Item Not Set slot never matches one icon alone, so ReadName goes on to its letters", Test_EmptySlotGroup],
     ["The tier badge: II on a Greater orb, III on a Perfect one, none on the base orb", Test_Badges],
     ["Icon grids saved to a file and loaded back: the same grids; another stamp or a damaged file is ignored", Test_IconGridFile],
-    ["IconGroup's coarse step changes no group: the same as comparing every full grid, in both layouts", Test_CoarseSameGroups]]
+    ["IconGroup's coarse step changes no group: the same as comparing every full grid, in both layouts", Test_CoarseSameGroups],
+    ["Whole names drawn in Fontin SmallCaps: every group the picture leaves, named right or left to the letters", Test_PadDrawings]]
 for screen in Screens
     ScreenReaderGamepadTests.Push([screen.file ": numbers and both lists", Test_Numbers.Bind(screen)])
 for screen in Screens
@@ -648,6 +966,28 @@ Test_Names() {
             DllCall("DeleteObject", "ptr", frame)
     }
     Expect(wrong, "", "names read wrongly")
+}
+
+; Where ReadLine puts a space or an apostrophe (the controller pictures of 30 December): a gap in a word under the cut-off
+; but not dark (the H of HESTRA, its right edge dim: 5 wide, 3 empty), one 4 wide at 9 rows (the I of WILLPOWER), words
+; 4 apart in the smallest font (FEAR, whose letters are checked by Test_Names: here the spaces only), a space after an
+; apostrophe (ZAROKH'S); an apostrophe after a word's last letter (FENUMUS'), never a T's broken crossbar (TACATI'S
+; AFFLICTION); and the split H of THIRD at a higher cut-off losing to the whole one.
+Test_NameGaps() {
+    for side in [["thane-leld-spring-for-lady-hestra-winter-no-stock", "have", "LADY HESTRA'S RUNE OF WINTER"]
+        , ["greatwolf-willpower-for-craiceann-recovery-no-stock", "want", "THE GREATWOLF'S RUNE OF WILLPOWER"]
+        , ["zarokh-sekhema-for-temporalis", "want", "ZAROKH'S RELIQUARY KEY: SEKHEMA'S RESOLVE"]
+        , ["fenumus-agony-for-thane-girt-wildness-no-stock", "want", "FENUMUS' RUNE OF AGONY"]
+        , ["tacati-affliction-for-quipolatl-flow-no-stock", "want", "TACATI'S SOUL CORE OF AFFLICTION"]
+        , ["divine-for-sevira-signet", "have", "SEVIRA'S THIRD SIGNET"]
+        , ["ancient-despair-for-ancient-concentrated-fear-no-stock", "have", "x x x x"]] {
+        frame := LoadScreen(side[1])
+        try {
+            seen := ReadLetters(frame, BoxAt(side[2]), 1).text
+            Expect(InStr(side[3], "x") ? RegExReplace(seen, "[A-Z0-9]+", "x") : seen, side[3], side[1] " " side[2])
+        } finally
+            DllCall("DeleteObject", "ptr", frame)
+    }
 }
 
 ; What ReadName does with a reading of a name it has never seen (no print matched). The readings are typed, so no
@@ -739,6 +1079,41 @@ Covered(screen, side) {
             if (name = side)
                 return true
     return false
+}
+
+; Every side of the controller pictures whose item picture leaves several names (levels aside: the letters read them; not
+; covered, not Item Not Set): the whole name compared with the group's names drawn as this layout shows them
+; (NameByDrawing with pad, GamepadNames.png) is the right name, or none, never another; and none is refused. Thane
+; Myrk's Rune of Summer needs its band drawn at 18.375, not 18.25 (its M and Y one pixel wider there): drawn at 18.25,
+; it was refused on all 4 of its sides.
+Test_PadDrawings() {
+    UseContent()
+    wrong := "", missed := "", named := 0
+    for screen in Screens {
+        frame := LoadScreen(screen.file)
+        try
+            for side in [["want", screen.want], ["have", screen.have]] {
+                if (side[2] = "ITEM NOT SET" || Covered(screen, side[1]))
+                    continue
+                box := BoxAt(side[1]), group := IconGroup(frame, IconBox(box, IconOffsets["gamepad"], 1)), right := ""
+                for name in group
+                    if (NameKey(name) = NameKey(side[2]))
+                        right := name
+                if (group.Length < 2 || HasLevel(right))
+                    continue
+                name := NameByDrawing(frame, box, group, 1, true)
+                if (name != "" && name != right)
+                    wrong .= " [" screen.file " " side[1] ": " name "]"
+                else if (name = "")
+                    missed .= " [" screen.file " " side[1] ": " right "]"
+                named += name = right
+            }
+        finally
+            DllCall("DeleteObject", "ptr", frame)
+    }
+    Expect(wrong, "", "named wrongly")
+    Expect(missed, "", "right names refused")
+    ExpectTrue(named > 100, "named by the drawings (" named ")")
 }
 
 ; IconGrids keeps the grids in Content\Grids.bin between sessions: loaded back, they are the grids built, byte for

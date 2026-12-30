@@ -14,8 +14,8 @@ inside `src/` changes the user's folder too.
 ## Sub-packages
 
 - **`Lib/`** — the app's code, file by file (see `Lib/AGENTS.md`).
-- **`Content/`** — `Build-Content.ahk`, the app icon, and the git-ignored item list and icons it builds (see
-  `Content/AGENTS.md`).
+- **`Content/`** — `Build-Content.ahk`, the app icon, and the git-ignored item list and icons it builds;
+  `Build-KeyNames.ahk`, which draws the item names for the screen reader again (see `Content/AGENTS.md`).
 
 ## `PoE2-CX-Optimizer.ahk`
 
@@ -87,7 +87,7 @@ Written next to the main script; git-ignored under `/src/` in `.gitignore`.
 
 | File | Content |
 |---|---|
-| `PoE2-CX-Optimizer.ini` | `[Settings]` (by hand), `[Options]` (remembered choices), `[Window] Pos`, `[Content] League`, `[Rates]` (8 fields each, as `SaveRate` writes them; other lines are skipped), `[Names]`, `[LeagueStart]`, calibration per window size (`[1920x1080]` …); PascalCase names |
+| `PoE2-CX-Optimizer.ini` | `[Settings]` (by hand), `[Options]` (remembered choices), `[Window] Pos`, `[Content] League`, `[Rates]` (8 fields each, as `SaveRate` writes them; other lines are skipped), `[Names]`, `[LeagueStart]`, calibration per window size (`[1920x1080]` …: the controller layout's boxes under their names, the keyboard-and-mouse layout's as `Key…`); PascalCase names |
 | `PoE2-CX-Optimizer-Excluded.txt` | excluded rates, one `give\|get` per line (too many for the `.ini`) |
 | `PoE2-CX-Optimizer-API.txt` | the last fetched hour |
 | `PoE2-CX-Optimizer-Debug.png` | the last capture that could not be read |

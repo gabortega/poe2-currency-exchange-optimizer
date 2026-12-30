@@ -7,8 +7,8 @@
 | Operating system | Windows, 64-bit |
 | [AutoHotkey](https://www.autohotkey.com/) | Version 2 (not needed for the compiled `.exe`) |
 | Path of Exile 2 | **Windowed Fullscreen** mode |
-| Game interface | Either layout of the Currency Exchange, for screen reading: controller (gamepad), or keyboard and mouse (see [The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)) |
-| Screen | 16:9. The screen positions were measured at 1920×1080 and are scaled to other 16:9 sizes. Other shapes need **Calibrate**, which covers the controller layout only (see [Usage](usage.md#calibration)) |
+| Game interface | Either layout of the Currency Exchange, for screen reading: controller (gamepad) or keyboard and mouse (see [The controller layout](screen-reader.md#the-controller-layout) and [The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)) |
+| Monitor resolution | 16:9. The screen positions were measured at 1920×1080 and are scaled to other 16:9 sizes. Other shapes need **Calibrate**, in either layout (see [Usage](usage.md#calibration)) |
 | Internet connection | Needed on the first start, for the item list and the icons |
 | The C parts, from the scripts | `Lib/Match.dll` (always) and `Lib/Screen/Pixels.dll`, `Names.dll`, `Numbers.dll` (for screen reading), all built once with `Build-DLLs.cmd` at the repository's root, which needs Visual Studio's free C++ build tools. The compiled version comes with them |
 
@@ -68,7 +68,9 @@ The tool is the `src/` folder of the repository. The folder can go anywhere, but
 PoE2-CX-Optimizer.ahk   ← the script to start
 Lib/                    Core, Api, History, Routing, UI, Icons, Match.dll (required),
                         Screen (optional, with its Pixels.dll, Names.dll and Numbers.dll)
-Content/                App.ico, Build-Content.ahk
+Content/                App.ico, Build-Content.ahk and Build-KeyNames.ahk; KeyboardNames.png and KeyboardNames.txt,
+                        the item names drawn for the keyboard-and-mouse layout, and GamepadNames.png and
+                        GamepadNames.txt, for the controller layout
 ```
 
 The tool saves its data in the same folder (see [Settings and saved data](configuration.md#saved-data)). Copying a new

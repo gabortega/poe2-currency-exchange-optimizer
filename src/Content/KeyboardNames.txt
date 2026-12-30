@@ -1,0 +1,731 @@
+; KeyboardNames.png: item names drawn as the keyboard-and-mouse layout shows them (Content\Build-KeyNames.ahk),
+; in Fontin Regular: a font by Jos Buivenga (exljbris) -> www.exljbris.com.
+; One line a drawing: x,y,w,h in the picture, then the name.
+0,0,109,22	Adaptive Alloy
+109,0,130,22	Adaptive Catalyst
+239,0,89,21	Adept Rune
+328,0,100,18	Ahn's Citadel
+428,0,116,18	Ailith's Chimes
+544,0,110,22	Aldur's Legacy
+654,0,94,22	Aldur's Saga
+748,0,142,18	Altered Collarbone
+890,0,131,18	Amanamu's Gaze
+0,22,134,18	Amanamu's Tithe
+134,22,166,41	An Audience with the King
+300,22,146,18	Ancient Collarbone
+446,22,165,40	Ancient Concentrated Liquid Fear
+611,22,139,35	Ancient Concentrated Liquid Isolation
+750,22,139,35	Ancient Concentrated Liquid Suffering
+889,22,107,40	Ancient Crisis Fragment
+0,63,171,37	Ancient Diluted Liquid Greed
+171,63,171,37	Ancient Diluted Liquid Guilt
+342,63,171,37	Ancient Diluted Liquid Ire
+513,63,118,18	Ancient Infuser
+631,63,129,20	Ancient Jawbone
+760,63,112,40	Ancient Liquid Despair
+872,63,112,41	Ancient Liquid Disgust
+0,104,151,22	Ancient Liquid Envy
+151,104,112,37	Ancient Liquid Paranoia
+263,104,165,40	Ancient Potent Liquid Contempt
+428,104,165,41	Ancient Potent Liquid Ferocity
+593,104,155,39	Ancient Potent Liquid Melancholy
+748,104,90,18	Ancient Rib
+838,104,124,41	Ancient Rune of Animosity
+0,145,124,37	Ancient Rune of Blades
+124,145,124,37	Ancient Rune of Control
+248,145,171,22	Ancient Rune of Decay
+419,145,124,37	Ancient Rune of Detonation
+543,145,124,41	Ancient Rune of Discovery
+667,145,124,41	Ancient Rune of Dueling
+791,145,124,37	Ancient Rune of Extraction
+0,186,124,37	Ancient Rune of Mechanism
+124,186,124,37	Ancient Rune of Prowess
+248,186,124,37	Ancient Rune of Retaliation
+372,186,124,41	Ancient Rune of Shattering
+496,186,124,40	Ancient Rune of Splinters
+620,186,124,37	Ancient Rune of Witchcraft
+744,186,152,37	Ancient Rune of the Horde
+0,227,152,37	Ancient Rune of the Titan
+152,227,111,18	Arakaali's Lust
+263,227,130,22	Arbiter's Ignition
+393,227,115,18	Arbiter's Reach
+508,227,128,18	Arcanist's Etcher
+636,227,115,18	Architect's Orb
+751,227,106,21	Arjun's Medal
+857,227,133,21	Armourer's Scrap
+0,264,108,18	Artificer's Orb
+108,264,123,18	Artificer's Shard
+231,264,135,22	Astrid's Creativity
+366,264,154,22	Atalui's Bloodletting
+520,264,159,37	Atmohua's Soul Core of Retreat
+679,264,106,18	Atziri's Allure
+785,264,153,18	Atziri's Communion
+0,301,143,21	Atziri's Impatience
+143,301,152,41	Atziri's Soul Core of Alacrity
+295,301,152,37	Atziri's Soul Core of Devotion
+447,301,152,37	Atziri's Soul Core of Inoculation
+599,301,152,41	Atziri's Soul Core of Vitality
+751,301,83,18	Auric Gold
+834,301,163,22	Azmeri Reliquary Key
+0,342,58,18	Bat Idol
+58,342,67,18	Bear Idol
+125,342,127,22	Betrayal of Aldur
+252,342,151,22	Bhatair's Vengeance
+403,342,97,37	Blacksmith's Whetstone
+500,342,93,22	Blazing Flux
+593,342,152,18	Bloodbound Essence
+745,342,131,18	Bloodvial of Eldra
+0,379,149,18	Bloodvial of Komaki
+149,379,141,18	Bloodvial of Rithva
+290,379,138,18	Bloodvial of Sevira
+428,379,68,18	Boar Idol
+496,379,81,22	Body Rune
+577,379,116,21	Breach Splinter
+693,379,112,18	Breachlord Sac
+805,379,168,22	Breachlord's Amalgam
+0,401,125,18	Breachlord's Rift
+125,401,93,18	Breachstone
+218,401,116,18	Breath of Aldur
+334,401,99,18	Brutus' Brain
+433,401,146,22	Cadigan's Epiphany
+579,401,150,18	Call of the Shadows
+729,401,133,22	Carapace Catalyst
+862,401,123,22	Carved Cunning
+0,423,116,22	Carved Majesty
+116,423,123,18	Carved Mischief
+239,423,121,22	Carved Tenacity
+360,423,60,18	Cat Idol
+420,423,132,18	Catha's Brilliance
+552,423,108,22	Celestial Alloy
+660,423,105,18	Chance Shard
+765,423,80,18	Chaos Orb
+845,423,115,22	Charging Rune
+0,445,137,22	Chayula's Catalyst
+137,445,99,22	Chilling Flux
+236,445,165,37	Cholotl's Soul Core of War
+401,445,136,18	Cirel's Cultivation
+537,445,164,35	Citaqualotl's Soul Core of Foulness
+701,445,147,21	Citaqualotl's Thesis
+848,445,154,37	Concentrated Liquid Fear
+0,482,154,37	Concentrated Liquid Isolation
+154,482,154,41	Concentrated Liquid Suffering
+308,482,129,18	Core Destabiliser
+437,482,170,41	Countess Seske's Rune of Archery
+607,482,139,37	Courtesan Mannan's Rune of Cruelty
+746,482,109,22	Cowardly Fate
+855,482,111,22	Crackling Flux
+0,523,152,41	Craiceann's Rune of Recovery
+152,523,152,41	Craiceann's Rune of Warding
+304,523,102,17	Crimson Iron
+406,523,88,21	Cryptic Key
+494,523,89,40	Crystallised Corruption
+583,523,109,22	Cyclonic Alloy
+692,523,130,18	Daresso's Passion
+822,523,101,40	Darktongue's Reproach
+923,523,87,22	Deadly Fate
+0,564,93,16	Desert Rune
+93,564,107,18	Dialla's Desire
+200,564,156,21	Diluted Liquid Greed
+356,564,150,21	Diluted Liquid Guilt
+506,564,133,21	Diluted Liquid Ire
+639,564,82,18	Divine Orb
+721,564,135,22	Doedre's Undoing
+856,564,121,21	Dominus' Grasp
+0,586,131,18	Einhar's Beastrite
+131,586,136,21	Emergent Instinct
+267,586,154,22	Emergent Possibility
+421,586,155,21	Emergent Protection
+576,586,129,21	Emergent Vigour
+705,586,124,22	Eonyr's Thunder
+829,586,102,22	Esh's Catalyst
+0,608,105,18	Esh's Prowess
+105,608,110,18	Esh's Radiance
+215,608,147,18	Essence of Abrasion
+362,608,140,22	Essence of Alacrity
+502,608,125,18	Essence of Battle
+627,608,159,18	Essence of Command
+786,608,148,18	Essence of Delirium
+0,630,157,22	Essence of Electricity
+157,630,104,37	Essence of Enhancement
+261,630,134,18	Essence of Flames
+395,630,163,22	Essence of Grounding
+558,630,125,18	Essence of Haste
+683,630,135,18	Essence of Horror
+818,630,145,22	Essence of Hysteria
+0,667,104,18	Essence of Ice
+104,667,142,22	Essence of Insanity
+246,667,157,18	Essence of Insulation
+403,667,152,21	Essence of Opulence
+555,667,117,18	Essence of Ruin
+672,667,140,22	Essence of Seeking
+812,667,138,22	Essence of Sorcery
+0,689,148,22	Essence of Thawing
+148,689,153,22	Essence of the Abyss
+301,689,147,22	Essence of the Body
+448,689,161,18	Essence of the Breach
+609,689,166,18	Essence of the Infinite
+775,689,151,18	Essence of the Mind
+0,711,107,41	Essence of the Sanguar
+107,711,150,32	Estazunti's Soul Core of Convalescence
+257,711,94,18	Eternal Gold
+351,711,87,18	Exalted Orb
+438,711,158,21	Exceptional Verisium
+596,711,116,22	Expansive Alloy
+712,711,147,22	Expedition Logbook
+0,752,167,22	Faded Crisis Fragment
+167,752,168,18	Farrul's Rune of Grace
+335,752,151,37	Farrul's Rune of the Chase
+486,752,150,37	Farrul's Rune of the Hunt
+636,752,139,41	Fenumus' Rune of Agony
+775,752,138,41	Fenumus' Rune of Draining
+0,793,138,41	Fenumus' Rune of Spinning
+138,793,104,22	Flesh Catalyst
+242,793,60,18	Fox Idol
+302,793,113,22	Fracturing Orb
+415,793,148,18	Garukhan's Resolve
+563,793,141,18	Gemcutter's Prism
+704,793,97,18	Glacial Rune
+801,793,159,18	Glassblower's Bauble
+0,834,149,18	Gnawed Collarbone
+149,834,132,20	Gnawed Jawbone
+281,834,93,18	Gnawed Rib
+374,834,149,21	Greater Adept Rune
+523,834,142,22	Greater Body Rune
+665,834,140,18	Greater Chaos Orb
+805,834,132,37	Greater Charging Rune
+0,871,154,16	Greater Desert Rune
+154,871,140,37	Greater Essence of Abrasion
+294,871,140,41	Greater Essence of Alacrity
+434,871,140,37	Greater Essence of Battle
+574,871,140,37	Greater Essence of Command
+714,871,140,41	Greater Essence of Electricity
+854,871,140,37	Greater Essence of Enhancement
+0,912,140,37	Greater Essence of Flames
+140,912,140,41	Greater Essence of Grounding
+280,912,140,37	Greater Essence of Haste
+420,912,165,18	Greater Essence of Ice
+585,912,140,37	Greater Essence of Insulation
+725,912,140,40	Greater Essence of Opulence
+865,912,140,37	Greater Essence of Ruin
+0,953,140,41	Greater Essence of Seeking
+140,953,140,41	Greater Essence of Sorcery
+280,953,140,41	Greater Essence of Thawing
+420,953,168,41	Greater Essence of the Body
+588,953,168,37	Greater Essence of the Infinite
+756,953,168,37	Greater Essence of the Mind
+0,994,148,18	Greater Exalted Orb
+148,994,157,18	Greater Glacial Rune
+305,994,144,36	Greater Inspiration Rune
+449,994,138,17	Greater Iron Rune
+587,994,167,20	Greater Jeweller's Orb
+754,994,146,18	Greater Mind Rune
+900,994,111,41	Greater Orb of Augmentation
+0,1035,113,37	Greater Orb of Transmutation
+113,1035,162,18	Greater Rebirth Rune
+275,1035,136,22	Greater Regal Orb
+411,1035,162,18	Greater Resolve Rune
+573,1035,158,18	Greater Robust Rune
+731,1035,122,41	Greater Rune of Alacrity
+853,1035,122,40	Greater Rune of Leadership
+0,1076,122,41	Greater Rune of Nobility
+122,1076,122,41	Greater Rune of Tithing
+244,1076,148,17	Greater Stone Rune
+392,1076,152,17	Greater Storm Rune
+544,1076,153,17	Greater Vision Rune
+697,1076,146,18	Greater Ward Rune
+843,1076,128,18	Greatwolf's Bane
+0,1117,153,18	Guatelitzi's Ablation
+153,1117,153,35	Guatelitzi's Soul Core of Endurance
+306,1117,138,18	Guatelitzi's Thesis
+444,1117,79,18	Hawk Idol
+523,1117,160,22	Hayoxi's Fulmination
+683,1117,155,38	Hayoxi's Soul Core of Heatproofing
+838,1117,128,22	Head of the King
+0,1155,148,32	Hedgewitch Assandra's Rune of Wisdom
+148,1155,119,22	Helbrym's Hide
+267,1155,120,18	Her Declaration
+387,1155,122,18	Hinekora's Lock
+509,1155,99,22	Hyrri's Draw
+608,1155,90,18	Idol of Alira
+698,1155,102,18	Idol of Eeshta
+800,1155,93,22	Idol of Egrin
+893,1155,105,18	Idol of Eramir
+0,1187,104,18	Idol of Greust
+104,1187,96,18	Idol of Grold
+200,1187,108,22	Idol of Kraityn
+308,1187,123,18	Idol of Maxarius
+431,1187,83,18	Idol of Oak
+514,1187,119,18	Idol of Ralakesh
+633,1187,82,18	Idol of Silk
+715,1187,104,18	Idol of Sirrius
+819,1187,131,18	Idol of Thruldana
+0,1209,98,18	Idol of Yeena
+98,1209,135,22	Idol of the Martyr
+233,1209,146,18	Idol of the Pharisee
+379,1209,160,22	Idol of the Sycophant
+539,1209,113,18	Incurable Hide
+652,1209,163,18	Innocence's Ambition
+815,1209,127,20	Inspiration Rune
+0,1231,88,18	Ire of Aldur
+88,1231,77,17	Iron Rune
+165,1231,127,18	Ixchel's Torment
+292,1231,165,37	Jiquani's Soul Core of Abundance
+457,1231,165,37	Jiquani's Soul Core of Automation
+622,1231,165,37	Jiquani's Soul Core of Malediction
+787,1231,165,37	Jiquani's Soul Core of Munitions
+0,1268,165,41	Jiquani's Soul Core of Quaking
+165,1268,165,37	Jiquani's Soul Core of Radiance
+330,1268,165,41	Jiquani's Soul Core of Rallying
+495,1268,165,41	Jiquani's Soul Core of Rippling
+660,1268,165,41	Jiquani's Soul Core of Severing
+825,1268,165,37	Jiquani's Soul Core of Snares
+0,1309,165,40	Jiquani's Soul Core of Squalls
+165,1309,165,41	Jiquani's Soul Core of Targeting
+330,1309,165,41	Jiquani's Soul Core of Thundering
+495,1309,120,21	Jiquani's Thesis
+615,1309,138,18	Kalisa's Crescendo
+753,1309,122,37	Kamasa's Orb of Sacrifice
+875,1309,125,18	Kaom's Madness
+0,1350,104,18	Katla's Gloom
+104,1350,162,21	Khatal's Rejuvenation
+266,1350,89,18	Kolr's Hunt
+355,1350,110,37	Kopec's Orb of Sacrifice
+465,1350,157,18	Kulemak's Dominion
+622,1350,155,18	Kulemak's Invitation
+777,1350,103,22	Kurgal's Gaze
+880,1350,108,22	Kurgal's Leash
+0,1387,165,37	Lady Hestra's Rune of Winter
+165,1387,138,21	Lesser Adept Rune
+303,1387,131,22	Lesser Body Rune
+434,1387,164,22	Lesser Charging Rune
+598,1387,143,17	Lesser Desert Rune
+741,1387,130,37	Lesser Essence of Abrasion
+871,1387,130,41	Lesser Essence of Alacrity
+0,1428,129,37	Lesser Essence of Battle
+129,1428,130,37	Lesser Essence of Command
+259,1428,129,41	Lesser Essence of Electricity
+388,1428,129,37	Lesser Essence of Enhancement
+517,1428,129,37	Lesser Essence of Flames
+646,1428,130,41	Lesser Essence of Grounding
+776,1428,129,37	Lesser Essence of Haste
+0,1469,154,18	Lesser Essence of Ice
+154,1469,129,37	Lesser Essence of Insulation
+283,1469,130,40	Lesser Essence of Opulence
+413,1469,167,18	Lesser Essence of Ruin
+580,1469,129,41	Lesser Essence of Seeking
+709,1469,129,41	Lesser Essence of Sorcery
+838,1469,130,41	Lesser Essence of Thawing
+0,1510,157,41	Lesser Essence of the Body
+157,1510,157,37	Lesser Essence of the Infinite
+314,1510,157,37	Lesser Essence of the Mind
+471,1510,146,18	Lesser Glacial Rune
+617,1510,133,36	Lesser Inspiration Rune
+750,1510,127,17	Lesser Iron Rune
+0,1551,156,20	Lesser Jeweller's Orb
+156,1551,135,18	Lesser Mind Rune
+291,1551,151,18	Lesser Rebirth Rune
+442,1551,151,18	Lesser Resolve Rune
+593,1551,147,18	Lesser Robust Rune
+740,1551,137,17	Lesser Stone Rune
+877,1551,141,17	Lesser Storm Rune
+0,1571,142,17	Lesser Vision Rune
+142,1571,135,18	Lesser Ward Rune
+277,1571,109,21	Liquid Despair
+386,1571,109,22	Liquid Disgust
+495,1571,88,22	Liquid Envy
+583,1571,118,21	Liquid Paranoia
+701,1571,120,21	Liquid Verisium
+821,1571,111,18	Lundara's Gale
+0,1593,99,18	Mark of Silas
+99,1593,136,18	Masterwork Rune
+235,1593,163,37	Medved's Crest of the Circle
+398,1593,126,22	Medved's Felling
+524,1593,109,22	Medved's Saga
+633,1593,136,22	Medved's Tending
+769,1593,129,22	Meginord's Pride
+898,1593,85,18	Mind Rune
+0,1630,142,18	Mirror of Kalandra
+142,1630,147,22	Morgana's Tempest
+289,1630,94,22	Mystic Alloy
+383,1630,141,22	Mórrigan's Insight
+524,1630,130,22	Necrotic Catalyst
+654,1630,117,22	Neural Catalyst
+771,1630,120,22	Ngamahu's Fire
+891,1630,92,18	Oisín's Oath
+0,1652,147,18	Olroth's Conviction
+147,1652,154,37	Olroth's Crest of the Sun
+301,1652,119,18	Olroth's Hubris
+420,1652,169,22	Olroth's Reliquary Key
+589,1652,101,22	Olroth's Saga
+690,1652,125,37	Omen of Abyssal Echoes
+815,1652,168,18	Omen of Amelioration
+0,1689,145,41	Omen of Answered Prayers
+145,1689,141,22	Omen of Bartering
+286,1689,148,37	Omen of Catalysing Exaltation
+434,1689,126,18	Omen of Chance
+560,1689,128,37	Omen of Chaotic Effectiveness
+688,1689,128,37	Omen of Chaotic Monsters
+816,1689,128,41	Omen of Chaotic Quantity
+0,1730,128,41	Omen of Chaotic Rarity
+128,1730,153,21	Omen of Corruption
+281,1730,124,41	Omen of Dextral Alchemy
+405,1730,124,37	Omen of Dextral Annulment
+529,1730,124,37	Omen of Dextral Coronation
+653,1730,124,41	Omen of Dextral Crystallisation
+777,1730,124,37	Omen of Dextral Erasure
+0,1771,124,37	Omen of Dextral Exaltation
+124,1771,124,41	Omen of Dextral Necromancy
+248,1771,144,22	Omen of Gambling
+392,1771,127,37	Omen of Greater Annulment
+519,1771,127,37	Omen of Greater Exaltation
+646,1771,171,35	Omen of Homogenising Coronation
+817,1771,171,35	Omen of Homogenising Exaltation
+0,1812,110,22	Omen of Light
+110,1812,162,18	Omen of Putrefaction
+272,1812,166,18	Omen of Refreshment
+438,1812,120,37	Omen of Reinforcements
+558,1812,157,22	Omen of Resurgence
+715,1812,104,37	Omen of Sanctification
+819,1812,117,40	Omen of Secret Compartments
+0,1852,132,41	Omen of Sinistral Alchemy
+132,1852,132,37	Omen of Sinistral Annulment
+264,1852,132,37	Omen of Sinistral Coronation
+396,1852,132,41	Omen of Sinistral Crystallisation
+528,1852,132,37	Omen of Sinistral Erasure
+660,1852,132,37	Omen of Sinistral Exaltation
+792,1852,132,41	Omen of Sinistral Necromancy
+0,1893,143,22	Omen of Whittling
+143,1893,165,18	Omen of the Ancients
+308,1893,101,37	Omen of the Blackblooded
+409,1893,154,18	Omen of the Blessed
+563,1893,140,18	Omen of the Hunt
+703,1893,139,22	Omen of the Liege
+842,1893,96,41	Omen of the Sovereign
+0,1934,161,37	Opiloti's Soul Core of Assault
+161,1934,119,22	Orb of Alchemy
+280,1934,139,18	Orb of Annulment
+419,1934,160,22	Orb of Augmentation
+579,1934,109,18	Orb of Chance
+688,1934,129,18	Orb of Extraction
+817,1934,164,18	Orb of Transmutation
+0,1971,90,21	Origin Core
+90,1971,103,22	Origin Cradle
+193,1971,97,22	Origin Spark
+290,1971,66,18	Owl Idol
+356,1971,55,18	Ox Idol
+411,1971,93,18	Panther Idol
+504,1971,108,21	Paquate's Pact
+612,1971,123,18	Passion of Aldur
+735,1971,144,21	Perfect Adept Rune
+879,1971,137,22	Perfect Body Rune
+0,1993,135,18	Perfect Chaos Orb
+135,1993,170,22	Perfect Charging Rune
+305,1993,149,18	Perfect Desert Rune
+454,1993,136,37	Perfect Essence of Abrasion
+590,1993,136,41	Perfect Essence of Alacrity
+726,1993,135,37	Perfect Essence of Battle
+861,1993,136,37	Perfect Essence of Command
+0,2034,135,41	Perfect Essence of Electricity
+135,2034,135,37	Perfect Essence of Enhancement
+270,2034,135,37	Perfect Essence of Flames
+405,2034,136,41	Perfect Essence of Grounding
+541,2034,135,37	Perfect Essence of Haste
+676,2034,160,18	Perfect Essence of Ice
+836,2034,135,37	Perfect Essence of Insulation
+0,2075,136,40	Perfect Essence of Opulence
+136,2075,135,37	Perfect Essence of Ruin
+271,2075,135,41	Perfect Essence of Seeking
+406,2075,135,41	Perfect Essence of Sorcery
+541,2075,136,41	Perfect Essence of Thawing
+677,2075,163,41	Perfect Essence of the Body
+840,2075,163,37	Perfect Essence of the Infinite
+0,2116,163,37	Perfect Essence of the Mind
+163,2116,143,18	Perfect Exalted Orb
+306,2116,90,18	Perfect Flux
+396,2116,152,18	Perfect Glacial Rune
+548,2116,139,37	Perfect Inspiration Rune
+687,2116,133,18	Perfect Iron Rune
+820,2116,162,20	Perfect Jeweller's Orb
+0,2153,141,18	Perfect Mind Rune
+141,2153,109,41	Perfect Orb of Augmentation
+250,2153,113,37	Perfect Orb of Transmutation
+363,2153,157,18	Perfect Rebirth Rune
+520,2153,131,22	Perfect Regal Orb
+651,2153,157,18	Perfect Resolve Rune
+808,2153,153,18	Perfect Robust Rune
+0,2194,143,18	Perfect Stone Rune
+143,2194,147,18	Perfect Storm Rune
+290,2194,148,18	Perfect Vision Rune
+438,2194,141,18	Perfect Ward Rune
+579,2194,103,40	Potent Liquid Contempt
+682,2194,166,22	Potent Liquid Ferocity
+848,2194,102,41	Potent Liquid Melancholy
+0,2235,159,18	Preserved Collarbone
+159,2235,143,18	Preserved Cranium
+302,2235,142,20	Preserved Jawbone
+444,2235,103,18	Preserved Rib
+547,2235,150,18	Preserved Vertebrae
+697,2235,93,18	Primate Idol
+790,2235,115,22	Prismatic Alloy
+905,2235,119,22	Protective Alloy
+0,2257,152,21	Prototype Seventeen
+152,2257,159,37	Quipolatl's Soul Core of Flow
+311,2257,134,21	Quipolatl's Thesis
+445,2257,82,18	Rabbit Idol
+527,2257,109,18	Rakiata's Flow
+636,2257,114,18	Ratha's Assault
+750,2257,136,18	Raven's Reflection
+0,2294,162,18	Raven-Touched Shard
+162,2294,121,18	Raw Bloodstone
+283,2294,115,22	Reaver Catalyst
+398,2294,101,18	Rebirth Rune
+499,2294,127,41	Refined Adaptive Catalyst
+626,2294,130,41	Refined Carapace Catalyst
+756,2294,134,41	Refined Chayula's Catalyst
+0,2335,162,22	Refined Esh's Catalyst
+162,2335,164,22	Refined Flesh Catalyst
+326,2335,128,41	Refined Necrotic Catalyst
+454,2335,114,41	Refined Neural Catalyst
+568,2335,113,41	Refined Reaver Catalyst
+681,2335,120,41	Refined Sibilant Catalyst
+801,2335,137,41	Refined Skittering Catalyst
+0,2376,161,22	Refined Tul's Catalyst
+161,2376,148,41	Refined Uul-Netol's Catalyst
+309,2376,112,41	Refined Xoph's Catalyst
+421,2376,75,22	Regal Orb
+496,2376,90,22	Regal Shard
+586,2376,101,18	Resolve Rune
+687,2376,142,18	Revered Starlit Ore
+829,2376,138,22	Rigwald's Ferocity
+0,2417,153,41	Ritualistic Reliquary Key
+153,2417,97,18	Robust Rune
+250,2417,133,21	Romira's Requital
+383,2417,168,18	Rune of Accumulation
+551,2417,168,18	Rune of Confrontation
+719,2417,153,22	Rune of Consistency
+0,2458,157,18	Rune of Culmination
+157,2458,156,18	Rune of Foundations
+313,2458,139,18	Rune of Liberation
+452,2458,108,18	Rune of Reach
+560,2458,125,18	Rune of Renown
+685,2458,148,18	Rune of Vital Flame
+833,2458,118,22	Rune of Vitality
+0,2480,154,18	Rune of the Blossom
+154,2480,133,18	Rune of the Hunt
+287,2480,136,18	Rune of the Prism
+423,2480,88,22	Runic Alloy
+511,2480,102,18	Sacred Bloom
+613,2480,88,22	Sanguar Oil
+701,2480,107,21	Sanguar Resin
+808,2480,119,22	Sanguar Thread
+0,2502,106,21	Sanguine Iron
+106,2502,137,37	Saqawal's Rune of Erosion
+243,2502,137,41	Saqawal's Rune of Memory
+380,2502,165,41	Saqawal's Rune of the Sky
+545,2502,93,18	Scarlet Hide
+638,2502,128,18	Scroll of Wisdom
+766,2502,111,21	Seraph's Heart
+877,2502,119,21	Serle's Triumph
+0,2543,128,18	Sevira's Devotion
+128,2543,147,22	Sevira's First Signet
+275,2543,112,18	Sevira's Malice
+387,2543,166,22	Sevira's Second Signet
+553,2543,154,22	Sevira's Third Signet
+707,2543,151,18	Shattered Triskelion
+858,2543,122,22	Sibilant Catalyst
+0,2565,102,22	Silas' Hunger
+102,2565,93,18	Simulacrum
+195,2565,157,21	Simulacrum Splinter
+352,2565,97,18	Sin's Lament
+449,2565,115,21	Sione's Temper
+564,2565,139,22	Skittering Catalyst
+703,2565,78,18	Snake Idol
+781,2565,105,21	Solerai's Spite
+0,2587,166,18	Soul Core of Atmohua
+166,2587,149,21	Soul Core of Azcapa
+315,2587,151,18	Soul Core of Cholotl
+466,2587,95,40	Soul Core of Citaqualotl
+561,2587,149,21	Soul Core of Jiquani
+710,2587,147,21	Soul Core of Opiloti
+857,2587,166,18	Soul Core of Puhuarte
+0,2627,165,21	Soul Core of Quipolatl
+165,2627,141,18	Soul Core of Tacati
+306,2627,145,18	Soul Core of Ticaba
+451,2627,95,40	Soul Core of Topotante
+546,2627,162,18	Soul Core of Tzamoto
+708,2627,153,18	Soul Core of Vizoma
+861,2627,141,21	Soul Core of Xopec
+0,2667,138,18	Soul Core of Zalatl
+138,2667,149,21	Soul Core of Zantipi
+287,2667,117,22	Sovereign Alloy
+404,2667,110,21	Sovereign Iron
+514,2667,66,22	Stag Idol
+580,2667,79,18	Starlit Ore
+659,2667,72,18	Stoat Idol
+731,2667,87,17	Stone Rune
+818,2667,91,17	Storm Rune
+0,2689,117,22	Styrn's Ferocity
+117,2689,130,22	Styrn's Mountain
+247,2689,83,22	Swift Alloy
+330,2689,84,18	Tacati's Ire
+414,2689,155,37	Tacati's Soul Core of Affliction
+569,2689,167,41	Tangmazu's Reliquary Key
+736,2689,160,22	Tangmazu's Thurible
+0,2730,129,22	Tasalio's Rhythm
+129,2730,138,22	Tawhoa's Tending
+267,2730,105,18	Tecrod's Gaze
+372,2730,131,22	Tecrod's Revenge
+503,2730,157,37	Thane Girt's Rune of Wildness
+660,2730,129,41	Thane Grannell's Rune of Mastery
+789,2730,158,41	Thane Leld's Rune of Spring
+0,2771,167,37	Thane Myrk's Rune of Summer
+167,2771,145,40	Thaumaturgic Flux (Level 10)
+312,2771,145,40	Thaumaturgic Flux (Level 11)
+457,2771,145,40	Thaumaturgic Flux (Level 12)
+602,2771,145,40	Thaumaturgic Flux (Level 13)
+747,2771,145,40	Thaumaturgic Flux (Level 14)
+0,2811,145,40	Thaumaturgic Flux (Level 15)
+145,2811,145,40	Thaumaturgic Flux (Level 16)
+290,2811,145,40	Thaumaturgic Flux (Level 17)
+435,2811,145,40	Thaumaturgic Flux (Level 18)
+580,2811,145,40	Thaumaturgic Flux (Level 19)
+725,2811,145,40	Thaumaturgic Flux (Level 20)
+870,2811,145,40	Thaumaturgic Flux (Level 5)
+0,2851,145,40	Thaumaturgic Flux (Level 6)
+145,2851,145,40	Thaumaturgic Flux (Level 7)
+290,2851,145,40	Thaumaturgic Flux (Level 8)
+435,2851,145,40	Thaumaturgic Flux (Level 9)
+580,2851,105,41	The Arbiter's Reliquary Key
+685,2851,163,37	The Greatwolf's Rune of Claws
+848,2851,153,38	The Greatwolf's Rune of Willpower
+0,2892,133,41	The Runebinder's Alloy
+133,2892,171,22	The Runefather's Alloy
+304,2892,132,41	The Trialmaster's Reliquary Key
+436,2892,109,41	The Triskelion Reforged
+545,2892,110,22	Thrud's Might
+655,2892,167,37	Topotante's Soul Core of Dampening
+822,2892,146,22	Transcendent Alloy
+0,2933,161,18	Transmutation Shard
+161,2933,128,18	Trickster's Shard
+289,2933,119,18	Tul's Avalanche
+408,2933,102,22	Tul's Catalyst
+510,2933,105,18	Tul's Stillness
+615,2933,142,41	Twilight Reliquary Key
+757,2933,155,41	Tzamoto's Soul Core of Ferocity
+0,2974,125,22	Uhtred's Augury
+125,2974,168,18	Uhtred's Constellation
+293,2974,158,37	Uhtred's Crest of the Chalice
+451,2974,122,18	Uhtred's Exodus
+573,2974,114,18	Uhtred's Omen
+687,2974,100,18	Uhtred's Rite
+787,2974,104,22	Uhtred's Saga
+891,2974,133,18	Uhtred's Sidereus
+0,3011,112,18	Ulaman's Gaze
+112,3011,124,40	Uncut Skill Gem (Level 1)
+236,3011,124,40	Uncut Skill Gem (Level 10)
+360,3011,124,40	Uncut Skill Gem (Level 11)
+484,3011,124,40	Uncut Skill Gem (Level 12)
+608,3011,124,40	Uncut Skill Gem (Level 13)
+732,3011,124,40	Uncut Skill Gem (Level 14)
+856,3011,124,40	Uncut Skill Gem (Level 15)
+0,3051,124,40	Uncut Skill Gem (Level 16)
+124,3051,124,40	Uncut Skill Gem (Level 17)
+248,3051,124,40	Uncut Skill Gem (Level 18)
+372,3051,124,40	Uncut Skill Gem (Level 19)
+496,3051,124,40	Uncut Skill Gem (Level 2)
+620,3051,124,40	Uncut Skill Gem (Level 20)
+744,3051,124,40	Uncut Skill Gem (Level 3)
+868,3051,124,40	Uncut Skill Gem (Level 4)
+0,3091,124,40	Uncut Skill Gem (Level 5)
+124,3091,124,40	Uncut Skill Gem (Level 6)
+248,3091,124,40	Uncut Skill Gem (Level 7)
+372,3091,124,40	Uncut Skill Gem (Level 8)
+496,3091,124,40	Uncut Skill Gem (Level 9)
+620,3091,132,39	Uncut Spirit Gem (Level 10)
+752,3091,132,39	Uncut Spirit Gem (Level 11)
+884,3091,132,39	Uncut Spirit Gem (Level 12)
+0,3131,132,39	Uncut Spirit Gem (Level 13)
+132,3131,132,39	Uncut Spirit Gem (Level 14)
+264,3131,132,39	Uncut Spirit Gem (Level 15)
+396,3131,132,39	Uncut Spirit Gem (Level 16)
+528,3131,132,39	Uncut Spirit Gem (Level 17)
+660,3131,132,39	Uncut Spirit Gem (Level 18)
+792,3131,132,39	Uncut Spirit Gem (Level 19)
+0,3170,132,39	Uncut Spirit Gem (Level 20)
+132,3170,132,39	Uncut Spirit Gem (Level 4)
+264,3170,132,39	Uncut Spirit Gem (Level 5)
+396,3170,132,39	Uncut Spirit Gem (Level 6)
+528,3170,132,39	Uncut Spirit Gem (Level 7)
+660,3170,132,39	Uncut Spirit Gem (Level 8)
+792,3170,132,39	Uncut Spirit Gem (Level 9)
+0,3209,150,39	Uncut Support Gem (Level 1)
+150,3209,150,39	Uncut Support Gem (Level 2)
+300,3209,150,39	Uncut Support Gem (Level 3)
+450,3209,150,39	Uncut Support Gem (Level 4)
+600,3209,150,39	Uncut Support Gem (Level 5)
+750,3209,106,22	Undying Hide
+856,3209,167,35	Uromoti's Soul Core of Attenuation
+0,3248,123,22	Uruk's Smelting
+123,3248,150,22	Uul-Netol's Catalyst
+273,3248,155,18	Uul-Netol's Embrace
+428,3248,169,18	Vaal Arcanist's Infuser
+597,3248,124,37	Vaal Armourer's Infuser
+721,3248,133,37	Vaal Blacksmith's Infuser
+854,3248,116,37	Vaal Catalysing Infuser
+0,3285,154,18	Vaal Cultivation Orb
+154,3285,67,18	Vaal Orb
+221,3285,106,21	Vaal Siphoner
+327,3285,144,22	Varashta's Blessing
+471,3285,158,18	Venerable Starlit Ore
+629,3285,150,18	Veridical Starlit Ore
+779,3285,70,17	Verisium
+849,3285,117,18	Vermilion Gold
+0,3307,115,17	Victorious Fate
+115,3307,151,21	Vilenta's Propulsion
+266,3307,94,18	Viridi's Lead
+360,3307,93,17	Vision Rune
+453,3307,73,18	Void Flux
+526,3307,132,22	Vorana's Carnage
+658,3307,158,41	Vorana's Crest of the Scythe
+816,3307,105,22	Vorana's Saga
+0,3348,110,22	Vorana's Siege
+110,3348,141,18	Vruun's Aftermath
+251,3348,155,22	Vruun's Inevitability
+406,3348,86,18	Ward Rune
+492,3348,130,37	Warding Rune of Annihilation
+622,3348,130,37	Warding Rune of Armature
+752,3348,130,41	Warding Rune of Bodyguards
+882,3348,130,41	Warding Rune of Courage
+0,3389,130,40	Warding Rune of Desperation
+130,3389,130,41	Warding Rune of Disintegration
+260,3389,130,40	Warding Rune of Equinox
+390,3389,130,41	Warding Rune of Glancing
+520,3389,130,37	Warding Rune of Heart
+650,3389,130,41	Warding Rune of Hollowing
+780,3389,130,37	Warding Rune of Nourishment
+0,3430,130,37	Warding Rune of Obsession
+130,3430,130,37	Warding Rune of Protection
+260,3430,130,37	Warding Rune of Reinforcement
+390,3430,130,41	Warding Rune of Salvaging
+520,3430,130,41	Warding Rune of Stability
+650,3430,130,41	Warding Rune of Symbiosis
+780,3430,148,22	Warding Starlit Ore
+0,3471,129,41	Weathered Crisis Fragment
+129,3471,70,18	Wolf Idol
+199,3471,161,22	Xesht's Reliquary Key
+360,3471,139,22	Xibaqua's Rending
+499,3471,157,37	Xipocado's Soul Core of Dominion
+656,3471,154,37	Xopec's Soul Core of Power
+810,3471,115,22	Xoph's Catalyst
+925,3471,89,22	Xoph's Pyre
+0,3512,124,37	Yaomac's Orb of Sacrifice
+124,3512,110,37	Yugul's Orb of Sacrifice
+234,3512,152,37	Zalatl's Soul Core of Insulation
+386,3512,124,18	Zarokh's Refrain
+510,3512,131,30	Zarokh's Reliquary Key: Against the Darkness
+641,3512,156,34	Zarokh's Reliquary Key: Blessed Bonds
+797,3512,137,33	Zarokh's Reliquary Key: Sandstorm Visage
+0,3549,137,30	Zarokh's Reliquary Key: Sekhema's Resolve
+137,3549,167,38	Zarokh's Reliquary Key: Temporalis
+304,3549,118,18	Zarokh's Revolt
+422,3549,119,22	Zerphi's Infamy

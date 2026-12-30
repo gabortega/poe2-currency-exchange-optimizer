@@ -39,7 +39,7 @@ without screen capture. To run the scripts instead:
 
 | Key | What it does |
 |---|---|
-| **F6** | Reads the pair the Currency Exchange shows: both item names, the Market Ratio, and the first rows of the trade lists with their stock. Works only while the game window is active, once per press. In the keyboard-and-mouse layout of the exchange, the mouse rests on the Market Ratio while F6 is pressed, so the list of offers shows. Not present in the version without screen capture |
+| **F6** | Reads the pair the Currency Exchange shows: both item names, the Market Ratio, and the first rows of the trade lists with their stock. Works only while the game window is active, once per press. In the controller layout of the exchange, the window is read as it is, both directions at once; in the keyboard-and-mouse layout, the mouse rests on the Market Ratio while F6 is pressed, so the list of offers shows, one direction per press. Not present in the version without screen capture |
 | **F7** | Toggles between the tool and the game: brings the tool's window to the front, and pressed again hides it and puts the game back in front (or, when the game isn't running, the app that was in use). Works from any window |
 
 Both keys also work with Shift, Ctrl or Alt held. They can be changed under `[Settings]` in `PoE2-CX-Optimizer.ini`
@@ -75,3 +75,6 @@ The repository layout, the documentation build, CI and how to contribute are des
   CC BY-NC-SA 3.0: attribution is required, and commercial use is not permitted.
 - The item icons and item identifiers come from [RePoE](https://repoe-fork.github.io/poe2). The artwork belongs to
   Grinding Gear Games.
+- The generated images `src/Content/KeyboardNames.png` and `GamepadNames.png`, which the screen reader uses to
+  recognise the game's items by their names, are drawn in Fontin: a font by Jos Buivenga (exljbris) -> [www.exljbris.com](https://www.exljbris.com).
+  The font itself isn't included.

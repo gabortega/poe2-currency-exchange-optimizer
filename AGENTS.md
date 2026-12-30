@@ -55,7 +55,7 @@ import boundaries.
 | Change a window, a column or wording | `src/Lib/UI/AGENTS.md`, `src/Lib/AGENTS.md` ("AutoHotkey pitfalls") |
 | Change screen reading or calibration | `src/Lib/Screen/AGENTS.md`, `tests/Lib/AGENTS.md` ("The screen reader's tests"), `docs/screen-reader.md` |
 | Change fetching from GGG or the league check | `src/Lib/AGENTS.md` ("Api.ahk", "History.ahk", "Game and API") |
-| Change the item list or icon download | `src/Content/AGENTS.md` |
+| Change the item list or icon download, or the name drawings (`KeyboardNames.png`) | `src/Content/AGENTS.md` |
 | Change a C file (a DLL) | "Package-Specific Source Notes" (`src/Lib/`) and "Code Style" below, `lint/AGENTS.md` ("C"), `src/Lib/AGENTS.md` (`Match.c`) or `src/Lib/Screen/AGENTS.md` ("The three DLLs"); build with `Build-DLLs.cmd` |
 | Change a setting, a saved file or start-up | `src/AGENTS.md` |
 | Add or fix a test | `tests/AGENTS.md` (runners, rules), `tests/Lib/AGENTS.md` (the test files) |
@@ -147,7 +147,7 @@ import boundaries.
   relies on: keep a `.c` file, its header and its caller in step. The records AutoHotkey packs for them: `Name` and
   `Text` of `Match.h` (`NameRecord`, `TextPack` in `Core.ahk`; 48 and 16 bytes), `WorkCount` (`CoreTests.ahk`);
   `Picture`, `Box`, `Grid`, `ShapeTable`, `Shape` of `Glyph.h` (`PicturePack`, `BoxPack` in `Screen/Numbers.ahk`,
-  `ShapeTablePack`, `ShapePack` in `Screen/Names.ahk`); `IconSizes`, `IconSet` of `Pixels.h` (`IconMatch.ahk`). And
+  `ShapeTablePack`, `ShapePack` in `Screen/Names.ahk`); `IconSizes`, `IconSet` of `Pixels.h` (`IconMatch.ahk`), `LevelMap` (`Content/Build-KeyNames.ahk`, 48 bytes), `StrayMatch` (`Screen/Names.ahk`, 32 bytes). And
   check a change to either against the screen tests (all saved pictures) and, for a rewrite, against the code it
   rewrites, value for value, before it goes.
 - **`src/Content/`** — `Build-Content.ahk` is a separate program the app runs with `RunWait`; its modes and exit codes
@@ -172,7 +172,7 @@ import boundaries.
 - **Keep it condensed:** match the surrounding code's density and naming; no restructuring nobody asked for.
 - **PascalCase for folder and file names inside the app folder** (`Lib/UI/EditRates.ahk`, `Content/Icon/`,
   `Items.jsonl`, `Archived/API/<league>/Hours.txt`, `PoE2-CX-Optimizer-Excluded.txt`); acronyms stay capitals (`UI`,
-  `API`). Dated files keep the date (`2026-12-28.csv`); `src/`, `tests/` and the repository's own files (`AGENTS.md`,
+  `API`). Dated files keep the date (`YYYY-MM-DD.csv`); `src/`, `tests/` and the repository's own files (`AGENTS.md`,
   `docs/`, `.github/`) keep their names.
 - **AutoHotkey specifics:** 4-space indentation; `global` declarations at file top for shared state; `try` around file
   and network calls whose failure must not stop the app; `Critical` in functions that fill or loop over a table.
@@ -227,6 +227,7 @@ Python linters run there and on Linux CI; the AutoHotkey checks run on Windows C
 | `src/Content/Icon/*.png` (git-ignored) | `src/Content/Build-Content.ahk` | RePoE's item art |
 | `docs/assets/diagrams/*.gv.png` (committed) | `python docs/diagrams/generate_all.py` | `docs/diagrams/*.py` |
 | `site/` (git-ignored; published on GitHub Pages by `.github/workflows/docs.yml`) | `mkdocs build` | `mkdocs.yml`, `docs/` |
+| `src/Content/KeyboardNames.png`, `KeyboardNames.txt`; `GamepadNames.png`, `GamepadNames.txt` (the controller layout's) (committed; in the release's `Content` folder) | `src/Content/Build-KeyNames.ahk` (asks for the Fontin download, never shipped; draws with DirectWrite and Direct2D) | `src/Content/Items.jsonl`, Fontin Regular |
 | `src/Lib/Screen/Pixels.dll`, `Names.dll`, `Numbers.dll` (git-ignored; beside the exe in the release; the reader is off without any of them) | `Build-DLLs.cmd` (MSVC, `/MT`: needs only `KERNEL32.dll`) | `src/Lib/Screen/Pixels.c`, `Names.c`, `Numbers.c`, sharing `Glyph.h` |
 | `src/Lib/Match.dll` (git-ignored; beside the exes in the release; the app doesn't start without it) | `Build-DLLs.cmd` (the same) | `src/Lib/Match.c` |
 | `build/coverage/coverage.xml`, `build/coverage/tree/` (git-ignored) | `python tests/coverage/measure_coverage.py` | `src/`, `tests/` (an instrumented copy and its test runs) |
@@ -351,7 +352,7 @@ Copy `src/` to a folder of its own and start `PoE2-CX-Optimizer.ahk` there (doub
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunCoreTests.ahk | more
 ```
 
-The screen reader's tests (about half a minute: 23 s on 29 December; they need the item list and icons and the DLLs,
+The screen reader's tests (about a minute: 57 s; they need the item list and icons and the DLLs,
 exit code 2 without them):
 
 ```bat
@@ -486,7 +487,7 @@ poe2-currency-exchange-optimizer/
 
 ## Not Tested
 
-Run on Windows: the load check, the core tests (34 passed), the screen tests (1275 passed) and the UI suite (17 passed; see
+Run on Windows: the load check, the core tests (34 passed), the screen tests (2041 passed, 1 failed: `Test_Names`, 27 sides, `issues/letters-30-december.md`) and the UI suite (20 passed; see
 `tests/Lib/AGENTS.md` for what it covers); `Build-Content.ahk` had built the item list and icons (728 each). The user's
 screenshots show that the icons, paging, sorting and loops work. No confirmation yet for:
 
@@ -499,7 +500,10 @@ screenshots show that the icons, paging, sorting and loops work. No confirmation
 7. The first-start download (rename `src\Content\Icon` or `src\Content\Items.jsonl` for a moment to test it).
 8. The main window's layout.
 9. Hide API rates, and the search filter menu.
-10. The new-league check: set `[Content] League` in the `.ini` to an old name, then start the app. Also try it offline.
+10. The new-league check: set `[Content] League` in the `.ini` to an old name, then start the app. Also try it offline. Since then:
+    the prompt also starts `Build-KeyNames` after a successful update, and writes `[Content] LeagueSeen`, which keeps
+    the reader's name drawings off while `Items.jsonl` is older (`ItemsBehindLeague`; tested on a saved picture with a
+    temporary `.ini`, the prompt itself not run).
 11. `Build-Content.ahk`'s other modes: `league`, and a run by hand that asks before replacing `Items.jsonl`.
 12. The order in `ci.yml` (stages as reusable workflows) on GitHub, and the UI tests on the runner, whose `TEMP` is an
     8.3 short path (`LongPath` in `UITests.ahk`, checked locally with a short `TEMP`).
@@ -510,16 +514,34 @@ screenshots show that the icons, paging, sorting and loops work. No confirmation
 14. The Pages workflow (`docs.yml`) and the published site; the CodeQL workflow (`codeql.yml`) and its first results;
     the coverage workflow (`coverage.yml`) on the runner, the `coverage-badge` job's push to `badges` and the badge in
     README.md (locally: 248 of 344 functions run, 72.1 %).
-15. The keyboard-and-mouse layout in the game: tested on 371 screenshots, not yet with F6 (the layout detection on a live
+15. The keyboard-and-mouse layout in the game: tested on 433 screenshots, not yet with F6 (the layout detection on a live
     window, the hover popup, the first read's 1.2 s to build the icon grids (later sessions load `Grids.bin` in 4 ms), the New item window offering a group).
-16. The item pictures in the controller layout with F6, and Calibrate (7 boxes).
-17. The controller layout's "No Stock" pairs stored as no trades in the game (the recognition is tested on 183 saved
+16. The item pictures in the controller layout with F6, and Calibrate in the game, in either layout: the layout
+    question, the 7 controller boxes, and the keyboard layout's countdown, the picture to draw on and its 6 boxes (the
+    label's fitting is tested on 433 saved pictures, the rest only read); Show boxes with both layouts in blue and
+    yellow.
+17. The controller layout's "No Stock" pairs stored as no trades in the game (the recognition is tested on 459 saved
     pictures, the storing path of `DoRead` only read).
 18. `StoreRead`'s `oneSide` (the keyboard layout keeps the saved reverse rate): no test, since `StoreRead` calls the
     window and the stand-ins of `CoreTests.ahk` throw; read in the code only.
+19. Whole names in the keyboard-and-mouse layout with F6 in the game (`NameByDrawing`, `KeyboardNames.png`): every named
+    side of the 433 saved pictures is named by it or before it, none wrongly. F6 in the game works (the user, with the
+    script version, the drawings anti-aliased by hand); not yet the compiled package's copy of `KeyboardNames.png` and `KeyboardNames.txt` in its `Content` folder. At 1600x900 it fails: see Known Limits.
+20. `Build-KeyNames.exe` from CI's build: the script draws both committed pairs byte for byte (`GamepadNames` checked
+    against the saved controller pictures, `Test_PadDrawings`); the exe hasn't been
+    compiled and run since, nor the artifact CI builds. Its page link (Yes)
+    opens the browser, not done by the tests; nor a Windows older than 10 1703 (`IDWriteFactory5`).
 
 ## Known Limits
 
+- The keyboard-and-mouse layout isn't read at 1600x900 (one screenshot): the layout check fails, and the names are
+  weak or asked, because the game's text at that size isn't 1080p text scaled down. Parked until more 900p screenshots
+  exist: `issues/keyboard-layout-900p.md`.
+- Items newer than `src/Content/KeyboardNames.png` are read by their letters in the keyboard-and-mouse layout, and may be
+  asked about once, until `Content/Build-KeyNames.ahk` draws them again (it asks for the free Fontin download; the
+  new-league prompt starts it after the item list). While `Items.jsonl` is older than the league (the update declined
+  or failed), no name is taken from the drawings at all (`ItemsBehindLeague`): the letters read every name of that
+  layout.
 - Without internet at the first start, the app can't open, because the item list and icons are mandatory.
 - Without `Lib/Match.dll` (beside the exe when compiled) the app doesn't start (a user decision): run from a copy of
   `src/`, it needs `Build-DLLs.cmd` and MSVC once. Under 32-bit AutoHotkey the 64-bit DLL can't load, and the

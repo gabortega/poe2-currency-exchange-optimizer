@@ -21,9 +21,16 @@ poe2-currency-exchange-optimizer/
     │   │   ├── name-reading.gv.png
     │   │   ├── rate-flow.gv.png
     │   │   └── screen-reading-flow.gv.png
+    │   ├── reader/                    ← The reader's steps on a saved picture of each layout (screen-reader.md), drawn
+    │   │                                 from the values its own functions give: reading-numbers-{controller,keyboard}.png
+    │   │                                 (GrayPixels, FindShapes, ShrinkShape, MatchDigit, MatchPair; divine-for-exalted),
+    │   │                                 reading-letters-{controller,keyboard}.png (ReadLetters, TextLines, LetterParts,
+    │   │                                 ReadPart, IconGroup, NameInGroup, ReadName; answered-prayers-for-hunt[-no-stock])
     │   └── screenshots/               ← Taken by hand: app windows main-window, edit-rates (README.md, usage.md),
-    │                                     create-rate, new-item (usage.md); the in-game currency-exchange.jpg (usage.md,
-    │                                     controller layout, cropped to the exchange window)
+    │                                     create-rate, new-item (usage.md); the in-game exchange, cropped to its window
+    │                                     (usage.md, the same pair in both): currency-exchange.jpg, controller layout;
+    │                                     currency-exchange-keyboard.jpg, keyboard-and-mouse layout (from the Steam
+    │                                     capture of tests/fixtures/exchange/keyboard/divine-for-exalted.png)
     ├── index.md                       ← Landing page, table of contents, quick start
     ├── installation.md
     ├── usage.md
@@ -35,7 +42,7 @@ poe2-currency-exchange-optimizer/
     ├── diagrams/                      ← Graphviz Python scripts (one per diagram), not published
     │   ├── generate_all.py            ← Runner: regenerates all diagrams at once
     │   ├── fuzzy_matching.py          ← Letters read to an item, or a question: FuzzyMatcher (screen-reader.md)
-    │   ├── name_reading.py            ← One item name: ReadName, NameFromLetters (screen-reader.md)
+    │   ├── name_reading.py            ← One item name: ReadName, NameByDrawing, NameFromLetters (screen-reader.md)
     │   ├── rate_flow.py               ← Sources to the route table and details (routes.md)
     │   └── screen_reading_flow.py     ← One press of F6: DoRead, ReadKeyLayout (screen-reader.md)
     └── AGENTS.md                      ← THIS FILE, not published
@@ -54,13 +61,13 @@ Update this table when pages are added, removed, or significantly changed.
 | File | Lines | What It Covers |
 |---|---:|---|
 | `index.md` | 81 | What the tool does and why routes beat direct trades, key terms, the three rate sources, the two versions, quick start, contents (with the note that the last two pages are for developers), credits and license |
-| `installation.md` | 82 | Requirements (what AutoHotkey is, the DLLs: `Match.dll` required, `Pixels.dll`, `Names.dll` and `Numbers.dll` for screen reading, why Windowed Fullscreen), compiled version, folder layout, first start |
-| `usage.md` | 210 | Reading rates, the in-game Currency Exchange and its order book, the main window and averaging, Edit Rates, Create Rate, New item, calibration, working without the reader |
+| `installation.md` | 93 | Requirements (what AutoHotkey is, the DLLs: `Match.dll` required, `Pixels.dll`, `Names.dll` and `Numbers.dll` for screen reading, why Windowed Fullscreen), compiled version, folder layout, first start |
+| `usage.md` | 244 | Reading rates, the in-game Currency Exchange and its order book (both layouts, a screenshot each, described alike), the main window and averaging, Edit Rates, Create Rate, New item, calibration, working without the reader |
 | `routes.md` | 89 | The rate flow diagram, how a route is worked out, the route table (rounding, gold, liquidity), the Vaal example, the rate that counts, choosing a route (what the details flag) |
-| `content.md` | 58 | Item list and icons: sources (PoE2DB, RePoE), when they are built, safety, the `Items.jsonl` format (JSON Lines) |
+| `content.md` | 80 | Item list and icons: sources (PoE2DB, RePoE), when they are built, the item names drawn for the screen reader (`Build-KeyNames`, the Fontin download), safety, the `Items.jsonl` format (JSON Lines) |
 | `configuration.md` | 77 | The `[Settings]` section of the `.ini` (every setting, defaults, bad values), the rest of the file, the files the tool writes (CSV history) |
-| `development.md` | 133 | Unit tests (Routing, Core, ScreenReader), exit codes, UI tests (locally and on `main`), load check, CI and linters, the compiled version and tags, building this site |
-| `screen-reader.md` | 249 | How F6 reads the exchange (`src/Lib/Screen/`), with three diagrams (one press, one name, fuzzy matching): why not OCR, the steps from key press to rates, numbers, names (name picture, item picture, letters), fuzzy matching (edit distance, similarity, the two passes, unclear, its speed) and the New item window, the checks on a reading (Item Not Set among them), the keyboard-and-mouse layout, gold costs (from PoE2DB, never read), how it is tested, limits |
+| `development.md` | 194 | Unit tests (Routing, Core, ScreenReader), exit codes, UI tests (locally and on `main`), coverage (function level, the badge), load check, CI and linters, the compiled version and tags, building this site |
+| `screen-reader.md` | 351 | How F6 reads the exchange (`src/Lib/Screen/`), with four figures of the steps (numbers and letters, one per layout, `assets/reader/`) and three diagrams (one press, one name, fuzzy matching): why not OCR, the steps from key press to rates, numbers, names (name picture, item picture, letters), fuzzy matching (edit distance, similarity, the two passes, unclear, its speed), whole names drawn as each layout shows them (Fontin Regular, Fontin SmallCaps) and the New item window, the checks on a reading, layout-neutral; then one section per layout, alike (the controller layout, the keyboard-and-mouse layout), gold costs (from PoE2DB, never read), how it is tested, limits |
 
 ## Navigation Order
 

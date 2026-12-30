@@ -20,7 +20,7 @@ global RichTexts  := Map()                          ; text lines with pictures d
 
 ; The app needs Items.jsonl and the pictures. If either is missing, this has them built
 ; before the window opens, and closes the app if the user cancels. After a new league has
-; started it offers to update both, which the user may skip.
+; started it offers to update both, and the reader's name drawings (Build-KeyNames), which the user may skip.
 RequireContent() {
     global UseIcons
     title := "PoE2 CX Optimizer"
@@ -28,19 +28,27 @@ RequireContent() {
     name := "Content\Build-Content" (A_IsCompiled ? ".exe" : ".ahk"), tool := A_ScriptDir "\" name
     usable := FileExist(tool) && (A_IsCompiled || A_AhkPath != "")
     command := A_IsCompiled ? '"' tool '"' : '"' A_AhkPath '" "' tool '"'
+    drawer := StrReplace(name, "Build-Content", "Build-KeyNames"), drawing := Reader && usable && FileExist(A_ScriptDir "\" drawer)
     league := NewLeague()
+    if (league != "" && SubStr(IniRead(IniPath, "Content", "LeagueSeen", ""), 16) != league)
+        IniWrite(A_Now " " league, IniPath, "Content", "LeagueSeen")   ; an item list older than this: ItemsBehindLeague
     if (league != "" && FileExist(ItemsPath) && usable) {
         if (MsgBox("A new league has started: " league ". It may bring new items.`n`n"
-            . "Update the item list and icons now? About 4 MB, plus the icons of new items, from poe2db.tw and repoe-fork.github.io.`n`n"
-            . "You can also do it later by double-clicking " name ".", title, "YesNo Iconi") = "Yes") {
+            . "Update the item list and icons" (drawing ? ", then the screen reader's name drawings" : "") " now? About 4 MB, plus the icons of new items, from poe2db.tw and repoe-fork.github.io"
+            . (drawing ? "; the drawings ask for the free Fontin font download." : ".") "`n`n"
+            . (Reader ? "Until the item list is updated, the screen reader reads item names in the keyboard-and-mouse layout by their letters only.`n`n" : "")
+            . "You can also do it later by double-clicking " name (drawing ? ", then " drawer : "") ".", title, "YesNo Iconi") = "Yes") {
             try code := RunWait(command " league")
             catch
                 code := 1
             LoadItems()                             ; the item list may be new even if the icons failed
             if code
                 MsgBox("The update did not finish. The app asks again at the next start.", title, "Icon!")
-            else
+            else {
                 MarkLeague(league)
+                if drawing                          ; asks for Fontin itself; cancelled, new items are read by their letters
+                    try RunWait(StrReplace(command, "Build-Content", "Build-KeyNames") " league")
+            }
         } else
             MarkLeague(league)                      ; asked once per league
     }

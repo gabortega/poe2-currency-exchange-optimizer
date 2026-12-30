@@ -11,6 +11,7 @@ global UiRoot   := LongPath(A_Temp) "\PoE2-CX-Optimizer-UITests"
 global AppTitle := "PoE2 CX Optimizer"
 global StartPattern := "^(Choose what to buy|No rates yet|Screen capture is disabled)"   ; StartText, set last
 global KeyTitle := "PoE2 CX Optimizer - hotkeys not valid"
+global KeyNamesTitle := "Build key names ahk_class #32770"   ; Content\Build-KeyNames.ahk's messages
 global UiDirs   := []                           ; the copies the running test made (NewApp), checked after it
 
 UITests := [
@@ -30,7 +31,10 @@ UITests := [
     UiTest("Max gold per trade: centred with Average, hides dearer routes, keeps the direct trade, is remembered", Test_MaxGold),
     UiTest("No Exclude column; the picked route in detail, its trades lined up, the trade that runs short", Test_RouteDetails),
     UiTest("The window shows only once the start-up is over: table filled, start text set", Test_ShownWhenReady),
-    UiTest("The screen reader's icon grids are made at start-up, before any F6 (Grids.bin)", Test_GridsAtStartUp)
+    UiTest("The screen reader's icon grids are made at start-up, before any F6 (Grids.bin)", Test_GridsAtStartUp),
+    UiTest("Build-KeyNames without Items.jsonl: a message names it, the Fontin page isn't offered", Test_KeyNamesNoItems),
+    UiTest("Build-KeyNames with a file that isn't Fontin: the OpenType download named, KeyboardNames kept", Test_KeyNamesNoFont),
+    UiTest("Build-KeyNames without Lib\Screen\Pixels.dll (its ink search): a message names the DLL", Test_KeyNamesNoPixels)
 ]
 
 ; ================================================================ helpers
@@ -547,4 +551,55 @@ Test_GridsAtStartUp() {
     ExpectTrue(FileExist(grids), "Grids.bin written at start-up, without F6")
     ExpectTrue(HasText(win, StartPattern), "the start text once ready")
     ExpectTrue(ControlGetEnabled(fetch) && ControlGetEnabled(Button(win, "Edit Rates")), "the buttons back once ready")
+}
+
+; ================================================================ Build-KeyNames
+
+; Content\Build-KeyNames.ahk of a copy; its windows are found by the copy's folder in their command line, as the app's.
+StartKeyNames(dir) {
+    Run('"' A_AhkPath '" "' dir '\Content\Build-KeyNames.ahk"', dir "\Content", , &pid)
+    return pid
+}
+
+Test_KeyNamesNoItems() {
+    dir := NewApp()
+    FileDelete(dir "\Content\Items.jsonl")
+    pid := StartKeyNames(dir)
+    message := WaitWindow(KeyNamesTitle, dir)
+    ExpectTrue(HasText(message, "^There's no item list yet") && !HasText(message, "exljbris"), "the item list named, no font asked")
+    Press(message, "OK")
+    ExpectTrue(ProcessWaitClose(pid, 10) = 0, "it closes")
+}
+
+; DirectWrite finds no Fontin Regular in the item list chosen instead of the font; the
+; committed drawings beside the reader are left as they were (the new ones go to a temporary folder first).
+Test_KeyNamesNoFont() {
+    dir := NewApp(), drawings := dir "\Content\KeyboardNames.png", before := FileGetTime(drawings) FileGetSize(drawings)
+    pid := StartKeyNames(dir)
+    ask := WaitWindow(KeyNamesTitle, dir)
+    ExpectTrue(HasText(ask, "www\.exljbris\.com/fontin\.html") && HasText(ask, "PC \(OpenType\): fontin_pc\.zip")
+        , "the page and the OpenType download named")
+    Press(ask, "&No")
+    choose := WaitWindow("Choose the Fontin download (fontin_pc.zip)", dir)   ; FileSelect's title (Regular alone no longer does)
+    ControlSetText(dir "\Content\Items.jsonl", "Edit1", choose)
+    ControlSend("{Enter}", "Edit1", choose)
+    WaitGone(choose)
+    message := WaitWindow(KeyNamesTitle, dir, 120)
+    ExpectTrue(HasText(message, "^There's no Fontin Regular in .*Items\.jsonl") && HasText(message, "fontin_pc\.zip")
+        , "no Fontin found, the OpenType zip asked for")
+    Press(message, "OK")
+    ExpectTrue(ProcessWaitClose(pid, 10) = 0, "it closes")
+    Expect(FileGetTime(drawings) FileGetSize(drawings), before, "KeyboardNames.png unchanged")
+}
+
+; The ink search is Pixels.dll's (InkBox): without it, the program says so before asking for the font.
+Test_KeyNamesNoPixels() {
+    dir := NewApp()
+    FileDelete(dir "\Lib\Screen\Pixels.dll")
+    pid := StartKeyNames(dir)
+    message := WaitWindow(KeyNamesTitle, dir)
+    ExpectTrue(HasText(message, "^Pixels\.dll, the screen reader's pixel loops, is missing") && !HasText(message, "exljbris")
+        , "the DLL named, no font asked")
+    Press(message, "OK")
+    ExpectTrue(ProcessWaitClose(pid, 10) = 0, "it closes")
 }

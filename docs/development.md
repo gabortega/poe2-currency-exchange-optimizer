@@ -13,9 +13,17 @@ The unit tests cover two files, and a second set covers the screen reader:
 - `src/Lib/Core.ahk`, its name matching: how a name read from the screen is matched with the item list, and when it's
   unclear. The matching itself is C, in `Match.dll`, so the unit tests need it built (`Build-DLLs.cmd`; without
   it the exit code is 2).
-- `src/Lib/Screen/`, its recognition, on 633 saved pictures of the Currency Exchange, in both of the game's layouts (see
+- `src/Lib/Screen/`, its recognition, on 665 saved pictures of the Currency Exchange, in both of the game's layouts (see
   [How the reader is tested](screen-reader.md#how-the-reader-is-tested)). Taking the picture and calibrating need the
   game, so they aren't tested.
+
+The keyboard-and-mouse layout's item names are compared with pictures of them drawn in the game's font,
+`src/Content/KeyboardNames.png` and its index `KeyboardNames.txt` (see
+[The keyboard-and-mouse layout](screen-reader.md#the-keyboard-and-mouse-layout)). They're committed, and drawn again
+after a league adds items, by `src/Content/Build-KeyNames.ahk` (see
+[Item names for the screen reader](content.md#item-names-for-the-screen-reader)). That program asks for the Fontin
+download, which isn't part of the repository, and draws with DirectWrite and Direct2D, the text and drawing
+libraries of Windows. GDI+, which AutoHotkey scripts usually draw with, can't load the font's OpenType file.
 
 The other files need a window, the screen, files or the network, and have no unit tests; the UI tests below cover
 parts of them.

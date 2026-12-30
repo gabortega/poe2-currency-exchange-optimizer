@@ -40,7 +40,7 @@ jobs:
       - name: Check that the scripts load
         timeout-minutes: 2
         run: |
-          foreach ($script in "src\PoE2-CX-Optimizer.ahk", "src\Content\Build-Content.ahk", "tests\RunCoreTests.ahk", "tests\RunScreenTests.ahk", "tests\RunUITests.ahk") {
+          foreach ($script in "src\PoE2-CX-Optimizer.ahk", "src\Content\Build-Content.ahk", "src\Content\Build-KeyNames.ahk", "tests\RunCoreTests.ahk", "tests\RunScreenTests.ahk", "tests\RunUITests.ahk") {
             & $env:AHK /ErrorStdOut /validate $script 2>&1 | Out-Host
             if ($LASTEXITCODE) { throw "$script does not load (exit code $LASTEXITCODE)" }
             "$script loads"

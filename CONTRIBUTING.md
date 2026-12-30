@@ -109,7 +109,7 @@ once the tests and UI tests pass, the two builds attach `PoE2-CX-Optimizer-<tag>
 
 ## Outside sources
 
-None of them is in the repository. The tool and CI fetch them when they need them.
+None of them is in the repository. The tool and CI fetch them when they need them, apart from Fontin, which the user downloads when `Build-KeyNames` asks for it.
 
 | Source | Used for | Notes |
 |---|---|---|
@@ -119,6 +119,7 @@ None of them is in the repository. The tool and CI fetch them when they need the
 | [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) | Lints the C files (`python lint/clang_tidy.py`, `.clang-tidy`) | pip, pinned in `pyproject.toml` (`c-lint`) |
 | [PoE2DB](https://poe2db.tw/us/Currency_Exchange) | The item list | Read by `src/Content/Build-Content.ahk` on the user's computer, never committed (CC BY-NC-SA 3.0) |
 | [RePoE](https://repoe-fork.github.io/poe2) | Item identifiers and icons | `base_items.min.json` and the item art, downloaded on the user's computer; the artwork belongs to Grinding Gear Games |
+| [Fontin](https://www.exljbris.com) (a font by Jos Buivenga, exljbris) | Drawing the item names the screen reader compares with the keyboard-and-mouse layout's | The PC (OpenType) download, `fontin_pc.zip`, chosen by the user when `src/Content/Build-KeyNames.ahk` asks for it, never committed; `KeyboardNames.png`, drawn with it, is committed and credited (README) |
 | GGG's public exchange API | Hourly rates and history | Formats in `src/Lib/AGENTS.md` ("Api.ahk"); every request goes through `HttpGet` |
 
 - **Never patch around a changed source.** When PoE2DB, RePoE or the API changes its format, compare it with the

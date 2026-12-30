@@ -130,8 +130,8 @@ Test_FuzzyRivalCase() {
 ; Four readings, each one letter off, so the check for a name one letter further runs every time (the names are the
 ; first 7 prefixes x 13 nouns x 8 endings: Concentrated isn't among them). The work is counted, not timed (Work in
 ; Match.c): the cells worked out, against the cells a full count of the same distances needs. Exact and the same on
-; every machine, so a busy CPU can't fail it (the time limit it replaced did: issues/fuzzy-speed-timing.md). Counted
-; on 29 December: 247893 of 3965808 cells (6.25 %); with every limit removed, all of them (100 %, seen failing).
+; every machine, so a busy CPU can't fail it. Counted:
+; 247893 of 3965808 cells (6.25 %); with every limit removed, all of them (100 %).
 ; A quarter leaves room for other names or rules, and is far from the 100 % of a lost early stop.
 Test_FuzzyWork() {
     names := SpeedNames(), found := [], count := Buffer(16, 0)   ; the WorkCount of Match.h: worked, full

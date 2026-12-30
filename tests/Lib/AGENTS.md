@@ -62,15 +62,14 @@ names ignore case.
 
 Tests `Core.ahk`'s name matching (in `Match.dll`, which the runner needs: exit 2 without it), 8 tests: `AlphaNumeric` (accents, apostrophe, colon, brackets, hyphen); `EditDistance`,
 exact and with a limit;
-`FuzzyMatcher`'s letters-only run ("OISIN S OATN" is 0.75 as given, 0.917 letters only; seen failing without that
-run); exact names, the threshold, the first-word rule; `unclear` (BEXR/OX IDOM/level 1B unclear, exact and long names
-not) and `ResolveName` returning "" for an unclear name without learning it (both seen failing without the check);
+`FuzzyMatcher`'s letters-only run ("OISIN S OATN" is 0.75 as given, 0.917 letters only); exact names, the threshold, the first-word rule; `unclear` (BEXR/OX IDOM/level 1B unclear, exact and long names
+not) and `ResolveName` returning "" for an unclear name without learning it;
 a rival must differ from the match as AutoHotkey's `=` has it (`Test_FuzzyRivalCase`: the same name in capitals is no
-rival; seen failing with `Same` comparing exactly);
+rival);
 the early stop (`Test_FuzzyWork`): 4 readings against 728 made-up names (`SpeedNames`; the item list is git-ignored)
 work out under a quarter of the cells a full count needs, counted by `Match.dll` (`Work`: exact, the same on every
 machine, unlike a time limit, which a busy CPU can fail). 247893 of 3965808 (6.25 %); with every limit removed, all
-of them (seen failing). Declares the main script's globals `Core.ahk` names with harmless
+of them. Declares the main script's globals `Core.ahk` names with harmless
 values, and stubs its calls into the `UI/` files and `Api.ahk` with `NotInTests`.
 
 ### The screen reader's tests and `tests/fixtures/exchange/`
@@ -84,13 +83,15 @@ the keyboard pictures, names in a group). Both run with `RunScreenTests.ahk`.
 Tests `Screen/` on pictures of the Currency Exchange cut from 1920x1080 screenshots the user took (all in the user's
 Steam screenshot folder):
 
-- **`gamepad/`**, the controller layout: 262 pictures (10 of them the Greater and Perfect orbs, 12 with a box over
+- **`gamepad/`**, the controller layout: 576 pictures (10 of them the Greater and Perfect orbs, 12 with a box over
   an icon or name), 606x658 cut at x 140, y 250 (`CropX`, `CropY`): the area the
-  reader looks at, both lines of a two-line name, and the item pictures above the names. 143 MB.
-- **`keyboard/`**, the keyboard-and-mouse layout: 371 pictures, 740x200 cut at x 260, y 180 (`KeyCropX`, `KeyCropY`):
-  both name fields with their pictures, Market Ratio and the popup list. Most with the popup or with No Stock (243);
+  reader looks at, both lines of a two-line name, and the item pictures above the names. 300 of them
+  (30 December) are pairs of the same kind side by side (runes, essences, liquids, omens, soul cores), most with No
+  Stock. 312 MB.
+- **`keyboard/`**, the keyboard-and-mouse layout: 433 pictures, 740x200 cut at x 260, y 180 (`KeyCropX`, `KeyCropY`):
+  both name fields with their pictures, Market Ratio and the popup list. Most with the popup or with No Stock (287);
   four without the popup (`-no-list`: the order fields show there instead); some with the game still showing
-  "Retrieving Info..." or a notice over the title. 83 MB.
+  "Retrieving Info..." or a notice over the title; 44 of them (30 December) runes side by side. 97 MB.
 
 The PNG files hold the picture only: no metadata (copied pixel by pixel into a new image; only the `IHDR`, `IDAT`,
 `IEND` chunks kept; neutral file names). The user's local `tests/fixtures/Crop-Screenshot.ps1` (git-excluded) makes
@@ -102,26 +103,30 @@ them (`CROP_LAYOUT=keyboard` for the second set).
   "Item Not Set" aside), `IsBlank` on the empty rows that
   end a list, `ReadRows` on the keyboard popup (no row from the order fields), and `ReadLetters` on both item names;
   `NameFromLetters` (what `ReadName` does with a reading of a name not seen before) on typed readings: a clear name is
-  named, a level or a name one letter from another is asked about (seen failing without the check); in a group (the
+  named, a level or a name one letter from another is asked about; in a group (the
   items sharing a picture): a group of one is the answer, a clear or clearly closest reading picks, a level is asked
   about offering the group; on the letters really read from the keyboard pictures: the Chaos Orb picked from its group,
   the two-line Zarokh key asked about among the keys. `ReadName` itself on the three "Item Not Set" pictures: no name,
-  the side reported as not set, nothing learned or asked (seen failing without the check; the `.ini` of the tests
+  the side reported as not set, nothing learned or asked (the `.ini` of the tests
   doesn't exist, so only the built-in name prints are known). No icons here (`IconFolder` is empty): `IconGroup` finds
   none, so names are read by their letters alone, until a picture test loads the real ones (`UseContent`).
 - **Expected values** (`Screens`, `KeyScreens`) are typed from the screenshots, never from a run of the reader.
 - **Stubs:** `Core.ahk` is included (the real functions, tested by `CoreTests.ahk`); `SetStatus` throws if called, so
   no test passes on a stand-in. `AskName` is a recording fake (`Asked`, with the names it would offer): it answers ""
   as if the New item window were closed, so nothing is learned or written.
-- **1275 tests:** per picture, one for the numbers (controller: Market Ratio and both lists, 262; keyboard: the "I
-  Want" label, Market Ratio or "No Stock" and the popup list, 371) and one for the item pictures and names (261 and
-  370: every picture with an item chosen); and 11 for the rules: the names letter by letter on all controller
-  pictures (listing every misread), `NameFromLetters`, "Item Not Set" and its empty slot, the tier badge in both
-  layouts, `TierFilter`, the names in a group, the icon grid file and the coarse step. Gold isn't read (it comes from
+- **2042 tests:** per picture, one for the numbers (controller: Market Ratio and both lists, 576; keyboard: the "I
+  Want" label (and a calibrated box around it fitted to it, one around a name refused), Market Ratio or "No
+  Stock" and the popup list, 433) and one for the item pictures and names (575 and
+  432: every picture with an item chosen; in the keyboard layout every drawn name must be named, never asked); and 26
+  for the rules: the names letter by letter on all controller
+  pictures (listing every misread), the spaces and apostrophes of seven of them (`Test_NameGaps`: HESTRA's dim H,
+  WILLPOWER, FEAR, ZAROKH'S, FENUMUS', TACATI'S, THIRD), `NameFromLetters`, "Item Not Set" and its empty slot, the tier badge in both
+  layouts, `TierFilter`, the keyboard layout's calibrated boxes (`Test_KeyCalibration`), a two-line name's second line (`Test_KeySecondLine`), `NameScore` and `NameFit` on made-up pictures (`Test_NameScore`, `Test_NameFit`), an item the drawings don't know: a look-alike that passes the lead refused for the ink it draws where the screen has none (`Test_KeyStrayRefuses`: Guilt for Greed, level 6 for 9, level 1 for 11, each with the right name left out, and named with it), the whole names drawn in Fontin on every group of several (`Test_KeyDrawings`), and in Fontin SmallCaps on the controller pictures' (`Test_PadDrawings`: the right name, never another and never none; Thane Myrk's Rune of Summer refused when drawn at 18.25), every item of the list, levels included, drawn in both pairs, the controller's in Fontin SmallCaps (`Test_GamepadNamesComplete`, on the committed pairs), an accented name's drawing under that very name (`Test_KeyDrawingAccents`: Oisín's Oath), every word of four drawings where the game puts it, each fitted alone (`Test_KeyWordPlaces`: Twilight Reliquary Key; Temporalis, Against the Darkness and Isolation, drawn smaller), the drawings stepping aside while the item list is older than the league (`Test_KeyItemsBehindLeague`: `[Content] LeagueSeen` in a temporary `.ini`), `InkBox` on a made-up picture (`Test_InkBox`, the ink search of `Build-KeyNames`), `GrayLevels` on a made-up picture (`Test_GrayLevels`: the crop and the grey table of `Build-KeyNames`, values worked out by hand), `StrayInk` on a made-up band and drawing (`Test_StrayInk`: corner neighbours, a lit band pixel, a drawing partly outside, the ink cut-off; worked out by hand), the names in a group, the icon grid file and the coarse step. Gold isn't read (it comes from
   PoE2DB, a user decision).
 - **What the pictures guard against** (each a misreading once found, then fixed): "Perfect" read as "FERFECT" (a
   second P shape); the shapes for Q, Z, J, the digits, brackets and the smaller font; apostrophe, hyphen and colon
-  marks, accents, two-line names, the space of the smaller font; touching digits; the fewest-spaces rule. Keyboard
+  marks, accents, two-line names, the space of the smaller font; touching digits; the fewest-spaces rule; a letter's dim edge as a space, the
+  apostrophe after FENUMUS. Keyboard
   layout: the stock box starts at x 624 (the stock is centred: 38.000 and 1.536.000 keep their first digit), and
   `ReadShapes` drops shapes before the first digit that are too short, too thin or hang from the box's top edge (the
   column line under the header, which made row 1's 59 read as nothing); a dot touching the top edge is dropped anywhere
@@ -140,8 +145,7 @@ them (`CROP_LAYOUT=keyboard` for the second set).
 negative cases): the letters test skips that side, and the picture test reads it with `ReadName`, as F6 does. Where the
 box hides the picture (`hidden`, 5 sides) the reader must report it covered and name and ask nothing; elsewhere (only the
 name or a corner covered, 9 sides) the picture still names the item, and the right name or a question passes, never
-another item. `Covered(screen, side)` in `ScreenReaderGamepadTests.ahk`. Checked by disabling the covered check: the
-hidden pictures fail.
+another item. `Covered(screen, side)` in `ScreenReaderGamepadTests.ahk`.
 
 `Screen/IconMatch.ahk` and `ReadName`'s order with the item pictures, one test per picture in each layout's file
 (`... : item pictures and names`), with the real item list and icons (`UseContent`): `RunScreenTests.ahk` needs them
@@ -161,10 +165,10 @@ along to `RunUITests.ahk`: `UITests.ahk` has a `Test_MaxTrades` too).
   with the right name among those offered (long names whose group the letters can't decide: the reliquary keys, Gnawed
   Rib, a few runes, an omen, a liquid, a catalyst); never named wrongly; a level named from its digits (`KeyLevel`),
   never asked. The 0.6 in `NameInGroup` is needed: without it, Perfect Orb of Augmentation was named Orb of
-  Augmentation (seen failing).
+  Augmentation.
 - **Click to Select** (no item chosen, keyboard layout): no bright text in the box, checked on every keyboard picture;
   those sides have no picture test.
-- The whole screen suite takes about half a minute (23 s).
+- The whole screen suite takes about a minute (57 s).
 
 ### `UITests.ahk` (~360 lines)
 
@@ -185,9 +189,9 @@ show. Run by `tests/RunUITests.ahk` (see `tests/AGENTS.md` for when and on CI).
   text (see "Start-up order" below); `Button(hwnd, text)` by class and **exact** text, because a label
   that contains the button's words would match first otherwise; `Press` posts `BM_CLICK` (posted: a button that opens a
   dialog would block a sent message); `HasText`, `RouteRows`/`RouteColumn` (`ListViewGetContent` on the route table).
-- **The 17 tests:** F7 (`ToggleWindow`) toggles between the app and the game: from another app, the window comes to
-  the front; again, it hides and the game gets the focus, not the other app (seen failing with the focus given back
-  to the other app). The game is a stand-in, a window of the runner whose title the copy's `GameTitle` is set to, so
+- **The 20 tests:** `Content\Build-KeyNames.ahk` without `Items.jsonl` or without `Lib\Screen\Pixels.dll` (its message, no font asked) and with a file that
+  isn't Fontin (the OpenType download named; `KeyboardNames.png` unchanged, as the drawing goes to a temporary folder); F7 (`ToggleWindow`) toggles between the app and the game: from another app, the window comes to
+  the front; again, it hides and the game gets the focus, not the other app. The game is a stand-in, a window of the runner whose title the copy's `GameTitle` is set to, so
   the test needs no game (CI) and never touches a real one; the copy toggles with Ctrl+Alt+F12 (an app the user runs
   takes F7) and the runner sends it at `SendLevel 1` (AutoHotkey hotkeys ignore another script's keys at level 0);
   route details (9 columns; the top route's result; the table of trades, one row each,
@@ -198,13 +202,11 @@ show. Run by `tests/RunUITests.ahk` (see `tests/AGENTS.md` for when and on CI).
   every `[Settings]` default written, and not `MinEdge` (internal); `OutputCap` in Max stock; `MaxTrades` 1 / default / `abc`; the invalid-hotkey dialog (wrong key
   named, buttons at the right, Use default keys restarts with F6/F7, OK closes and leaves the file); without
   `Screen/` (title, Calibrate and Show boxes off, status text); without `Pixels.dll` (the reader off, the DLL named); without
-  `Names.dll` and `Numbers.dll` (both named, "are missing (build them"); without `Match.dll` (a message names it and its build, OK closes the app); Edit Rates and Create Rate open and close; Create Rate's suggestion for an unlisted name (`NotListed`: "Chaos Orx" and "Divine Orx" get Chaos and Divine Orb, "Qqqq Wwww" none; seen failing at a threshold of 0.95); the window
+  `Names.dll` and `Numbers.dll` (both named, "are missing (build them"); without `Match.dll` (a message names it and its build, OK closes the app); Edit Rates and Create Rate open and close; Create Rate's suggestion for an unlisted name (`NotListed`: "Chaos Orx" and "Divine Orx" get Chaos and Divine Orb, "Qqqq Wwww" none); the window
   shows only once the start-up is over (20000 extra fetched pairs slow `LoadApi` down; caught at the first moment it
-  shows, by pid, the window already has its start text and filled table; seen failing without the fix).
+  shows, by pid, the window already has its start text and filled table).
 - **Not covered:** a press of Fetch Rates (network and the history download), the Help button's browser, F6 and
   calibration (need the game), the New item window (needs a screen read).
-- **Checked once that it catches a fault:** with the start-up fetch made to report (`FetchRates(BtnFetch)`), the
-  start-up and no-reader tests failed; restored after.
 - **Start-up order:** the window is built hidden and shown at the end of the start-up, after `LoadApi`, `LoadRates`
   and the first `RenderTable`; `Test_ShownWhenReady` covers that order. `WaitApp` also waits for the start text, which
   is set last, as a guard for every test that reads or clicks the window.

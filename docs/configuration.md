@@ -52,7 +52,7 @@ with each extra step.
 
 The tool writes every other section itself, so those are best left alone: `[Options]` holds the remembered choices of
 the windows (such as the last Buy and Sell items, Loop, and the search columns of Edit Rates), `[Window]` the window
-position, `[Content]` the league seen at the last start, and `[Rates]`, `[Names]`,
+position, `[Content]` the league seen at the last start and when a new one was first seen, and `[Rates]`, `[Names]`,
 `[LeagueStart]` and one section per screen size for calibration hold saved data. Section and key names are in
 *PascalCase* (every word capitalised, no spaces), the usual style for AutoHotkey programs; the `.ini` itself ignores
 case.
