@@ -32,7 +32,8 @@ On Windows, from the repository root, the unit tests, then the screen reader's t
 
 ```bat
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunCoreTests.ahk | more
-"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenTests.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenReaderGamepadTests.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenReaderKeyboardTests.ahk | more
 ```
 
 The screen reader's tests compare the item pictures with the icons, so they need the item list and icons (the first
@@ -115,7 +116,7 @@ and publishes beside them, on its own.
 |---|---|---|---|
 | `c-lint.yml` | every push and pull request, first | C lint (Windows) | Installs the pinned clang-tidy, runs `python lint/clang_tidy.py` on the C files; the test jobs wait for it |
 | `core-tests.yml` | every push and pull request, after C lint | Core tests (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/Screen/` (no unset-variable warning, so no call into the missing file), builds the DLLs, runs the unit tests |
-| `screen-tests.yml` | every push and pull request, after C lint, beside the core tests | Screen tests (Windows) | Builds the item list and icons (PoE2DB, RePoE) as the tool's first start does, or takes that week's from the cache, hands them on to the UI tests, builds the DLLs, runs the screen reader's tests |
+| `screen-tests.yml` | every push and pull request, after C lint, beside the core tests | Screen tests (Windows) | Builds the item list and icons (PoE2DB, RePoE) as the tool's first start does, or takes that week's from the cache, hands them on to the UI tests; then two jobs side by side, one a layout, each builds the DLLs and runs that layout's screen tests |
 | `ui-tests.yml` | after both test stages, on pushes to `main` (merged pull requests included) and tags `v*` | UI tests (Windows) | Takes the item list and icons the screen tests built in the same run, builds the DLLs, then runs the UI tests. Only there, because they ask GGG for the league list |
 | `build.yml` | last: after the UI tests on `main` and tags `v*`, after the two test stages on pull requests | Compile to .exe (Windows) | Compiles `PoE2-CX-Optimizer.exe` with Ahk2Exe, builds the DLLs beside it, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
 | `build-no-screen-capture.yml` | the same, at the same time | Compile to .exe, without screen capture (Windows) | Removes `Lib/Screen/`, compiles `PoE2-CX-Optimizer-no-screen-capture.exe`, puts `Match.dll` alone beside it (and fails if any of the screen reader's DLLs is there), and uploads the folder as the `PoE2-CX-Optimizer-no-screen-capture` artifact |

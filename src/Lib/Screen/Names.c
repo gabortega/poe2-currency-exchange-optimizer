@@ -2,7 +2,7 @@
 // by Build-DLLs.cmd at the repository's root (MSVC, x64)
 // Part of the optional screen reader: Reader.ahk loads the DLL, and ReadPart in Names.ahk calls it.
 //
-// ReadPart gives exactly the values its AutoHotkey caller relies on; RunScreenTests.ahk reads every name of the saved
+// ReadPart gives exactly the values its AutoHotkey caller relies on; the screen tests read every name of the saved
 // pictures with it.
 
 #include <stddef.h>

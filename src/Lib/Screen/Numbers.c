@@ -2,7 +2,7 @@
 // Numbers.dll by Build-DLLs.cmd at the repository's root (MSVC, x64)
 // Part of the optional screen reader: Reader.ahk loads the DLL, and MatchDigit and MatchPair in Numbers.ahk call it.
 //
-// Each function gives exactly the values its AutoHotkey caller relies on; RunScreenTests.ahk reads every number of
+// Each function gives exactly the values its AutoHotkey caller relies on; the screen tests read every number of
 // the saved pictures with it. Numbers.ahk's other loops (GrayPixels, FindShapes, ShrinkShape) are in Pixels.dll.
 
 #include <stdint.h>

@@ -211,6 +211,16 @@ ToggleWindow() {
         Win.Restore()
     Win.Show()
     try WinActivate(Win.Hwnd)
+    ; The windows repaint while this hotkey's thread runs (Edit Rates and Create Rate come back with this one, which
+    ; owns them), when the app's own drawing (DrawCell, DrawComboLine, DrawRichText) doesn't run: the tables showed
+    ; Windows' plain rows, without pictures, until a click. Painted again once the thread is over.
+    SetTimer(RepaintWindows, -1)
+}
+
+; Every visible window of the app painted again, all its controls with it.
+RepaintWindows() {
+    for hwnd in WinGetList("ahk_pid " ProcessExist())
+        DllCall("RedrawWindow", "ptr", hwnd, "ptr", 0, "ptr", 0, "uint", 0x485)  ; INVALIDATE ERASE ALLCHILDREN FRAME
 }
 
 ; A hotkey in [Settings] that AutoHotkey doesn't know (err from Hotkey). True: put back the default keys.

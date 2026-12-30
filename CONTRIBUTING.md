@@ -71,7 +71,7 @@ side by side, then UI tests, then the two builds side by side**, with the covera
 |---|---|
 | C lint (`c-lint.yml`) | every push and pull request, and by hand, first: clang-tidy on the C files (`python lint/clang_tidy.py`), on Windows. Every test job waits for it |
 | Core tests (`core-tests.yml`) | after C lint; the load checks, then the DLLs (`Build-DLLs.cmd`) and the Routing and Core tests, on Windows |
-| Screen tests (`screen-tests.yml`) | the same, at the same time; builds the item list and icons (PoE2DB, RePoE) and the DLLs, runs the screen reader's tests, and hands the item list and icons on as the run's `content` artifact |
+| Screen tests (`screen-tests.yml`) | the same, at the same time; builds the item list and icons (PoE2DB, RePoE) once, then the DLLs and the screen reader's tests in two jobs side by side (one layout each), and hands the item list and icons on as the run's `content` artifact |
 | UI tests (`ui-tests.yml`) | after both test stages, on pushes to `main` (a merged pull request is one) and `v*` tags only; takes the screen tests' item list and icons (the run's `content` artifact), then runs the UI tests. Never on other branches or open pull requests: the app asks GGG for the league list |
 | Coverage (`coverage.yml`) | beside the UI tests, where they run (`main`, `v*` tags); measures the share of functions the tests run (`tests/coverage/measure_coverage.py`), puts its table in the run's summary and keeps the report as the `coverage-report` artifact. Nothing waits for it. On a push to `main`, the `coverage-badge` job then draws the README's badge and pushes it to the `badges` branch |
 | Compile and publish .exe (`build.yml` and `build-no-screen-capture.yml`, side by side) | after the UI tests on `main` and `v*` tags, after the two test stages on pull requests and runs by hand; each compiles one package and uploads it as an artifact, `PoE2-CX-Optimizer` and `PoE2-CX-Optimizer-no-screen-capture`. A `v*` tag also attaches each zip to the release of that name, creating it when it does not exist |
@@ -193,7 +193,7 @@ call into the missing file is reported there, though AutoHotkey would only fail 
 `screen-tests.yml`, at the same time, builds the item list and icons with `src/Content/Build-Content.ahk auto` (the
 screen reader's tests compare the item pictures with the icons), or takes that week's from the Actions cache (the
 first run of a week downloads them again), keeps them as the run's `content` artifact (one day), builds the DLLs,
-and runs the screen reader's tests (`tests/RunScreenTests.ahk`).
+and runs the screen reader's tests, the two layouts side by side (`tests/RunScreenReaderGamepadTests.ahk`, `tests/RunScreenReaderKeyboardTests.ahk`).
 
 `ui-tests.yml` runs on `windows-latest` for pushes to `main` and `v*` tags, after both test stages. It takes the item list and
 icons `screen-tests.yml` built in the same run (the `content` artifact), builds the DLLs, and runs the UI tests

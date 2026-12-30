@@ -4,7 +4,7 @@
 //
 // Each function gives exactly the values its AutoHotkey caller relies on (GrayPixels, FindShapes, ShrinkShape,
 // CoarseGrid, CoarseError, GridError, the scores of IconGroup, NameByDrawing's (NameFit, StrayInk),
-// Build-KeyNames' InkBox and GrayLevels); RunScreenTests.ahk checks them on every saved picture.
+// Build-KeyNames' InkBox and GrayLevels); the screen tests check them on every saved picture.
 
 #include <math.h>
 #include <stddef.h>

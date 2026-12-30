@@ -33,7 +33,10 @@ the frames and resizing, the status line, and the invalid-hotkey message.
   `ToggleWindow` toggles between this window and the game: it brings the window forward (`WinActivate`: Windows keeps
   a background app from taking the focus with `Show` alone), and pressed again activates the game (`GameTitle`,
   restored if minimised), or without the game the window that had the focus before, and only then hides this window:
-  the app in front can hand the focus on, a hidden one can't (`Test_ToggleFocus`).
+  the app in front can hand the focus on, a hidden one can't (`Test_ToggleFocus`). Brought forward, the windows
+  repaint while the hotkey's thread runs, when the app's own drawing (`DrawCell`, `DrawComboLine`, `DrawRichText`)
+  isn't called: the tables showed plain rows without pictures until a click. `RepaintWindows`, on a timer once the
+  thread is over, paints every visible window of the app again (`Test_ToggleIcons`).
 
 **Window widths belong together:** one constant, `W` in `BuildWindow` (1252, set by the row under the table: three
 buttons, both tickboxes with their fields, the page buttons); the frames are `W + 20`, the page buttons at

@@ -25,7 +25,7 @@ folder holds no configuration of its own, because AutoHotkey has no linter to co
 |---|---|---|---|
 | **`AutoHotkey64.exe /validate`** | every script loads: syntax, `#Include`s, duplicate or missing definitions found at load time | CI, before the tests; locally on Windows | none |
 | **`tests/RunCoreTests.ahk`** | the behaviour of `src/Lib/Routing.ahk` and `Core.ahk`'s name matching | CI, after the load check | `tests/` |
-| **`tests/RunScreenTests.ahk`** | `Screen/`'s recognition on saved pictures, with the item pictures | CI (`screen-tests.yml`) | `tests/` |
+| **`tests/RunScreenReaderGamepadTests.ahk`**, **`RunScreenReaderKeyboardTests.ahk`** | `Screen/`'s recognition on saved pictures, one layout each, with the item pictures | CI (`screen-tests.yml`) | `tests/` |
 
 - **No linter, type checker, dead code finder or duplicate finder exists for AutoHotkey v2**, so the stack the template
   asks for can't be built for it. The load check and the unit tests stand in; the review rules in the root `AGENTS.md`
@@ -82,7 +82,7 @@ and `Glyph.h`, which they share.
 |---|---|---|---|
 | **clang-tidy** (`lint/clang_tidy.py`) | the families `bugprone`, `cert`, `clang-analyzer`, `misc`, `performance`, `portability`, `readability`; every finding an error | CI (`c-lint.yml`, the first stage: every test job waits for it); locally on Windows | `.clang-tidy`; pinned in `pyproject.toml` (`c-lint`) |
 | **MSVC `cl /W4`** | the compiler's warnings, level 4 | every build: `Build-DLLs.cmd`, locally and in CI | `Build-DLLs.cmd` |
-| **`tests/RunScreenTests.ahk`**, **`RunCoreTests.ahk`** | every value the DLLs give the AutoHotkey code, on the saved pictures and the name tests | CI and locally | `tests/` |
+| **`tests/RunScreenReaderGamepadTests.ahk`**, **`RunScreenReaderKeyboardTests.ahk`**, **`RunCoreTests.ahk`** | every value the DLLs give the AutoHotkey code, on the saved pictures and the name tests | CI and locally | `tests/` |
 
 - **Two checks are off, and only these** (a user decision, the reason in `.clang-tidy`): braces around a single
   statement (`readability-braces-around-statements`) and one declaration per variable

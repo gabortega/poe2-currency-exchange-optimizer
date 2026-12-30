@@ -9,8 +9,9 @@ force-included through MSVC's CL variable). The copy's DLLs are built with the c
 writes its own hit file: the test runners, the copies of the app the UI tests start, and the DLLs inside them. The
 repository's own files and DLLs aren't touched.
 
-Runs the copy's RunCoreTests.ahk, RunScreenTests.ahk and RunUITests.ahk (the screen and UI tests need the item list and
-icons; the UI tests show windows: hands off the mouse and keyboard). Writes build/coverage/coverage.xml (Cobertura: a
+Runs the copy's RunCoreTests.ahk, RunScreenReaderGamepadTests.ahk, RunScreenReaderKeyboardTests.ahk and
+RunUITests.ahk (the screen and UI tests need the item list and icons; the UI tests show windows: hands off the
+mouse and keyboard). Writes build/coverage/coverage.xml (Cobertura: a
 package per folder and language, a method per function); .github/scripts/coverage_summary.py and coverage_badge.py read
 it. Exits 1 when a test runner failed (the report is written anyway).
 
@@ -221,7 +222,8 @@ def main() -> None:
     make_tree()
     print(f"Instrumented copy built in {time.monotonic() - started:.0f} s", flush=True)
     passed = True
-    for runner in ["RunCoreTests.ahk", "RunScreenTests.ahk"] + ([] if arguments.skip_ui else ["RunUITests.ahk"]):
+    runners = ["RunCoreTests.ahk", "RunScreenReaderGamepadTests.ahk", "RunScreenReaderKeyboardTests.ahk"]
+    for runner in runners + ([] if arguments.skip_ui else ["RunUITests.ahk"]):
         passed = run_tests(runner) and passed
     hits = {line for path in HITS.glob("*.txt") for line in path.read_text("utf-8").splitlines()}
     files: dict[str, dict[int, tuple[str, bool]]] = {}

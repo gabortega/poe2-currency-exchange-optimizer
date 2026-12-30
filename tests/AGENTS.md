@@ -6,7 +6,7 @@
 `src/Lib/AGENTS.md`; the UI suite runs the whole app
 
 Three runners: **`RunCoreTests.ahk`** runs the unit tests of `Routing.ahk` and `Core.ahk` (name matching; CI, every push);
-**`RunScreenTests.ahk`** the screen reader's tests (`Screen/`, on saved pictures, with the item list and icons; CI,
+**`RunScreenReaderGamepadTests.ahk`** and **`RunScreenReaderKeyboardTests.ahk`** the screen reader's tests, one layout each (`Screen/`, on saved pictures, with the item list and icons; CI,
 every push, beside the unit tests); **`RunUITests.ahk`** runs the UI tests, which start the real app and drive its windows (locally before every commit, and on
 CI on `main` and release tags only; see "UI tests" below). The runners are in `tests/`; the test
 files (`RoutingTests.ahk`, `CoreTests.ahk`, `ScreenReaderGamepadTests.ahk`, `ScreenReaderKeyboardTests.ahk`,
@@ -21,16 +21,16 @@ the code under test by paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...
 - **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
 - **External programs are faked** (fake programs in the project's own languages); the unit tests need no logins or
   keys. The screen reader's tests need the item list and icons (the item pictures, a user decision):
-  `RunScreenTests.ahk` exits with 2 without them, and on CI `screen-tests.yml` builds them first (PoE2DB, RePoE). Any
-  other test that queries an outside API goes with the UI tests, never in `RunCoreTests.ahk` or `RunScreenTests.ahk`.
+  The screen runners exit with 2 without them, and on CI `screen-tests.yml` builds them first (PoE2DB, RePoE). Any
+  other test that queries an outside API goes with the UI tests, never in `RunCoreTests.ahk` or the screen runners.
 - A test that can't run on an OS is skipped there with its reason, and only when the behaviour doesn't exist there. All
   tests need AutoHotkey, so they run on Windows only; nothing is skipped.
 - No mocks: `Routing.ahk` works on globals, so each test sets them (`Reset`) and builds real rates.
 
 Last run: `RunCoreTests.ahk` 34 passed (26 Routing, 8 Core);
-`RunScreenTests.ahk` 2041 passed, 1 failed (576 controller and 433 keyboard pictures; `Test_Names`, 27 sides: see
-`issues/letters-30-december.md`), in 64 s; the UI runner: 20 passed,
-in 117 s.
+`RunScreenReaderGamepadTests.ahk` 1159 passed, 1 failed (576 pictures; `Test_Names`, 27 sides: see
+`issues/letters-30-december.md`), in 45 s; `RunScreenReaderKeyboardTests.ahk` 882 passed (433 pictures), in 18 s; the UI runner: 21 passed,
+in 201 s.
 
 ## Test Files
 
@@ -43,12 +43,14 @@ The unit-test runner: includes `Lib/Assert.ahk` and the test files in `Lib/`, ca
 "Core", CoreTests))`. Needs no item list or network. To add a suite, write `Lib/<Name>Tests.ahk`, include it and add it
 to the Map.
 
-### `RunScreenTests.ahk` (~20 lines)
+### `RunScreenReaderGamepadTests.ahk` and `RunScreenReaderKeyboardTests.ahk` (~30 lines each)
 
-The screen reader's runner: includes `Lib/Assert.ahk`, `Lib/ScreenReaderGamepadTests.ahk` and
-`Lib/ScreenReaderKeyboardTests.ahk`, calls `RunTests(Map("ScreenReader gamepad", ..., "ScreenReader keyboard", ...))`.
-Exits 2 without `src/Content/Items.jsonl`. About a minute (57 s). On
-CI: `.github/workflows/screen-tests.yml`, beside `core-tests.yml`, after building the item list and icons.
+The screen reader's runners, one layout each: `Lib/Assert.ahk` and the layout's test file (the controller runner
+`Lib/ScreenReaderKeyboardTests.ahk` too, for `KeyScreens`, which a test of both layouts reads), then
+`RunTests(Map("ScreenReader gamepad", ...))` or `RunTests(Map("ScreenReader keyboard", ...))`. Exit 2 without a DLL
+or `src/Content/Items.jsonl`. The controller's in 45 s, the keyboard's in 18 s. On CI:
+`.github/workflows/screen-tests.yml`, beside `core-tests.yml`: one job builds the item list and icons, then the two
+runners run side by side.
 
 ### `RunUITests.ahk` (~20 lines)
 
@@ -108,8 +110,9 @@ On Windows, from the repository root:
 :: The unit tests (output needs a redirection: AutoHotkey is a windowed program)
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunCoreTests.ahk | more
 
-:: The screen reader's tests, about half a minute; they need the item list and icons, and the DLLs
-"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenTests.ahk | more
+:: The screen reader's tests, a runner a layout (45 s and 18 s); they need the item list and icons, and the DLLs
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenReaderGamepadTests.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenReaderKeyboardTests.ahk | more
 
 :: Load check only
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /validate tests\RunCoreTests.ahk

@@ -26,6 +26,7 @@ UITests := [
     UiTest("Without Lib\Screen\Names.dll and Numbers.dll: the reader is off and the status line names both", Test_NoLetterDigitDlls),
     UiTest("Without Lib\Match.dll: a message names the DLL and its build, and the app doesn't start", Test_NoMatch),
     UiTest("F7 toggles between the app and the game: front, then hidden with the focus on the game", Test_ToggleFocus),
+    UiTest("F7 back to the app: its tables draw their item pictures at once, not after a click", Test_ToggleIcons),
     UiTest("Edit Rates and Create Rate open and close", Test_EditRates),
     UiTest("Create Rate: an unlisted name gets the closest one suggested, or none (FuzzyMatcher, 0.6)", Test_CreateSuggestion),
     UiTest("Max gold per trade: centred with Average, hides dearer routes, keeps the direct trade, is remembered", Test_MaxGold),
@@ -462,6 +463,56 @@ Test_ToggleFocus() {
         ExpectTrue(WinWaitClose(win, , 5), "F7 again: the window hides")   ; after the game is active (ToggleWindow)
     } finally
         game.Destroy(), other.Destroy()
+}
+
+; F7 back to the app (ToggleWindow): the tables showed Windows' plain rows, without the item pictures, until a click,
+; since they repainted while the hotkey's thread ran (DrawCell not called). With Edit Rates open (it comes back with the
+; main window, which owns it), each window's pixels just after are those of the window drawn again from here: the
+; route table, the trades under it, the Buy and Sell lists, the summary lines and Edit Rates' table. The set-up of
+; Test_ToggleFocus; the fixture's routes and rates have pictures.
+Test_ToggleIcons() {
+    dir := NewApp("[Settings]`nKeyToggle=^!F12`n"), standIn := "UI test - the game"
+    script := dir "\PoE2-CX-Optimizer.ahk", text := FileRead(script, "UTF-8")
+    FileOpen(script, "w", "UTF-8-RAW").Write(StrReplace(text, 'global GameTitle  := "Path of Exile 2"', 'global GameTitle  := "' standIn '"'))
+    Start(dir)
+    win := WaitApp(dir)
+    Press(win, "Edit Rates")
+    rates := WaitWindow("Edit Rates", dir)
+    WinMove(0, 0, , , rates)                        ; apart from the main window's tables, as far as the screen allows
+    game := Gui("-MinimizeBox", standIn), game.Show("w300 h120")
+    SendLevel 1
+    try {
+        WinActivate(win), WinWaitActive(win, , 5), Sleep(500)
+        Send("^!{F12}")
+        ExpectTrue(WinWaitClose(win, , 5), "F7: the window hides")
+        WinActivate(game.Hwnd), Sleep(500)         ; the game in front of Edit Rates too
+        Send("^!{F12}")
+        ExpectTrue(WinWaitActive(win, , 5), "F7 again: the window is back")
+        Sleep 1000
+        for name, hwnd in Map("the main window", win, "Edit Rates", rates) {
+            shown := TablePixels(hwnd)
+            DllCall("RedrawWindow", "ptr", hwnd, "ptr", 0, "ptr", 0, "uint", 0x485), DllCall("UpdateWindow", "ptr", hwnd)
+            Sleep 500
+            drawn := TablePixels(hwnd)
+            ExpectTrue(shown.Size = drawn.Size && DllCall("ntdll\RtlCompareMemory", "ptr", shown, "ptr", drawn
+                , "uptr", shown.Size, "uptr") = shown.Size, name " as drawn again: its pictures there at once")
+        }
+    } finally
+        game.Destroy()
+}
+
+; The pixels of a window or control as on screen (one grab), row by row, 4 bytes each.
+TablePixels(hwnd) {
+    WinGetPos(&x, &y, &w, &h, hwnd)
+    screen := DllCall("GetDC", "ptr", 0, "ptr"), mem := DllCall("CreateCompatibleDC", "ptr", screen, "ptr")
+    info := Buffer(40, 0), NumPut("uint", 40, "int", w, "int", -h, "ushort", 1, "ushort", 32, info)
+    bitmap := DllCall("CreateDIBSection", "ptr", mem, "ptr", info, "uint", 0, "ptr*", &bits := 0, "ptr", 0, "uint", 0, "ptr")
+    old := DllCall("SelectObject", "ptr", mem, "ptr", bitmap, "ptr")
+    DllCall("BitBlt", "ptr", mem, "int", 0, "int", 0, "int", w, "int", h, "ptr", screen, "int", x, "int", y, "uint", 0xCC0020)
+    pixels := Buffer(w * h * 4), DllCall("RtlMoveMemory", "ptr", pixels, "ptr", bits, "uptr", pixels.Size)
+    DllCall("SelectObject", "ptr", mem, "ptr", old), DllCall("DeleteObject", "ptr", bitmap)
+    DllCall("DeleteDC", "ptr", mem), DllCall("ReleaseDC", "ptr", 0, "ptr", screen)
+    return pixels
 }
 
 ; Save with a name not in the list: NotListed (UI\CreateRate.ahk) names the closest item, at a similarity of 0.6 or

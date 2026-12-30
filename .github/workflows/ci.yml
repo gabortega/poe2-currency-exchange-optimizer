@@ -4,8 +4,8 @@
 # Coverage (coverage.yml) runs beside the UI tests, where they run; nothing waits for it but the badge.
 #   C lint         every push and pull request, and by hand: clang-tidy on the DLLs' C sources
 #   Core tests     every push and pull request, and by hand: load checks, Routing and Core
-#   Screen tests   the same, at the same time: builds the item list and icons (PoE2DB, RePoE), tests the screen reader,
-#                  hands them on to the UI tests
+#   Screen tests   the same, at the same time: builds the item list and icons (PoE2DB, RePoE) and hands them on to
+#                  the UI tests; the screen reader's tests in two jobs side by side, one a layout
 #   UI tests       main and v* tags only (a merged pull request is a push to main): the app asks GGG for the leagues
 #   Coverage       main and v* tags, beside the UI tests (it runs them too): the share of functions the tests run;
 #                  on a push to main, coverage-badge draws README.md's badge and pushes it to the badges branch

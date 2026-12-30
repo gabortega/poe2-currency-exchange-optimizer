@@ -78,7 +78,7 @@ values, and stubs its calls into the `UI/` files and `Api.ahk` with `NotInTests`
 `KeyBoxAt`, and `UseContent`, `NameKey`, `InGroup` for the icon tests), `ScreenReaderGamepadTests.ahk` (~400 lines:
 `Screens`, the numbers and names of the controller pictures, `NameFromLetters`, Item Not Set) and
 `ScreenReaderKeyboardTests.ahk` (~290 lines: `KeyScreens`, the layout, Market Ratio or No Stock and the popup list of
-the keyboard pictures, names in a group). Both run with `RunScreenTests.ahk`.
+the keyboard pictures, names in a group). Each runs with its own runner, `RunScreenReaderGamepadTests.ahk` and `RunScreenReaderKeyboardTests.ahk`.
 
 Tests `Screen/` on pictures of the Currency Exchange cut from 1920x1080 screenshots the user took (all in the user's
 Steam screenshot folder):
@@ -148,13 +148,13 @@ name or a corner covered, 9 sides) the picture still names the item, and the rig
 another item. `Covered(screen, side)` in `ScreenReaderGamepadTests.ahk`.
 
 `Screen/IconMatch.ahk` and `ReadName`'s order with the item pictures, one test per picture in each layout's file
-(`... : item pictures and names`), with the real item list and icons (`UseContent`): `RunScreenTests.ahk` needs them
+(`... : item pictures and names`), with the real item list and icons (`UseContent`): the screen runners need them
 (exit code 2 without), and CI (`screen-tests.yml`) builds them first. The tier badge (`BadgeStrokes`) on every tiered and base orb of both
 layouts (`Test_Badges`, `Test_KeyBadges`: 2 on Greater, 3 on Perfect, 0 on the base orb), and `TierFilter` on typed
 groups. In `ScreenReaderGamepadTests.ahk`, for both layouts: `Test_IconGridFile` (`Grids.bin` saved and loaded back,
 grids and coarse grids byte for byte; another stamp, a short or a missing file ignored) and `Test_CoarseSameGroups`
 (the two-step match gives the groups of comparing every full grid, on every 10th picture of each layout; it uses
-`KeyScreens`, so it needs `ScreenReaderKeyboardTests.ahk` too, as `RunScreenTests.ahk` includes it). A coarse error
+`KeyScreens`, so it needs `ScreenReaderKeyboardTests.ahk` too, as `RunScreenReaderGamepadTests.ahk` includes it). A coarse error
 made 3 times too large fails it. `Test_EmptySlotGroup`: an empty "Item Not Set" slot matches more than one icon (18 on the
 saved pictures), since `ReadName` takes a group of one as the answer before reading the letters. `ScreenShared.ahk` includes `Routing.ahk` with its globals and `CoreTests.ahk` (`RoutingTests.ahk` can't come
 along to `RunUITests.ahk`: `UITests.ahk` has a `Test_MaxTrades` too).
@@ -189,9 +189,10 @@ show. Run by `tests/RunUITests.ahk` (see `tests/AGENTS.md` for when and on CI).
   text (see "Start-up order" below); `Button(hwnd, text)` by class and **exact** text, because a label
   that contains the button's words would match first otherwise; `Press` posts `BM_CLICK` (posted: a button that opens a
   dialog would block a sent message); `HasText`, `RouteRows`/`RouteColumn` (`ListViewGetContent` on the route table).
-- **The 20 tests:** `Content\Build-KeyNames.ahk` without `Items.jsonl` or without `Lib\Screen\Pixels.dll` (its message, no font asked) and with a file that
+- **The 21 tests:** `Content\Build-KeyNames.ahk` without `Items.jsonl` or without `Lib\Screen\Pixels.dll` (its message, no font asked) and with a file that
   isn't Fontin (the OpenType download named; `KeyboardNames.png` unchanged, as the drawing goes to a temporary folder); F7 (`ToggleWindow`) toggles between the app and the game: from another app, the window comes to
-  the front; again, it hides and the game gets the focus, not the other app. The game is a stand-in, a window of the runner whose title the copy's `GameTitle` is set to, so
+  the front; again, it hides and the game gets the focus, not the other app; back again, with Edit Rates open, the main window and Edit
+  Rates show what they show once drawn again, their pictures there at once (`Test_ToggleIcons`, the pixels compared). The game is a stand-in, a window of the runner whose title the copy's `GameTitle` is set to, so
   the test needs no game (CI) and never touches a real one; the copy toggles with Ctrl+Alt+F12 (an app the user runs
   takes F7) and the runner sends it at `SendLevel 1` (AutoHotkey hotkeys ignore another script's keys at level 0);
   route details (9 columns; the top route's result; the table of trades, one row each,

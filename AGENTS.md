@@ -263,7 +263,7 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
   hand-computed expected values where possible.
 - **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
 - **External programs and sites are not called** by the tests themselves. The unit tests (`RunCoreTests.ahk`) need
-  only `Match.dll`, built from `src/Lib/Match.c`. The screen reader's tests (`RunScreenTests.ahk`) need the four DLLs, and the item list and icons, as they compare the
+  only `Match.dll`, built from `src/Lib/Match.c`. The screen reader's tests (`RunScreenReaderGamepadTests.ahk`, `RunScreenReaderKeyboardTests.ahk`) need the four DLLs, and the item list and icons, as they compare the
   item pictures with them (a user decision): locally the ones the app built, on CI `screen-tests.yml` builds them first with
   `Build-Content.ahk auto` (PoE2DB's page, RePoE's icons), on every push and pull request; no logins or keys. **Any
   other test that queries an outside API goes with the UI tests** (GGG's league list): on CI they run only on `main`
@@ -352,11 +352,12 @@ Copy `src/` to a folder of its own and start `PoE2-CX-Optimizer.ahk` there (doub
 "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunCoreTests.ahk | more
 ```
 
-The screen reader's tests (about a minute: 57 s; they need the item list and icons and the DLLs,
-exit code 2 without them):
+The screen reader's tests, one runner a layout (the controller's 45 s, the keyboard's 18 s; they need the item list
+and icons and the DLLs, exit code 2 without them; CI runs the two side by side):
 
 ```bat
-"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenTests.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenReaderGamepadTests.ahk | more
+"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenReaderKeyboardTests.ahk | more
 ```
 
 The UI tests (about 1.5 minutes; windows appear, so leave mouse and keyboard alone; required before every commit, and run
@@ -379,7 +380,7 @@ python tests/coverage/measure_coverage.py
 ### Run a single test
 
 The runner has no filter: comment out the other entries of the suite's list (`RoutingTests`, `CoreTests` or
-`ScreenReaderGamepadTests`, `ScreenReaderKeyboardTests`) and the other suites in the runner's `Map` (`tests/RunCoreTests.ahk`, `tests/RunScreenTests.ahk`) for the run, and restore them after.
+`ScreenReaderGamepadTests`, `ScreenReaderKeyboardTests`) and the other suites in the runner's `Map` (`tests/RunCoreTests.ahk`, `tests/RunScreenReaderGamepadTests.ahk`, `tests/RunScreenReaderKeyboardTests.ahk`) for the run, and restore them after.
 
 ### Lint
 
@@ -407,7 +408,8 @@ tests and Screen tests side by side, then UI tests, then the two builds side by 
 passed. C lint (`c-lint.yml`, every push and pull request, Windows, first): clang-tidy on the C files. Core tests
 (`core-tests.yml`, after it, Windows): the load checks and the Routing and Core tests.
 Screen tests (`screen-tests.yml`, the same, at the same time): the item list and icons (built with
-`Build-Content.ahk auto`, cached for the week, kept as the run's `content` artifact) and the screen reader's tests. UI tests
+`Build-Content.ahk auto`, cached for the week, kept as the run's `content` artifact), then the screen reader's tests, the two layouts side by side (a matrix:
+`RunScreenReaderGamepadTests.ahk`, `RunScreenReaderKeyboardTests.ahk`). UI tests
 (`ui-tests.yml`, `main` and `v*` tags only): takes that artifact, runs the UI tests. Builds (`build.yml` and `build-no-screen-capture.yml`, side by side): see below; on
 pull requests they follow the two test stages directly. In parallel and
 independent of it, `docs.yml` (every push and pull request, Linux) runs the Python linters, the diagrams and the strict
@@ -487,7 +489,7 @@ poe2-currency-exchange-optimizer/
 
 ## Not Tested
 
-Run on Windows: the load check, the core tests (34 passed), the screen tests (2041 passed, 1 failed: `Test_Names`, 27 sides, `issues/letters-30-december.md`) and the UI suite (20 passed; see
+Run on Windows: the load check, the core tests (34 passed), the screen tests (2041 passed, 1 failed: `Test_Names`, 27 sides, `issues/letters-30-december.md`) and the UI suite (21 passed; see
 `tests/Lib/AGENTS.md` for what it covers); `Build-Content.ahk` had built the item list and icons (728 each). The user's
 screenshots show that the icons, paging, sorting and loops work. No confirmation yet for:
 
