@@ -52,7 +52,7 @@ ending `_OLD`; then prefers items that stack in the currency tab (`stack_size_cu
 `Bench`; then the id the current file already has. A tie left over is reported as "several ids possible".
 
 On the development machine the script builds `Items.jsonl` with 728 items, 728 icons and `Icon/Complete.txt` at 728;
-CI builds them the same way (`screen-tests.yml`, `Build-Content.ahk auto`), cached for the week.
+CI builds them the same way (`content-tests.yml`, `Build-Content.ahk auto`), cached for the week.
 
 ## `Build-KeyNames.ahk`
 

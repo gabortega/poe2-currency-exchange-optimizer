@@ -1,7 +1,7 @@
 # Code coverage on Windows: tests/coverage/measure_coverage.py instruments a copy of src/ (every AutoHotkey and C
 # function writes its name the first time it runs), builds the copy's DLLs (MSVC, which the runner has), runs the
 # core, screen and UI tests on it, and writes build/coverage/coverage.xml: the share of functions the tests run. The
-# item list and icons come from screen-tests.yml, the stage before in the same run (the "content" artifact). It runs
+# item list and icons come from content-tests.yml, a stage before in the same run (the "content" artifact). It runs
 # the UI tests, which ask GGG for the league list, so ci.yml runs it only on main and release tags, beside
 # ui-tests.yml; ci.yml's coverage-badge job draws the README's badge from its report. Nothing waits for it.
 name: Coverage
@@ -41,7 +41,7 @@ jobs:
           "AHK=$exe" >> $env:GITHUB_ENV
           (Get-Item $exe).VersionInfo.ProductVersion
 
-      # The item list and icons screen-tests.yml built in this run, back where the app expects them.
+      # The item list and icons content-tests.yml built in this run, back where the app expects them.
       - name: Get the item list and icons from the screen tests
         uses: actions/download-artifact@v8
         with:

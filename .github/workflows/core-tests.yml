@@ -1,6 +1,7 @@
 # AutoHotkey on Windows: every script loads, then the unit tests of Routing.ahk and Core.ahk (tests\RunCoreTests.ahk).
-# In ci.yml: every push and pull request, after c-lint.yml, at the same time as screen-tests.yml; the UI tests wait
-# for both. The Python linters and the docs build are in docs.yml, so a docs problem doesn't hold up the app.
+# In ci.yml: every push and pull request, after c-lint.yml, at the same time as screen-tests.yml (content-tests.yml runs
+# beside c-lint.yml); the UI tests wait for both. The Python linters and the docs build are in docs.yml, so a docs
+# problem doesn't hold up the app.
 name: Core tests
 
 on:

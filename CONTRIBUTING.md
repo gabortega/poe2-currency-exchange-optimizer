@@ -63,16 +63,17 @@ it in small steps, and `main` is kept releasable at all times.
 
 Unfinished work is never kept on a branch for long: it lands on `main` in pieces that are complete in themselves.
 
-`ci.yml` runs its stages in order, each only when the ones before it passed: **C lint, then Core tests and Screen tests
-side by side, then UI tests, then the two builds side by side**, with the coverage beside the UI tests. `docs.yml` and
-`codeql.yml` run beside it, on their own.
+`ci.yml` runs its stages in order, each only when the ones before it passed: **C lint and the item list and icons side
+by side, then Core tests and Screen tests side by side, then UI tests, then the two builds side by side**, with the
+coverage beside the UI tests. `docs.yml` and `codeql.yml` run beside it, on their own.
 
 | Stage (workflow) | Runs on |
 |---|---|
 | C lint (`c-lint.yml`) | every push and pull request, and by hand, first: clang-tidy on the C files (`python lint/clang_tidy.py`), on Windows. Every test job waits for it |
+| Item list and icons (`content-tests.yml`) | the same, at the same time; builds the item list and icons (PoE2DB, RePoE) with `Build-Content.ahk auto`, or takes that week's from the cache, and hands them on as the run's `content` artifact. The screen tests, the UI tests and the coverage wait for it |
 | Core tests (`core-tests.yml`) | after C lint; the load checks, then the DLLs (`Build-DLLs.cmd`) and the Routing and Core tests, on Windows |
-| Screen tests (`screen-tests.yml`) | the same, at the same time; builds the item list and icons (PoE2DB, RePoE) once, then the DLLs and the screen reader's tests in two jobs side by side (one layout each), and hands the item list and icons on as the run's `content` artifact |
-| UI tests (`ui-tests.yml`) | after both test stages, on pushes to `main` (a merged pull request is one) and `v*` tags only; takes the screen tests' item list and icons (the run's `content` artifact), then runs the UI tests. Never on other branches or open pull requests: the app asks GGG for the league list |
+| Screen tests (`screen-tests.yml`) | the same, at the same time; the DLLs and the screen reader's tests in two jobs side by side (one layout each), with the item list and icons of the `content` artifact |
+| UI tests (`ui-tests.yml`) | after both test stages, on pushes to `main` (a merged pull request is one) and `v*` tags only; takes the item list and icons (the run's `content` artifact), then runs the UI tests. Never on other branches or open pull requests: the app asks GGG for the league list |
 | Coverage (`coverage.yml`) | beside the UI tests, where they run (`main`, `v*` tags); measures the share of functions the tests run (`tests/coverage/measure_coverage.py`), puts its table in the run's summary and keeps the report as the `coverage-report` artifact. Nothing waits for it. On a push to `main`, the `coverage-badge` job then draws the README's badge and pushes it to the `badges` branch |
 | Compile and publish .exe (`build.yml` and `build-no-screen-capture.yml`, side by side) | after the UI tests on `main` and `v*` tags, after the two test stages on pull requests and runs by hand; each compiles one package and uploads it as an artifact, `PoE2-CX-Optimizer` and `PoE2-CX-Optimizer-no-screen-capture`. A `v*` tag also attaches each zip to the release of that name, creating it when it does not exist |
 | Docs (`docs.yml`, its own workflow) | every push and pull request, and by hand; the Python linters, the diagrams and a strict build of the site, on Linux. On `main` it also publishes the site on GitHub Pages (Settings > Pages > Source: GitHub Actions, once) |
@@ -176,27 +177,29 @@ Three layers, kept in step: a change that affects behaviour updates all three in
 
 ## CI
 
-`ci.yml` holds the triggers and the order (C lint → Core tests and Screen tests side by side → UI tests, with the
-coverage beside them → the two builds side by side); `c-lint.yml`, `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`,
-`coverage.yml`, `build.yml` and `build-no-screen-capture.yml` are its stages, reusable workflows
+`ci.yml` holds the triggers and the order (C lint and the item list and icons side by side → Core tests
+and Screen tests side by side → UI tests, with the coverage beside them → the two builds side by side); `c-lint.yml`, `content-tests.yml`, `core-tests.yml`, `screen-tests.yml`,
+`ui-tests.yml`, `coverage.yml`, `build.yml` and `build-no-screen-capture.yml` are its stages, reusable workflows
 (`workflow_call`) that do not start on their own. A stage runs only when the stages before it passed; where the UI
 tests do not run (pull requests, other branches), the builds follow the two test stages directly. `docs.yml` and `codeql.yml` are separate and run in parallel.
 
 `c-lint.yml` runs first, on `windows-latest`: it installs the pinned clang-tidy (`pip install --group c-lint`) and runs
 `python lint/clang_tidy.py` on the C files; a finding stops the pipeline before any test runs.
+`content-tests.yml` runs beside it, also on `windows-latest`: it builds the item list and icons with
+`src/Content/Build-Content.ahk auto` (the screen reader's tests compare the item pictures with the icons), or takes
+that week's from the Actions cache (the first run of a week downloads them again), and keeps them as the run's
+`content` artifact (one day).
 
 `core-tests.yml` has one job. The `core-tests` job, on `windows-latest`, downloads AutoHotkey v2, checks that every script
 loads (`/validate`), checks that the tool loads with and without `src/Lib/Screen/` under `#Warn VarUnset` (a
 call into the missing file is reported there, though AutoHotkey would only fail when the line runs), builds the DLLs
 (the name matching is in `Match.dll`), and runs the Routing and Core tests (`tests/RunCoreTests.ahk`).
 
-`screen-tests.yml`, at the same time, builds the item list and icons with `src/Content/Build-Content.ahk auto` (the
-screen reader's tests compare the item pictures with the icons), or takes that week's from the Actions cache (the
-first run of a week downloads them again), keeps them as the run's `content` artifact (one day), builds the DLLs,
-and runs the screen reader's tests, the two layouts side by side (`tests/RunScreenReaderGamepadTests.ahk`, `tests/RunScreenReaderKeyboardTests.ahk`).
+`screen-tests.yml`, at the same time (and after `content-tests.yml`), takes the `content` artifact, builds the DLLs, and
+runs the screen reader's tests, the two layouts side by side (`tests/RunScreenReaderGamepadTests.ahk`, `tests/RunScreenReaderKeyboardTests.ahk`).
 
 `ui-tests.yml` runs on `windows-latest` for pushes to `main` and `v*` tags, after both test stages. It takes the item list and
-icons `screen-tests.yml` built in the same run (the `content` artifact), builds the DLLs, and runs the UI tests
+icons `content-tests.yml` built in the same run (the `content` artifact), builds the DLLs, and runs the UI tests
 (`tests/RunUITests.ahk`).
 Any other test that queries an outside API belongs there, not in `core-tests.yml` or `screen-tests.yml`.
 

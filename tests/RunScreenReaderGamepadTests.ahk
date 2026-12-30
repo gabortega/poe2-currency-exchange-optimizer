@@ -4,7 +4,7 @@
 ; From a terminal, to see every result and get an exit code (0: all passed, 1: failures, 2: no item list, or a DLL missing):
 ;   "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut tests\RunScreenReaderGamepadTests.ahk | more
 ; The item list and icons must exist (src\Content, built at the first start of the app, or by Build-Content.ahk); on
-; CI, screen-tests.yml builds them.
+; CI, content-tests.yml builds them.
 
 #Requires AutoHotkey v2.0
 #SingleInstance Off

@@ -61,7 +61,7 @@ import boundaries.
 | Add or fix a test | `tests/AGENTS.md` (runners, rules), `tests/Lib/AGENTS.md` (the test files) |
 | Change the coverage or its badge | `tests/AGENTS.md` ("Coverage"), `tests/coverage/measure_coverage.py`, `.github/scripts/`, `coverage.yml` |
 | Change the docs site or a diagram | `docs/AGENTS.md` |
-| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `c-lint.yml`, `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`, `build.yml`, `build-no-screen-capture.yml`, `codeql.yml`, `coverage.yml`; "How to Build & Run" ("Compile to .exe") |
+| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `c-lint.yml`, `content-tests.yml`, `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`, `build.yml`, `build-no-screen-capture.yml`, `codeql.yml`, `coverage.yml`; "How to Build & Run" ("Compile to .exe") |
 
 ## Core Principles
 
@@ -264,7 +264,7 @@ root, pages in `docs/`, the site built to `site/`). `README.md` is a short entry
 - **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
 - **External programs and sites are not called** by the tests themselves. The unit tests (`RunCoreTests.ahk`) need
   only `Match.dll`, built from `src/Lib/Match.c`. The screen reader's tests (`RunScreenReaderGamepadTests.ahk`, `RunScreenReaderKeyboardTests.ahk`) need the four DLLs, and the item list and icons, as they compare the
-  item pictures with them (a user decision): locally the ones the app built, on CI `screen-tests.yml` builds them first with
+  item pictures with them (a user decision): locally the ones the app built, on CI `content-tests.yml` builds them first, beside the C lint, with
   `Build-Content.ahk auto` (PoE2DB's page, RePoE's icons), on every push and pull request; no logins or keys. **Any
   other test that queries an outside API goes with the UI tests** (GGG's league list): on CI they run only on `main`
   and release tags (`ui-tests.yml`).
@@ -403,12 +403,12 @@ pip install --group docs --group lint
 ruff check && deadcode . && pyrefly check && pylint . && python docs/diagrams/generate_all.py && mkdocs build --strict
 ```
 
-then, on Windows, the C linter (`python lint/clang_tidy.py`), the load check and the three test runners above. CI (`.github/workflows/ci.yml`) runs **C lint, then Core
+then, on Windows, the C linter (`python lint/clang_tidy.py`), the load check and the three test runners above. CI (`.github/workflows/ci.yml`) runs **C lint and the item list and icons side by side, then Core
 tests and Screen tests side by side, then UI tests, then the two builds side by side** (with and without screen capture), each stage only after the ones before
-passed. C lint (`c-lint.yml`, every push and pull request, Windows, first): clang-tidy on the C files. Core tests
-(`core-tests.yml`, after it, Windows): the load checks and the Routing and Core tests.
-Screen tests (`screen-tests.yml`, the same, at the same time): the item list and icons (built with
-`Build-Content.ahk auto`, cached for the week, kept as the run's `content` artifact), then the screen reader's tests, the two layouts side by side (a matrix:
+passed. C lint (`c-lint.yml`, every push and pull request, Windows, first): clang-tidy on the C files. Item list and icons
+(`content-tests.yml`, beside it): built with `Build-Content.ahk auto`, cached for the week, kept as the run's `content` artifact. Core tests
+(`core-tests.yml`, after C lint, Windows): the load checks and the Routing and Core tests.
+Screen tests (`screen-tests.yml`, the same, at the same time, also after the item list and icons): the screen reader's tests, the two layouts side by side (a matrix:
 `RunScreenReaderGamepadTests.ahk`, `RunScreenReaderKeyboardTests.ahk`). UI tests
 (`ui-tests.yml`, `main` and `v*` tags only): takes that artifact, runs the UI tests. Builds (`build.yml` and `build-no-screen-capture.yml`, side by side): see below; on
 pull requests they follow the two test stages directly. In parallel and
@@ -454,11 +454,12 @@ poe2-currency-exchange-optimizer/
 ├── mkdocs.yml                        ← Documentation site config (docs_dir: docs)
 ├── Build-DLLs.cmd                    ← Builds the four DLLs from their C files (MSVC): Match, and Screen's Pixels, Names, Numbers
 ├── .clang-tidy                       ← The C linter's checks (clang-tidy), run by lint/clang_tidy.py
-├── .github/workflows/ci.yml          ← The pipeline: triggers and order, C lint -> Core + Screen tests -> UI tests -> the two builds
+├── .github/workflows/ci.yml          ← The pipeline: triggers and order, C lint + content -> Core + Screen tests -> UI tests -> the two builds
 ├── .github/workflows/c-lint.yml      ← Stage 1: clang-tidy on the C files (Windows); every test job waits for it
+├── .github/workflows/content-tests.yml ← Stage 1, beside it: item list and icons (cached for the week), the content artifact
 ├── .github/workflows/core-tests.yml       ← Stage 2: load checks, Routing and Core tests (Windows)
-├── .github/workflows/screen-tests.yml ← Stage 2, beside it: item list and icons, the screen reader's tests
-├── .github/workflows/ui-tests.yml    ← Stage 3: UI tests with the screen tests' content artifact; main and v* tags only
+├── .github/workflows/screen-tests.yml ← Stage 2, beside it: the screen reader's tests, two layouts side by side
+├── .github/workflows/ui-tests.yml    ← Stage 3: UI tests with content-tests.yml's artifact; main and v* tags only
 ├── .github/workflows/build.yml       ← Stage 4: compile the package with screen capture; its release zip on v* tags
 ├── .github/workflows/build-no-screen-capture.yml ← Stage 4, beside it: the package without Lib/Screen or its DLLs
 ├── .github/workflows/docs.yml        ← In parallel: Python linters and strict site build on every push and PR; publishes (main)

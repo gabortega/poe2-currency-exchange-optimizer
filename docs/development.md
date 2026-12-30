@@ -107,23 +107,24 @@ start, and the screen reader's entry points need the game's window.
 right away rather than by a user. Here, the server is GitHub Actions, and each *workflow* is a YAML file in
 `.github/workflows/` that lists the steps to run.
 
-The workflows run in a fixed order, each only after the ones before it passed: **C lint, then Core tests and Screen
-tests side by side, then UI tests, with the coverage beside them, then the two builds side by side** (with and without
+The workflows run in a fixed order, each only after the ones before it passed: **C lint and the item list and icons side by side, then
+Core tests and Screen tests side by side, then UI tests, with the coverage beside them, then the two builds side by side** (with and without
 screen capture), controlled by `ci.yml`. A broken test therefore never reaches a release. The documentation site builds
 and publishes beside them, on its own.
 
 | Workflow | Runs on | Job | Steps |
 |---|---|---|---|
 | `c-lint.yml` | every push and pull request, first | C lint (Windows) | Installs the pinned clang-tidy, runs `python lint/clang_tidy.py` on the C files; the test jobs wait for it |
+| `content-tests.yml` | every push and pull request, beside C lint | Item list and icons (Windows) | Builds the item list and icons (PoE2DB, RePoE) as the tool's first start does, or takes that week's from the cache, and hands them on to the screen tests, the UI tests and the coverage |
 | `core-tests.yml` | every push and pull request, after C lint | Core tests (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/Screen/` (no unset-variable warning, so no call into the missing file), builds the DLLs, runs the unit tests |
-| `screen-tests.yml` | every push and pull request, after C lint, beside the core tests | Screen tests (Windows) | Builds the item list and icons (PoE2DB, RePoE) as the tool's first start does, or takes that week's from the cache, hands them on to the UI tests; then two jobs side by side, one a layout, each builds the DLLs and runs that layout's screen tests |
-| `ui-tests.yml` | after both test stages, on pushes to `main` (merged pull requests included) and tags `v*` | UI tests (Windows) | Takes the item list and icons the screen tests built in the same run, builds the DLLs, then runs the UI tests. Only there, because they ask GGG for the league list |
+| `screen-tests.yml` | every push and pull request, after C lint and the item list and icons, beside the core tests | Screen tests (Windows) | Two jobs side by side, one a layout, each builds the DLLs and runs that layout's screen tests |
+| `ui-tests.yml` | after both test stages, on pushes to `main` (merged pull requests included) and tags `v*` | UI tests (Windows) | Takes the item list and icons `content-tests.yml` built in the same run, builds the DLLs, then runs the UI tests. Only there, because they ask GGG for the league list |
 | `build.yml` | last: after the UI tests on `main` and tags `v*`, after the two test stages on pull requests | Compile to .exe (Windows) | Compiles `PoE2-CX-Optimizer.exe` with Ahk2Exe, builds the DLLs beside it, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
 | `build-no-screen-capture.yml` | the same, at the same time | Compile to .exe, without screen capture (Windows) | Removes `Lib/Screen/`, compiles `PoE2-CX-Optimizer-no-screen-capture.exe`, puts `Match.dll` alone beside it (and fails if any of the screen reader's DLLs is there), and uploads the folder as the `PoE2-CX-Optimizer-no-screen-capture` artifact |
 | `build.yml`, `build-no-screen-capture.yml` | tags `v*` | Publish the release (Linux) | Each zips its folder and attaches it to the GitHub release named after the tag, creating the release when it does not exist yet |
 | `docs.yml` | every push and pull request, in parallel with the rest | Lint and build the site (Linux) | Runs the Python linters on the Python scripts (the diagrams, `lint/clang_tidy.py`), generates the diagrams, builds this site with `--strict` |
 | `docs.yml` | pushes to `main` | Publish on GitHub Pages (Linux) | Publishes the site at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
-| `coverage.yml` | beside the UI tests, on the same pushes; nothing waits for it | Coverage (Windows) | Takes the item list and icons the screen tests built, runs `measure_coverage.py` (all three test runners, on an instrumented copy), shows its table in the run's summary and keeps the report |
+| `coverage.yml` | beside the UI tests, on the same pushes; nothing waits for it | Coverage (Windows) | Takes the item list and icons `content-tests.yml` built, runs `measure_coverage.py` (all three test runners, on an instrumented copy), shows its table in the run's summary and keeps the report |
 | `ci.yml` (`coverage-badge`) | pushes to `main`, after the coverage | Coverage badge (Linux) | Draws the badge from the report and pushes it to the `badges` branch, which holds nothing else; the README shows it from there |
 | `codeql.yml` | every push and pull request, and weekly, in parallel with the rest | CodeQL (Windows, Linux) | GitHub's code scanning, one job per language: the C (built with `Build-DLLs.cmd`), the Python scripts, the workflows. Results in the repository's Security tab |
 

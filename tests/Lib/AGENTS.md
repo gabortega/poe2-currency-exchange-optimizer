@@ -149,7 +149,7 @@ another item. `Covered(screen, side)` in `ScreenReaderGamepadTests.ahk`.
 
 `Screen/IconMatch.ahk` and `ReadName`'s order with the item pictures, one test per picture in each layout's file
 (`... : item pictures and names`), with the real item list and icons (`UseContent`): the screen runners need them
-(exit code 2 without), and CI (`screen-tests.yml`) builds them first. The tier badge (`BadgeStrokes`) on every tiered and base orb of both
+(exit code 2 without), and CI (`content-tests.yml`) builds them first. The tier badge (`BadgeStrokes`) on every tiered and base orb of both
 layouts (`Test_Badges`, `Test_KeyBadges`: 2 on Greater, 3 on Perfect, 0 on the base orb), and `TierFilter` on typed
 groups. In `ScreenReaderGamepadTests.ahk`, for both layouts: `Test_IconGridFile` (`Grids.bin` saved and loaded back,
 grids and coarse grids byte for byte; another stamp, a short or a missing file ignored) and `Test_CoarseSameGroups`

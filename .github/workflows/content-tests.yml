@@ -1,0 +1,86 @@
+# The item list and icons, which the screen reader's tests compare the item pictures with: built as the app's first
+# start does (Build-Content.ahk auto: PoE2DB's page, RePoE's icons; never committed, see src/Content/AGENTS.md), or
+# taken from this week's Actions cache, and handed on as the run's "content" artifact to screen-tests.yml, ui-tests.yml
+# and coverage.yml. In ci.yml: every push and pull request, first, beside c-lint.yml (it needs no C), so the screen
+# tests start with the core tests.
+name: Item list and icons
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  content:
+    name: Item list and icons
+    runs-on: windows-latest
+    # A dialog nobody answers would wait forever; this ends the job instead.
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get AutoHotkey v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "ahk"
+          # From AutoHotkey's GitHub releases: autohotkey.com answers runners with a Cloudflare challenge page.
+          # "Latest" is the newest stable v2; pre-releases (v2.1 alphas) are skipped.
+          gh release download --repo AutoHotkey/AutoHotkey --pattern "AutoHotkey_*.zip" --output "$dir.zip"
+          Expand-Archive "$dir.zip" -DestinationPath $dir
+          $exe = Join-Path $dir "AutoHotkey64.exe"
+          if (!(Test-Path $exe)) { throw "AutoHotkey64.exe not found in the download" }
+          "AHK=$exe" >> $env:GITHUB_ENV
+          (Get-Item $exe).VersionInfo.ProductVersion
+
+      # The item list and icons change only when the game adds items, so a download is kept for the week (the cache's key):
+      # the runs of the same week reuse it, the first run of a new week downloads them again. Only the repository's own
+      # runs can read the cache.
+      - name: Week of the year, for the cache's key
+        id: week
+        run: '"week=$(Get-Date -UFormat %G-%V)" >> $env:GITHUB_OUTPUT'
+
+      - name: Get this week's item list and icons from the cache
+        id: content
+        uses: actions/cache@v6
+        with:
+          path: |
+            src/Content/Items.jsonl
+            src/Content/Icon/
+          key: content-${{ steps.week.outputs.week }}
+
+      # Without this week's cache. Exit code 1: a download failed. Piping the output makes PowerShell wait for AutoHotkey,
+      # a windowed program. The cache is saved at the end of the job, when it passed.
+      - name: Build the item list and icons
+        if: steps.content.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+        run: |
+          & $env:AHK /ErrorStdOut src\Content\Build-Content.ahk auto 2>&1 | Out-Host
+          if ($LASTEXITCODE) { throw "Build-Content.ahk failed (exit code $LASTEXITCODE)" }
+          $items = (Get-Content src\Content\Items.jsonl | Measure-Object).Count - 1
+          $icons = (Get-ChildItem src\Content\Icon\*.png).Count
+          "$items items, $icons icons"
+          if ($items -lt 100) { throw "Only $items items: the PoE2DB page may have changed" }
+
+      - name: Check the item list and icons
+        run: |
+          $items = (Get-Content src\Content\Items.jsonl | Measure-Object).Count - 1
+          $icons = (Get-ChildItem src\Content\Icon\*.png).Count
+          "$items items, $icons icons"
+          if ($items -lt 100 -or $icons -lt 100) { throw "The item list or icons are incomplete" }
+
+      # Kept a day for the screen tests, the UI tests and the coverage of the same run, so the content is downloaded once per run.
+      # It is PoE2DB's and GGG's material, not something to publish.
+      - name: Keep the item list and icons for the tests
+        uses: actions/upload-artifact@v7
+        with:
+          name: content
+          path: |
+            src/Content/Items.jsonl
+            src/Content/Icon/
+          retention-days: 1
+          if-no-files-found: error

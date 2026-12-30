@@ -21,7 +21,7 @@ the code under test by paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...
 - **Every bug gets a regression test that fails without its fix.** Verify that by undoing the fix temporarily.
 - **External programs are faked** (fake programs in the project's own languages); the unit tests need no logins or
   keys. The screen reader's tests need the item list and icons (the item pictures, a user decision):
-  The screen runners exit with 2 without them, and on CI `screen-tests.yml` builds them first (PoE2DB, RePoE). Any
+  The screen runners exit with 2 without them, and on CI `content-tests.yml` builds them, beside the C lint (PoE2DB, RePoE). Any
   other test that queries an outside API goes with the UI tests, never in `RunCoreTests.ahk` or the screen runners.
 - A test that can't run on an OS is skipped there with its reason, and only when the behaviour doesn't exist there. All
   tests need AutoHotkey, so they run on Windows only; nothing is skipped.
@@ -49,8 +49,8 @@ The screen reader's runners, one layout each: `Lib/Assert.ahk` and the layout's 
 `Lib/ScreenReaderKeyboardTests.ahk` too, for `KeyScreens`, which a test of both layouts reads), then
 `RunTests(Map("ScreenReader gamepad", ...))` or `RunTests(Map("ScreenReader keyboard", ...))`. Exit 2 without a DLL
 or `src/Content/Items.jsonl`. The controller's in 45 s, the keyboard's in 18 s. On CI:
-`.github/workflows/screen-tests.yml`, beside `core-tests.yml`: one job builds the item list and icons, then the two
-runners run side by side.
+`.github/workflows/screen-tests.yml`, beside `core-tests.yml`: the two runners side by side, with the item list and icons
+`content-tests.yml` built beside the C lint.
 
 ### `RunUITests.ahk` (~20 lines)
 
@@ -62,7 +62,7 @@ user to run them too. Needs `src/Content/Items.jsonl` and the icons (exit code 2
 
 **On CI:** `.github/workflows/ui-tests.yml`, the second stage of `ci.yml` (after both test stages, before the two builds), on
 pushes to `main` (a merged pull request is one) and `v*` tags only, never on other branches or open pull requests,
-since the app asks GGG for the league list. It takes the item list and icons `screen-tests.yml` built in the same run (the
+since the app asks GGG for the league list. It takes the item list and icons `content-tests.yml` built in the same run (the
 `content` artifact: `Build-Content.ahk auto` downloads them from PoE2DB and RePoE as the app's first start does), then
 runs `RunUITests.ahk`. Rehearsed locally on a clean copy of `src/` and `tests/`: content built
 in 140 s (728 items, 728 icons), 10 UI tests passed in 56 s. On GitHub's runner (Windows Server 2025): the windows work
