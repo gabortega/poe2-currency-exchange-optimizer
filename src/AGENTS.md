@@ -36,8 +36,10 @@ inside `src/` changes the user's folder too.
    status, and only then `Win.Show()`, so a click (Edit Rates, the table) always finds the rates and the table loaded
    (`Test_ShownWhenReady`). It shows greyed out (`FreezeWindow`), the status line saying it is loading
    (`LoadingText`), until the start-up tasks are done: `StartUpLeft` counts them, each calls `StartUpDone`, and the
-   last gives the controls back and sets the start text (`Test_GridsAtStartUp`). F6 does nothing meanwhile
-   (`UseReader`).
+   last gives the controls back and sets the start text (`Test_GridsAtStartUp`: no button back before `Grids.bin` is
+   written). No task gives a control back itself: the quiet fetch's `RunFetch` leaves Fetch Rates to `FreezeWindow`
+   while `StartUpLeft` isn't 0 (it used to re-enable it as it ended, 50 to 100 ms into the freeze, and the test
+   failed on GitHub's runner). F6 does nothing meanwhile (`UseReader`).
 5. The start-up tasks, each on a timer: `UseReader("prepare")` (with the reader), the icon grids loaded from
    `Content/Grids.bin` or made once and saved, so the first F6 finds them ready; then `FetchRates(BtnFetch, false,
    StartUpDone)`, GGG's last hour as the baseline, last so the saved rates and the window exist. Quiet (`manual`

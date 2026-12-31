@@ -90,6 +90,9 @@ jobs:
             $summary += "| $condition | $(($kinds | ForEach-Object { if ($rows[$condition][$_]) { $rows[$condition][$_] } else { '' } }) -join ' | ') |"
           }
           $summary -join "`n" >> $env:GITHUB_STEP_SUMMARY
+          # GitHub ends a pwsh step with the last program's exit code: the runner's 1 for failed tests would fail the
+          # job, which is a report. A suite that didn't run threw above.
+          exit 0
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

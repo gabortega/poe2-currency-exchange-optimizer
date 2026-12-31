@@ -50,7 +50,8 @@ RunFetch(button, manual, done := 0) {
             SetStatus(StopHistory ? "Stopped. Press Fetch Rates to carry on." : "Could not fetch rates: " err.Message)
     }
     Fetching := false
-    button.Text := "Fetch Rates", button.Enabled := true
+    ; During the start-up the window stays greyed out until every task is done: FreezeWindow gives the button back.
+    button.Text := "Fetch Rates", button.Enabled := !StartUpLeft
     if done
         done()
 }

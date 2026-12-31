@@ -584,7 +584,10 @@ Test_GridsAtStartUp() {
     ; Only what Windows answers without the app: the child windows, their class and whether they are enabled. A caption or
     ; a text (WM_GETTEXT, as Button and HasText read them) waits for the app's one thread, busy building the grids, so the
     ; window was seen only once it was back. Test_ShownWhenReady checks the loading text, set before the build.
-    frozen := false, stop := A_TickCount + 30000
+    ; The freeze lasts until both start-up tasks are done: a button back before Grids.bin is written means one task gave
+    ; it back early. The quiet fetch re-enabled Fetch Rates as it ended (RunFetch), 50 to 100 ms into a 1.2 s freeze
+    ; when it finished before the grids: a 50 ms poll caught that locally, never on GitHub's runner.
+    frozen := false, early := false, stop := A_TickCount + 30000
     while (A_TickCount < stop) {
         buttons := 0, enabled := 0
         for control in WinGetControlsHwnd(win)
@@ -592,11 +595,14 @@ Test_GridsAtStartUp() {
                 buttons += 1, enabled += ControlGetEnabled(control)
         if (buttons && !enabled)
             frozen := true
-        else if (frozen && enabled)
+        else if (frozen && enabled) {
+            early := !FileExist(grids)
             break
+        }
         Sleep 50
     }
     ExpectTrue(frozen, "every button greyed out meanwhile")
+    ExpectFalse(early, "no button back before the icon grids are made")
     WaitApp(dir)
     fetch := Button(win, "Fetch Rates")
     ExpectTrue(FileExist(grids), "Grids.bin written at start-up, without F6")
