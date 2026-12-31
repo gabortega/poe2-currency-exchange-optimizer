@@ -61,7 +61,8 @@ RouteHead(route) {
 }
 
 ; One row per trade of a route, starting with the min stock: what to sell and buy (with the items, for the icons), the
-; ratio (sold : bought), the stock of the item received, the gold. The trade whose stock limits Max stock is marked.
+; ratio (sold : bought), the stock of the item received, the gold, where its rate comes from (as the route table's
+; Source). The trade whose stock limits Max stock is marked.
 StepRows(route) {
     limiter := route.most != "" && route.most < OutputCap ? LimitingStep(route) : 0
     rows := []
@@ -70,7 +71,7 @@ StepRows(route) {
         rows.Push({give: part.item, get: getting, cells: [i, part.count "x " ShortName(part.item)
             , part.bought "x " ShortName(getting), part.ratio
             , step.cap = "" ? "unknown" : CountText(step.cap * step.v) "x " ShortName(getting)
-            , GoldCosts.Has(getting) ? GoldText(part.bought * GoldCosts[getting]) : "?"
+            , GoldCosts.Has(getting) ? GoldText(part.bought * GoldCosts[getting]) : "?", SourceName(step.source)
             , i = limiter ? "runs short first: limits Max stock" : ""]})
     }
     return rows
@@ -91,7 +92,7 @@ FillSteps(rows) {
     StepList.Delete()
     for row in rows
         StepList.Add("", row.cells*)
-    StepList.ModifyCol(7, "AutoHdr")                ; the note takes the rest of the width
+    StepList.ModifyCol(8, "AutoHdr")                ; the note takes the rest of the width
     StepList.Opt("+Redraw")
 }
 

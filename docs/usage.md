@@ -123,7 +123,8 @@ in the game. The details show:
   with doubts (`?`) and rates estimated from the opposite trade (`~`) are named too;
 - a table of the route's trades, one row each, in the order they're made (its columns can't be sorted): what to *Sell*
   and what that *Buys* when starting with the min stock, the ratio (sold : bought), the stock of the item bought, the
-  gold for that trade, and a note on the trade that runs short;
+  gold for that trade, where its rate comes from (screen, typed or API, as in the route table's *Source*), and a note
+  on the trade that runs short;
 - the min stock to start with and the most the route can deliver. When the stock of one trade limits that, the trade
   is marked "runs short first" and named on the Max stock line. That's where the shortage is.
 

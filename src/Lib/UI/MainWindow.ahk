@@ -88,9 +88,9 @@ BuildWindow() {
     ; The trades of that route, one row each, in the order they are made: no sorting, the headers are not buttons.
     ; Three rows of icons and the header fit in 104 (the rows are IconSize + 4 high).
     StepList := Win.AddListView("xm y+6 w" W " h104 NoSort NoSortHdr -Multi Background24242A cE8E6E3"
-        , ["Trade step", "Sell", "Buy", "Ratio, sell : buy", "In stock", "Gold", "Note"])
+        , ["Trade step", "Sell", "Buy", "Ratio, sell : buy", "In stock", "Gold", "Source", "Note"])
     IconTable(StepList, StepCell)
-    for i, width in [80, 230, 230, 120, 250, 80]
+    for i, width in [80, 230, 230, 120, 250, 80, 70]
         StepList.ModifyCol(i, width)
     TxtMin    := Win.AddText("xm y+4 w" W " h24 +0xD", "")
     RichText(TxtMin, 0xA3A7A9, 0x1F1B1B)

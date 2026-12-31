@@ -222,7 +222,7 @@ show. Run by `tests/RunUITests.ahk` (see `tests/AGENTS.md` for when and on CI).
   the test needs no game (CI) and never touches a real one; the copy toggles with Ctrl+Alt+F12 (an app the user runs
   takes F7) and the runner sends it at `SendLevel 1` (AutoHotkey hotkeys ignore another script's keys at level 0);
   route details (9 columns; the top route's result; the table of trades, one row each,
-  7 columns, headers not sortable, the stock in the item received, the short trade marked and named; a row picked with
+  8 columns, each trade's source, headers not sortable, the stock in the item received, the short trade marked and named; a row picked with
   the keys is shown); Max gold per trade (centred
   with Average the rows under the table, hides the route through Divine at a limit of 1,
   keeps the direct trade, the summary says why, tick and limit remembered); start-up (window, Help after Open history in one row, start text kept, button not left on Stop);

@@ -369,18 +369,19 @@ Test_RouteDetails() {
     Expect(ListViewGetContent("Count Col", "SysListView321", win), 9, "nine columns, no Exclude?")
     ExpectTrue(HasText(win, "^Chaos > Divine > Exalted:  20\.00 : 1 \(Exalted : Chaos\), \+14\.3% against the direct trade"),
         "the top route, in detail")
-    ; The table of trades, under the route table: one row per trade, columns Trade step, Sell, Buy, Ratio, In stock, Gold, Note.
+    ; The table of trades, under the route table: one row per trade, columns Trade step, Sell, Buy, Ratio, In stock, Gold, Source, Note.
     ; Amounts carry an x, as in the Trades column of the route table (asked for by the user): 5000x Divine.
     steps := StrSplit(ListViewGetContent("", "SysListView322", win), "`n")
     Expect(steps.Length, 2, "one row per trade")
-    Expect(ListViewGetContent("Count Col", "SysListView322", win), 7, "seven columns")
+    Expect(ListViewGetContent("Count Col", "SysListView322", win), 8, "eight columns")
     first := StrSplit(steps[1], "`t"), second := StrSplit(steps[2], "`t")
     ExpectTrue(RegExMatch(first[2], "^\d+x Chaos$") && RegExMatch(first[3], "^\d+x Divine$"), "sell and buy, trade 1")
     ExpectTrue(RegExMatch(second[2], "^\d+x Divine$") && RegExMatch(second[3], "^\d+x Exalted$"), "sell and buy, trade 2")
     Expect(first[5], "5000x Divine", "stock in the item received: 100000 Chaos x 0.05")
     Expect(second[5], "800x Exalted", "stock in the item received: 2 Divine x 400")
-    Expect(first[7], "", "trade 1 is not short")
-    Expect(second[7], "runs short first: limits Max stock", "trade 2 is marked")
+    Expect(first[7] " " second[7], "API API", "each trade's source: the fixture's rates are fetched")
+    Expect(first[8], "", "trade 1 is not short")
+    Expect(second[8], "runs short first: limits Max stock", "trade 2 is marked")
     ExpectTrue(HasText(win, "Limited by Divine > Exalted, with 800x Exalted in stock"), "and named on the Max stock line")
     ; The summary lines draw each item's picture before its name (owner-drawn, SS_OWNERDRAW 0xD); their text, which
     ; the checks above read, is the plain one, without the marks around the items (Chr(1), Chr(2)).

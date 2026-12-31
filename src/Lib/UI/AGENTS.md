@@ -61,7 +61,7 @@ column in `RefreshAges`, and `RouteCell`. Change them together. The table has 9 
 - **`ShowSummary()`** — describes `PickedRoute` (set by `PickRow` on a click or arrow key, kept across refills by
   `RouteKey`) or the top row: `RouteHead` (result, then what to check: fetched, `?`, old, `~`) and the table of trades
   (`StepList`, a second ListView: `NoSort NoSortHdr`, so the trades keep their order and the headers are not buttons;
-  7 columns Trade step, Sell, Buy, Ratio, In stock, Gold, Note). `StepRows` builds the rows, `FillSteps` fills them
+  8 columns Trade step, Sell, Buy, Ratio, In stock, Gold, Source, Note). `StepRows` builds the rows, `FillSteps` fills them
   only when they change, `StepCell` draws the icons of Sell, Buy and In stock.
 
 **Every item in the route details has its picture before its name** (a user rule). The lines `TxtRoute`, `TxtMin`,
