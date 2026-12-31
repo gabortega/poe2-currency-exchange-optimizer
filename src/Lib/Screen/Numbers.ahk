@@ -7,7 +7,7 @@
 
 ; The best rows of one trade list: [{n: row, a: buying, b: selling, s: stock}, ...].
 ; Rows that are empty or unreadable are left out. Stock is 0 if it could not be read. step and stockCuts: the
-; keyboard-and-mouse layout's popup (KeyRowStep, KeyStockCuts).
+; keyboard-and-mouse layout's popup (KeyboardRowStep, KeyboardStockCuts).
 ReadRows(frame, ratioBox, stockBox, k, step := RowStep, stockCuts := 0) {
     rows := []
     Loop RowsUsed {

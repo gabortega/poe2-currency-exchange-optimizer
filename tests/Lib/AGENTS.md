@@ -75,9 +75,9 @@ values, and stubs its calls into the `UI/` files and `Api.ahk` with `NotInTests`
 ### The screen reader's tests and `tests/fixtures/exchange/`
 
 `ScreenShared.ahk` (~90 lines: the app's files with their stand-ins, the crop constants, `LoadScreen`, `BoxAt`,
-`KeyBoxAt`, and `UseContent`, `NameKey`, `InGroup` for the icon tests), `ScreenReaderGamepadTests.ahk` (~400 lines:
+`KeyboardBoxAt`, and `UseContent`, `NameKey`, `InGroup` for the icon tests, `MissingGlyphs` for the glyph tables), `ScreenReaderGamepadTests.ahk` (~400 lines:
 `Screens`, the numbers and names of the controller pictures, `NameFromLetters`, Item Not Set) and
-`ScreenReaderKeyboardTests.ahk` (~290 lines: `KeyScreens`, the layout, Market Ratio or No Stock and the popup list of
+`ScreenReaderKeyboardTests.ahk` (~290 lines: `KeyboardScreens`, the layout, Market Ratio or No Stock and the popup list of
 the keyboard pictures, names in a group). Each runs with its own runner, `RunScreenReaderGamepadTests.ahk` and `RunScreenReaderKeyboardTests.ahk`.
 
 Tests `Screen/` on pictures of the Currency Exchange cut from 1920x1080 screenshots the user took (all in the user's
@@ -88,7 +88,7 @@ Steam screenshot folder):
   reader looks at, both lines of a two-line name, and the item pictures above the names. 300 of them
   (30 December) are pairs of the same kind side by side (runes, essences, liquids, omens, soul cores), most with No
   Stock. 312 MB.
-- **`keyboard/`**, the keyboard-and-mouse layout: 433 pictures, 740x200 cut at x 260, y 180 (`KeyCropX`, `KeyCropY`):
+- **`keyboard/`**, the keyboard-and-mouse layout: 433 pictures, 740x200 cut at x 260, y 180 (`KeyboardCropX`, `KeyboardCropY`):
   both name fields with their pictures, Market Ratio and the popup list. Most with the popup or with No Stock (287);
   four without the popup (`-no-list`: the order fields show there instead); some with the game still showing
   "Retrieving Info..." or a notice over the title; 44 of them (30 December) runes side by side. 97 MB.
@@ -97,7 +97,7 @@ The PNG files hold the picture only: no metadata (copied pixel by pixel into a n
 `IEND` chunks kept; neutral file names). The user's local `tests/fixtures/Crop-Screenshot.ps1` (git-excluded) makes
 them (`CROP_LAYOUT=keyboard` for the second set).
 
-- **What is tested:** the reader's own recognition, on the boxes it uses (`RefBoxes`/`KeyBoxes`, `RowBox`, moved by
+- **What is tested:** the reader's own recognition, on the boxes it uses (`RefBoxes`/`KeyboardBoxes`, `RowBox`, moved by
   the cut): `ReadNumbers` on Market Ratio and every row of the lists (ratio and stock), "No Stock" in Market Ratio
   (`NoStockPrint`) on every picture of both layouts (in the controller layout, exactly the pictures without a ratio,
   "Item Not Set" aside), `IsBlank` on the empty rows that
@@ -110,18 +110,19 @@ them (`CROP_LAYOUT=keyboard` for the second set).
   the side reported as not set, nothing learned or asked (the `.ini` of the tests
   doesn't exist, so only the built-in name prints are known). No icons here (`IconFolder` is empty): `IconGroup` finds
   none, so names are read by their letters alone, until a picture test loads the real ones (`UseContent`).
-- **Expected values** (`Screens`, `KeyScreens`) are typed from the screenshots, never from a run of the reader.
+- **Expected values** (`Screens`, `KeyboardScreens`) are typed from the screenshots, never from a run of the reader.
 - **Stubs:** `Core.ahk` is included (the real functions, tested by `CoreTests.ahk`); `SetStatus` throws if called, so
   no test passes on a stand-in. `AskName` is a recording fake (`Asked`, with the names it would offer): it answers ""
   as if the New item window were closed, so nothing is learned or written.
-- **2042 tests:** per picture, one for the numbers (controller: Market Ratio and both lists, 576; keyboard: the "I
+- **2047 tests:** per picture, one for the numbers (controller: Market Ratio and both lists, 576; keyboard: the "I
   Want" label (and a calibrated box around it fitted to it, one around a name refused), Market Ratio or "No
   Stock" and the popup list, 433) and one for the item pictures and names (575 and
-  432: every picture with an item chosen; in the keyboard layout every drawn name must be named, never asked); and 26
+  432: every picture with an item chosen; in the keyboard layout every drawn name must be named, never asked); and 31
   for the rules: the names letter by letter on all controller
-  pictures (listing every misread), the spaces and apostrophes of seven of them (`Test_NameGaps`: HESTRA's dim H,
+  pictures (listing every misread), and again with the box 1 to 3 px higher and lower in both layouts
+  (`Test_ShiftedNames`, `Test_KeyboardShiftedLetters`: `SearchBaselines`), the spaces and apostrophes of seven of them (`Test_NameGaps`: HESTRA's dim H,
   WILLPOWER, FEAR, ZAROKH'S, FENUMUS', TACATI'S, THIRD), `NameFromLetters`, "Item Not Set" and its empty slot, the tier badge in both
-  layouts, `TierFilter`, the keyboard layout's calibrated boxes (`Test_KeyCalibration`), a two-line name's second line (`Test_KeySecondLine`), `NameScore` and `NameFit` on made-up pictures (`Test_NameScore`, `Test_NameFit`), an item the drawings don't know: a look-alike that passes the lead refused for the ink it draws where the screen has none (`Test_KeyStrayRefuses`: Guilt for Greed, level 6 for 9, level 1 for 11, each with the right name left out, and named with it), the whole names drawn in Fontin on every group of several (`Test_KeyDrawings`), and in Fontin SmallCaps on the controller pictures' (`Test_PadDrawings`: the right name, never another and never none; Thane Myrk's Rune of Summer refused when drawn at 18.25), every item of the list, levels included, drawn in both pairs, the controller's in Fontin SmallCaps (`Test_GamepadNamesComplete`, on the committed pairs), an accented name's drawing under that very name (`Test_KeyDrawingAccents`: Oisín's Oath), every word of four drawings where the game puts it, each fitted alone (`Test_KeyWordPlaces`: Twilight Reliquary Key; Temporalis, Against the Darkness and Isolation, drawn smaller), the drawings stepping aside while the item list is older than the league (`Test_KeyItemsBehindLeague`: `[Content] LeagueSeen` in a temporary `.ini`), `InkBox` on a made-up picture (`Test_InkBox`, the ink search of `Build-KeyNames`), `GrayLevels` on a made-up picture (`Test_GrayLevels`: the crop and the grey table of `Build-KeyNames`, values worked out by hand), `StrayInk` on a made-up band and drawing (`Test_StrayInk`: corner neighbours, a lit band pixel, a drawing partly outside, the ink cut-off; worked out by hand), the names in a group, the icon grid file and the coarse step. Gold isn't read (it comes from
+  layouts, `TierFilter`, the keyboard layout's calibrated boxes (`Test_KeyboardCalibration`), a two-line name's second line (`Test_KeyboardSecondLine`), `NameScore` and `NameFit` on made-up pictures (`Test_NameScore`, `Test_NameFit`), an item the drawings don't know: a look-alike that passes the lead refused for the ink it draws where the screen has none (`Test_KeyboardStrayRefuses`: Guilt for Greed, level 6 for 9, level 1 for 11, each with the right name left out, and named with it), the whole names drawn in Fontin on every group of several (`Test_KeyboardDrawings`), and in Fontin SmallCaps on the controller pictures' (`Test_PadDrawings`: the right name, never another and never none; Thane Myrk's Rune of Summer refused when drawn at 18.25), every item of the list, levels included, drawn in both pairs, the controller's in Fontin SmallCaps (`Test_GamepadNamesComplete`, on the committed pairs), an accented name's drawing under that very name (`Test_KeyboardDrawingAccents`: Oisín's Oath), every character of the item names in each glyph table (`Test_KeyboardGlyphsComplete`, `Test_GamepadGlyphsComplete`: a new league's new character fails here before the letters misread it), every word of four drawings where the game puts it, each fitted alone (`Test_KeyboardWordPlaces`: Twilight Reliquary Key; Temporalis, Against the Darkness and Isolation, drawn smaller), the drawings stepping aside while the item list is older than the league (`Test_KeyboardItemsBehindLeague`: `[Content] LeagueSeen` in a temporary `.ini`), `InkBox` on a made-up picture (`Test_InkBox`, the ink search of `Build-KeyNames`), `GrayLevels` on a made-up picture (`Test_GrayLevels`: the crop and the grey table of `Build-KeyNames`, values worked out by hand), `StrayInk` on a made-up band and drawing (`Test_StrayInk`: corner neighbours, a lit band pixel, a drawing partly outside, the ink cut-off; worked out by hand), the names in a group, the icon grid file and the coarse step. Gold isn't read (it comes from
   PoE2DB, a user decision).
 - **What the pictures guard against** (each a misreading once found, then fixed): "Perfect" read as "FERFECT" (a
   second P shape); the shapes for Q, Z, J, the digits, brackets and the smaller font; apostrophe, hyphen and colon
@@ -133,13 +134,32 @@ them (`CROP_LAYOUT=keyboard` for the second set).
   (a speck of the header's edge read 1:49498 as 1.:49498). Controller: the H of a long name broken into I-I (the
   fewest-breaks rule counts hyphens), the X and F of DEXTRAL and HEAD OF at one cut-off, and Revered Starlit Ore's tall
   icon, which matches itself only when it keeps its shape (`ImageGrid`).
-- **Shapes taken from a picture** are named in a comment above them in `LetterShapes`; a picture checks a shape only if
-  the shape wasn't taken from it. The small-font H and N come from `grannell-rune-for-divine`; the seven `*-for-grannell-rune` pictures check them
-  in the right box, `grannell-rune-for-myrk-rune` in the left.
 - **`LoadScreen(name, folder)`** loads a picture through GDI+ into a bitmap like `CaptureGame`'s; **`BoxAt(name, n)`**
-  and **`KeyBoxAt(name)`** give a reader box inside the cut picture; **`Numbers(frame, name, n)`** reads it.
+  and **`KeyboardBoxAt(name)`** give a reader box inside the cut picture; **`Numbers(frame, name, n)`** reads it.
 
-### The item pictures (`Test_IconNames`, `Test_IconKeyNames`, the badges)
+### `ScreenReaderRobustnessTests.ahk` (~190 lines, optional)
+
+The saved pictures under conditions they don't show, made from them: the name box shifted (`dx`, `dy`) or part of a
+name painted over (`patches`, dark for text erased, bright for a cursor; relative to the box, line 1 at about -2 to 15,
+line 2 at 15 to 34), or a part of the level's number erased (`erase`: `EraseLevelPart` paints the cells the full-size
+font gives it, from column 53 by the advances in `KeyboardGlyphs.h`, since a digit and the ")" often touch). Three
+lists: `KeyboardLevelConditions` (the 176 keyboard level sides, 38 conditions: also 6 px up or down, 7 px sideways,
+both shifted, and a digit, the bracket or all digits erased),
+`KeyboardNameShifts` (all 866 keyboard sides, 2 to 6 px sideways) and `GamepadNameShifts` (the 1,138 uncovered
+controller sides, 2 to 6 px sideways, 4 px up and down). Two tests a condition: **never wrong** (`ReadName` as F6
+calls it: the right item or "", never another) and **glyphs alone** (`ReadLetters` gives the name, or the level as
+`ReadName` takes it, by itself), or, where a part of the number is erased, **glyphs never guess** (the right level or
+none). `LevelFromGlyphs` recognises "(Level 13)", "?l 13)" or "?13)".
+The last form requires the first line to confirm the inset and every digit and bracket to match at
+its fixed position. The expected number always comes from the independently transcribed fixture.
+`KeyboardLevelResults` reads each level side once a condition and keeps it for both tests. Run by
+`tests/RunScreenReaderRobustnessTests.ahk` only. On 31 December, 108 tests: without `KeyboardLevel`, 104 passed; the 4
+failing are "glyphs alone" beyond the reader's range (6 px up or down, 7 px sideways: no level, the app asks). With
+`KeyboardLevel` put back as `ReadName`'s fallback for the comparison, it named those levels at 7 px sideways (352) and
+6 px up (18), and wrong levels at 6 px down (40) and on every erasure but all digits (48 to 62 each, 260 in all): 5
+"never wrong" tests failed.
+
+### The item pictures (`Test_IconNames`, `Test_IconKeyboardNames`, the badges)
 
 **Covered sides** (`blocked` in a controller entry: the cursor's square or an item's tooltip over the icon or name, the
 negative cases): the letters test skips that side, and the picture test reads it with `ReadName`, as F6 does. Where the
@@ -150,20 +170,26 @@ another item. `Covered(screen, side)` in `ScreenReaderGamepadTests.ahk`.
 `Screen/IconMatch.ahk` and `ReadName`'s order with the item pictures, one test per picture in each layout's file
 (`... : item pictures and names`), with the real item list and icons (`UseContent`): the screen runners need them
 (exit code 2 without), and CI (`content-tests.yml`) builds them first. The tier badge (`BadgeStrokes`) on every tiered and base orb of both
-layouts (`Test_Badges`, `Test_KeyBadges`: 2 on Greater, 3 on Perfect, 0 on the base orb), and `TierFilter` on typed
+layouts (`Test_Badges`, `Test_KeyboardBadges`: 2 on Greater, 3 on Perfect, 0 on the base orb), and `TierFilter` on typed
 groups. In `ScreenReaderGamepadTests.ahk`, for both layouts: `Test_IconGridFile` (`Grids.bin` saved and loaded back,
 grids and coarse grids byte for byte; another stamp, a short or a missing file ignored) and `Test_CoarseSameGroups`
 (the two-step match gives the groups of comparing every full grid, on every 10th picture of each layout; it uses
-`KeyScreens`, so it needs `ScreenReaderKeyboardTests.ahk` too, as `RunScreenReaderGamepadTests.ahk` includes it). A coarse error
+`KeyboardScreens`, so it needs `ScreenReaderKeyboardTests.ahk` too, as `RunScreenReaderGamepadTests.ahk` includes it). A coarse error
 made 3 times too large fails it. `Test_EmptySlotGroup`: an empty "Item Not Set" slot matches more than one icon (18 on the
 saved pictures), since `ReadName` takes a group of one as the answer before reading the letters. `ScreenShared.ahk` includes `Routing.ahk` with its globals and `CoreTests.ahk` (`RoutingTests.ahk` can't come
 along to `RunUITests.ahk`: `UITests.ahk` has a `Test_MaxTrades` too).
 
 - **Controller layout:** every name whose picture isn't covered ("Item Not Set" aside) is in its picture's group, and
   with the letters read, named without asking, levels included.
-- **Keyboard and mouse:** the whole of `ReadName`: every name in its picture's group, then named right, or asked about
+- **Keyboard and mouse:** `Test_KeyboardLetters` calls `ReadKeyboardLetters` on every side before the icon tests.
+  Exact mixed case, punctuation, accents, level digits and blank for Click to Select. Check `LevelFromGlyphs` on
+  every level. `Test_CoveredLevel` hides the label, individual digits or the bracket in memory, then checks
+  both the glyph reading and whether `ReadName` asks. `Test_KeyboardBaselineRange` checks five
+  normalised rows and zero padding. `Test_KeyboardSideways` guards against false partial lines. The optional
+  `RunScreenReaderRobustnessTests.ahk` checks both layouts across shifts and covered text. `Test_IconKeyboardNames` checks
+  the whole of `ReadName`: every name in its picture's group, then named right, or asked about
   with the right name among those offered (long names whose group the letters can't decide: the reliquary keys, Gnawed
-  Rib, a few runes, an omen, a liquid, a catalyst); never named wrongly; a level named from its digits (`KeyLevel`),
+  Rib, a few runes, an omen, a liquid, a catalyst); never named wrongly; a level named from its digits (`LevelFromGlyphs`),
   never asked. The 0.6 in `NameInGroup` is needed: without it, Perfect Orb of Augmentation was named Orb of
   Augmentation.
 - **Click to Select** (no item chosen, keyboard layout): no bright text in the box, checked on every keyboard picture;

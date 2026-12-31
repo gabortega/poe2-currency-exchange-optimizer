@@ -73,6 +73,7 @@ coverage beside the UI tests. `docs.yml` and `codeql.yml` run beside it, on thei
 | Item list and icons (`content-tests.yml`) | the same, at the same time; builds the item list and icons (PoE2DB, RePoE) with `Build-Content.ahk auto`, or takes that week's from the cache, and hands them on as the run's `content` artifact. The screen tests, the UI tests and the coverage wait for it |
 | Core tests (`core-tests.yml`) | after C lint; the load checks, then the DLLs (`Build-DLLs.cmd`) and the Routing and Core tests, on Windows |
 | Screen tests (`screen-tests.yml`) | the same, at the same time; the DLLs and the screen reader's tests in two jobs side by side (one layout each), with the item list and icons of the `content` artifact |
+| Robustness report (`robustness-tests.yml`) | every push and pull request, once the item list and icons are ready, beside everything; nothing waits for it. The screen reader with shifted or covered names (`tests/RunScreenReaderRobustnessTests.ahk`), as a table in the run's summary; it passes whenever the suite ran |
 | UI tests (`ui-tests.yml`) | after both test stages, on pushes to `main` (a merged pull request is one) and `v*` tags only; takes the item list and icons (the run's `content` artifact), then runs the UI tests. Never on other branches or open pull requests: the app asks GGG for the league list |
 | Coverage (`coverage.yml`) | beside the UI tests, where they run (`main`, `v*` tags); measures the share of functions the tests run (`tests/coverage/measure_coverage.py`), puts its table in the run's summary and keeps the report as the `coverage-report` artifact. Nothing waits for it. On a push to `main`, the `coverage-badge` job then draws the README's badge and pushes it to the `badges` branch |
 | Compile and publish .exe (`build.yml` and `build-no-screen-capture.yml`, side by side) | after the UI tests on `main` and `v*` tags, after the two test stages on pull requests and runs by hand; each compiles one package and uploads it as an artifact, `PoE2-CX-Optimizer` and `PoE2-CX-Optimizer-no-screen-capture`. A `v*` tag also attaches each zip to the release of that name, creating it when it does not exist |
@@ -89,6 +90,7 @@ once the tests and UI tests pass, the two builds attach `PoE2-CX-Optimizer-<tag>
 |---|---|
 | `src/` | The tool: `PoE2-CX-Optimizer.ahk`, `Lib/`, `Content/`. Its layout is the layout of the folder the tool runs from |
 | `Build-DLLs.cmd` | Builds the four DLLs from their C files beside them: `src/Lib/Match.c` and `src/Lib/Screen/Pixels.c`, `Names.c`, `Numbers.c` |
+| `Build-EXE.cmd` | Compiles a package to run, with screen capture or `no-screen-capture`, into `build/<package>/` or a given folder; the build workflows run it |
 | `tests/` | Unit tests for `src/Lib/Routing.ahk`, `Core.ahk` (name matching) and `Screen/` (on saved pictures), the local UI tests, and the coverage script (`tests/coverage/`) |
 | `docs/`, `mkdocs.yml` | The documentation site |
 | `lint/`, `pyproject.toml` | Linting notes, and the pinned Python tools for the docs and the linters |
@@ -132,13 +134,14 @@ None of them is in the repository. The tool and CI fetch them when they need the
 
 ## Build details
 
-AutoHotkey runs the scripts as they are; only their DLLs are built (`Build-DLLs.cmd`, MSVC, once). The two build
-workflows compile three programs with Ahk2Exe, on the latest AutoHotkey v2 as base, with `src/Content/App.ico` as their icon:
+AutoHotkey runs the scripts as they are; only their DLLs are built (`Build-DLLs.cmd`, MSVC, once). `Build-EXE.cmd`
+compiles the programs with Ahk2Exe, with `src/Content/App.ico` as their icon; the two build workflows run it, on the
+latest AutoHotkey v2 as base:
 
 | Exe | From |
 |---|---|
 | `PoE2-CX-Optimizer.exe` | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/` |
-| `PoE2-CX-Optimizer-no-screen-capture.exe` | the same, after `src/Lib/Screen/` is removed from the CI checkout: the screen reader's code is not in it at all |
+| `PoE2-CX-Optimizer-no-screen-capture.exe` | the same, compiled from a copy of `src/` without `Lib/Screen/`: the screen reader's code is not in it at all |
 | `Content/Build-Content.exe` | `src/Content/Build-Content.ahk` |
 
 Each app exe has a package of its own: `build.yml` makes `PoE2-CX-Optimizer` (its exe, `Content/Build-Content.exe`,
@@ -146,8 +149,8 @@ Each app exe has a package of its own: `build.yml` makes `PoE2-CX-Optimizer` (it
 makes `PoE2-CX-Optimizer-no-screen-capture` (its exe, `Content/Build-Content.exe` and `Match.dll`, nothing of the screen
 reader). The data file names are fixed in the main script, not taken from the exe's name, so the data files of one
 package work in the other. Compiled, `A_ScriptDir` is the exe's folder and `A_AhkPath` may be empty:
-code that starts another script checks `A_IsCompiled` (see `RequireContent` in `src/Lib/Icons.ahk`). The local
-compile command is in `AGENTS.md`, "Compile to .exe".
+code that starts another script checks `A_IsCompiled` (see `RequireContent` in `src/Lib/Icons.ahk`). Locally, the same
+command: `Build-EXE.cmd` or `Build-EXE.cmd no-screen-capture` (`AGENTS.md`, "Compile to .exe").
 
 ## Documentation
 
@@ -181,7 +184,8 @@ Three layers, kept in step: a change that affects behaviour updates all three in
 and Screen tests side by side → UI tests, with the coverage beside them → the two builds side by side); `c-lint.yml`, `content-tests.yml`, `core-tests.yml`, `screen-tests.yml`,
 `ui-tests.yml`, `coverage.yml`, `build.yml` and `build-no-screen-capture.yml` are its stages, reusable workflows
 (`workflow_call`) that do not start on their own. A stage runs only when the stages before it passed; where the UI
-tests do not run (pull requests, other branches), the builds follow the two test stages directly. `docs.yml` and `codeql.yml` are separate and run in parallel.
+tests do not run (pull requests, other branches), the builds follow the two test stages directly. `robustness-tests.yml`
+runs beside them once the item list and icons are ready, and no stage waits for it. `docs.yml` and `codeql.yml` are separate and run in parallel.
 
 `c-lint.yml` runs first, on `windows-latest`: it installs the pinned clang-tidy (`pip install --group c-lint`) and runs
 `python lint/clang_tidy.py` on the C files; a finding stops the pipeline before any test runs.
@@ -197,6 +201,10 @@ call into the missing file is reported there, though AutoHotkey would only fail 
 
 `screen-tests.yml`, at the same time (and after `content-tests.yml`), takes the `content` artifact, builds the DLLs, and
 runs the screen reader's tests, the two layouts side by side (`tests/RunScreenReaderGamepadTests.ahk`, `tests/RunScreenReaderKeyboardTests.ahk`).
+
+`robustness-tests.yml`, also after `content-tests.yml`, runs `tests/RunScreenReaderRobustnessTests.ahk` as a report: its
+"glyphs alone" tests show where the glyph reader doesn't reach yet, so the job passes whenever the suite ran, writes the
+table of conditions to the run's summary, and warns on a "never wrong" failure. Nothing waits for it.
 
 `ui-tests.yml` runs on `windows-latest` for pushes to `main` and `v*` tags, after both test stages. It takes the item list and
 icons `content-tests.yml` built in the same run (the `content` artifact), builds the DLLs, and runs the UI tests

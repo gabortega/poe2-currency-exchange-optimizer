@@ -70,6 +70,8 @@ Test_FuzzyLimits() {
     idols := ["Boar Idol", "Bear Idol"]
     Expect(FuzzyMatcher("BEAR IDOL", idols, 0.82), "Bear Idol", "exact, whatever the case")
     Expect(FuzzyMatcher("", idols, 0.82), "", "nothing read")
+    ; A lone apostrophe (the reader on a cursor-covered side): no letters or digits, so no first word to compare.
+    Expect(FuzzyMatcher("'", idols, 0.82), "", "punctuation only")
     ; "BXXR IDOL": 2 edits in 9 from both idols, 0.78, under 0.82.
     Expect(FuzzyMatcher("BXXR IDOL", idols, 0.82), "", "under the threshold")
     ; "lesser" and "greater" are 4 edits apart in 7, 0.43: the first words differ, so no match, though the whole

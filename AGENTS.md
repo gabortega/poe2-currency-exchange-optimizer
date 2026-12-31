@@ -61,7 +61,7 @@ import boundaries.
 | Add or fix a test | `tests/AGENTS.md` (runners, rules), `tests/Lib/AGENTS.md` (the test files) |
 | Change the coverage or its badge | `tests/AGENTS.md` ("Coverage"), `tests/coverage/measure_coverage.py`, `.github/scripts/`, `coverage.yml` |
 | Change the docs site or a diagram | `docs/AGENTS.md` |
-| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `c-lint.yml`, `content-tests.yml`, `core-tests.yml`, `screen-tests.yml`, `ui-tests.yml`, `build.yml`, `build-no-screen-capture.yml`, `codeql.yml`, `coverage.yml`; "How to Build & Run" ("Compile to .exe") |
+| Change CI or the .exe build | `.github/workflows/ci.yml` (order and triggers), `c-lint.yml`, `content-tests.yml`, `core-tests.yml`, `screen-tests.yml`, `robustness-tests.yml`, `ui-tests.yml`, `build.yml`, `build-no-screen-capture.yml`, `codeql.yml`, `coverage.yml`; "How to Build & Run" ("Compile to .exe") |
 
 ## Core Principles
 
@@ -233,7 +233,7 @@ Python linters run there and on Linux CI; the AutoHotkey checks run on Windows C
 | `build/coverage/coverage.xml`, `build/coverage/tree/` (git-ignored) | `python tests/coverage/measure_coverage.py` | `src/`, `tests/` (an instrumented copy and its test runs) |
 | `coverage.svg` (on the `badges` branch, never on `main`) | `ci.yml`'s `coverage-badge` job (`.github/scripts/coverage_badge.py`) | `coverage.xml` of the run on `main` |
 | `src/Content/Grids.bin` (git-ignored) | the app, at start-up (`IconGrids`) | `src/Content/Icon/`, `Items.jsonl` |
-| `PoE2-CX-Optimizer.exe`, `PoE2-CX-Optimizer-no-screen-capture.exe`, `Content/Build-Content.exe` (CI artifacts, release zips: two packages) | `.github/workflows/build.yml` and `build-no-screen-capture.yml` (Ahk2Exe) | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/` (without `Screen/` for the second), `src/Content/Build-Content.ahk` |
+| `PoE2-CX-Optimizer.exe`, `PoE2-CX-Optimizer-no-screen-capture.exe`, `Content/Build-Content.exe` (CI artifacts, release zips: two packages; locally in `build/<package>/`, git-ignored) | `Build-EXE.cmd` (Ahk2Exe), run by `.github/workflows/build.yml` and `build-no-screen-capture.yml` | `src/PoE2-CX-Optimizer.ahk` with `src/Lib/` (without `Screen/` for the second), `src/Content/Build-Content.ahk` |
 
 ## Documentation
 
@@ -409,7 +409,9 @@ passed. C lint (`c-lint.yml`, every push and pull request, Windows, first): clan
 (`content-tests.yml`, beside it): built with `Build-Content.ahk auto`, cached for the week, kept as the run's `content` artifact. Core tests
 (`core-tests.yml`, after C lint, Windows): the load checks and the Routing and Core tests.
 Screen tests (`screen-tests.yml`, the same, at the same time, also after the item list and icons): the screen reader's tests, the two layouts side by side (a matrix:
-`RunScreenReaderGamepadTests.ahk`, `RunScreenReaderKeyboardTests.ahk`). UI tests
+`RunScreenReaderGamepadTests.ahk`, `RunScreenReaderKeyboardTests.ahk`). Robustness report (`robustness-tests.yml`,
+every push and pull request, after the item list and icons, beside everything; nothing waits for it):
+`RunScreenReaderRobustnessTests.ahk`, its table in the run's summary; it passes whenever the suite ran. UI tests
 (`ui-tests.yml`, `main` and `v*` tags only): takes that artifact, runs the UI tests. Builds (`build.yml` and `build-no-screen-capture.yml`, side by side): see below; on
 pull requests they follow the two test stages directly. In parallel and
 independent of it, `docs.yml` (every push and pull request, Linux) runs the Python linters, the diagrams and the strict
@@ -423,18 +425,24 @@ CodeQL's languages).
 
 ### Compile to .exe
 
-Two workflows, side by side, as the last stage of `ci.yml` (on pushes to `main`, pull requests and `v*` tags, after
-the tests, and on `main` and tags after the UI tests), each compiling the app and `Build-Content.ahk` with Ahk2Exe
-(latest release of `AutoHotkey/Ahk2Exe`, on the latest AutoHotkey v2 as base) into a package of its own:
-`.github/workflows/build.yml` the `PoE2-CX-Optimizer` artifact (`PoE2-CX-Optimizer.exe`, the four DLLs), and
-`build-no-screen-capture.yml` the `PoE2-CX-Optimizer-no-screen-capture` artifact
-(`PoE2-CX-Optimizer-no-screen-capture.exe`, built after `src\Lib\Screen` is removed, and `Match.dll` alone: none of the
-reader's DLLs, which the job checks). A `v*` tag also attaches each folder as a release zip (to the release made on
-GitHub, or a new one; whichever workflow comes second attaches to the release the first made). Locally, on Windows,
-with Ahk2Exe installed:
+`Build-EXE.cmd` compiles a package, locally and on CI alike: the app and `Build-Content.ahk` (and `Build-KeyNames.ahk`
+with screen capture) with Ahk2Exe, the DLLs (`Build-DLLs.cmd`) and the package's other files, into a folder to run it
+from. With screen capture: `PoE2-CX-Optimizer.exe` and the four DLLs; `no-screen-capture`:
+`PoE2-CX-Optimizer-no-screen-capture.exe`, compiled from a copy of `src` without `Lib\Screen` (`src` itself untouched),
+and `Match.dll` alone (none of the reader's DLLs, which it checks). It writes only those files, so the folder the app
+runs from, data and all, can be rebuilt in place (with the app closed: it says so when the exe is in use). AutoHotkey
+and Ahk2Exe come from `AHK_DIR` (`AutoHotkey64.exe`, `Compiler\Ahk2Exe.exe`) when set, else from the installer's
+folders. Two workflows run it side by side, as the last stage of `ci.yml` (on pushes to `main`, pull requests and `v*`
+tags, after the tests, and on `main` and tags after the UI tests), on the latest AutoHotkey v2 and Ahk2Exe releases:
+`.github/workflows/build.yml` the `PoE2-CX-Optimizer` artifact, `build-no-screen-capture.yml` the
+`PoE2-CX-Optimizer-no-screen-capture` one. A `v*` tag also attaches each folder as a release zip (to the release made on
+GitHub, or a new one; whichever workflow comes second attaches to the release the first made). Locally, on Windows, with
+AutoHotkey v2 and its compiler installed, and MSVC:
 
 ```bat
-"C:\Program Files\AutoHotkey\Compiler\Ahk2Exe.exe" /in src\PoE2-CX-Optimizer.ahk /out PoE2-CX-Optimizer.exe /base "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /icon src\Content\App.ico
+Build-EXE.cmd                        :: build\PoE2-CX-Optimizer
+Build-EXE.cmd no-screen-capture      :: build\PoE2-CX-Optimizer-no-screen-capture
+Build-EXE.cmd no-screen-capture D:\PoE2    :: or any folder
 ```
 
 Compiled, `A_ScriptDir` is the exe's folder and `A_AhkPath` may be empty: code that starts another script checks
@@ -453,12 +461,14 @@ poe2-currency-exchange-optimizer/
 ├── pyproject.toml                    ← Python tool pins and settings (docs and lint groups)
 ├── mkdocs.yml                        ← Documentation site config (docs_dir: docs)
 ├── Build-DLLs.cmd                    ← Builds the four DLLs from their C files (MSVC): Match, and Screen's Pixels, Names, Numbers
+├── Build-EXE.cmd                     ← Compiles a package (Ahk2Exe): with screen capture, or no-screen-capture; CI's builds run it
 ├── .clang-tidy                       ← The C linter's checks (clang-tidy), run by lint/clang_tidy.py
 ├── .github/workflows/ci.yml          ← The pipeline: triggers and order, C lint + content -> Core + Screen tests -> UI tests -> the two builds
 ├── .github/workflows/c-lint.yml      ← Stage 1: clang-tidy on the C files (Windows); every test job waits for it
 ├── .github/workflows/content-tests.yml ← Stage 1, beside it: item list and icons (cached for the week), the content artifact
 ├── .github/workflows/core-tests.yml       ← Stage 2: load checks, Routing and Core tests (Windows)
 ├── .github/workflows/screen-tests.yml ← Stage 2, beside it: the screen reader's tests, two layouts side by side
+├── .github/workflows/robustness-tests.yml ← Beside everything, after content: the reader's robustness report; holds nothing up
 ├── .github/workflows/ui-tests.yml    ← Stage 3: UI tests with content-tests.yml's artifact; main and v* tags only
 ├── .github/workflows/build.yml       ← Stage 4: compile the package with screen capture; its release zip on v* tags
 ├── .github/workflows/build-no-screen-capture.yml ← Stage 4, beside it: the package without Lib/Screen or its DLLs

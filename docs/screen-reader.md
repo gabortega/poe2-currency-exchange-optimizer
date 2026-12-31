@@ -25,9 +25,8 @@ fonts, and the text sits on a textured background. So the reader is written for 
 window and this one font. It compares each character with stored pictures of the game's own letters and digits, its
 *glyph data*, and picks the closest.
 
-The comparing is done by compiled C code, three DLLs in `Lib/Screen/` (see
-[Installation](installation.md#requirements)): on the saved pictures, a whole read takes about 8 to 10 ms on average
-in the keyboard-and-mouse layout and 14 to 16 ms in the controller one.
+Three DLLs in `Lib/Screen/` do the comparisons (see [Installation](installation.md#requirements)).
+`Names.dll` includes the letters and digits of both fonts. No font installation is needed for reading.
 
 ## From key press to rates
 
@@ -93,8 +92,8 @@ thousands: `2.812` is 2812, `23.75` is 23.75.
 
 ## Reading item names
 
-Names take four steps in both layouts: before the letters, the whole name is compared with the names it may be, drawn
-as the game draws them in that layout.
+Both layouts check for a known name picture and then read the letters and digits in the name box.
+The controller also checks that the item picture is visible.
 
 ![How one item name is found: name picture, item picture, letters, then the New item window](assets/diagrams/name-reading.gv.png)
 
@@ -102,6 +101,20 @@ as the game draws them in that layout.
 and a 64×11 grid) with the ones it knows: four common orbs are built in, and every name confirmed in the New item
 window is added. This is fast and exact. Two names of the same width that differ only in a level (`Level 13` and
 `Level 18`) must match especially closely.
+
+**Reading letters and digits.** `ReadLetters` in `Lib/Screen/Names.ahk` reads a band around the item name.
+Each layout has its own table of characters. Each character has a width and a picture of its strokes at six
+font sizes. The pictures include the position of each stroke relative to the line the letters sit on.
+That helps tell a dotted *i*, an accented *í* and a lower-case *l* apart.
+
+For each column the reader keeps the best spelling that ends there. It tries the next character at that
+position, even if the letters touch. A space advances by its own width. The score rewards bright pixels
+explained by the character and counts missing or extra strokes against it. A small cost per character
+discourages reading one wide letter as several narrow ones.
+
+In the keyboard layout, an exact spelling in the item list is enough. On the controller, *ITEM NOT SET*
+means the slot is empty. Otherwise the reader checks the icon and restores the item's usual capitalisation
+from the names that share it.
 
 **Then the item's own picture.** Every item has an icon beside or above its name: the same art as the icons in
 `Content/Icon/` (see [Item list and icons](content.md)). The reader shrinks the one on screen and every stored icon to
@@ -117,54 +130,65 @@ Perfect ones, none drops the Greater and Perfect items whose base is in the grou
 have their own art for each tier and no badge, so they're left as they are. On the saved pictures, every Greater and
 Perfect orb read as 2 and 3, and every base orb as none.
 
-**Then, in the keyboard-and-mouse layout, the whole name.** Every item name is stored as a picture, drawn the way the
-game draws it in that layout (see [The keyboard-and-mouse layout](#the-keyboard-and-mouse-layout)). The reader compares
-the name on screen with the drawing of each name the item's picture left, and names the one that looks clearly most like
-it. Only when none clearly leads, or a name of the group has no drawing yet, do the letters decide.
+**If several items share a picture**, an exact reading among them settles the name, including any
+level. In the keyboard layout a level whose start is hidden can still be read from the digits left, at the places
+the font puts them (see [The keyboard-and-mouse layout](#the-keyboard-and-mouse-layout)). For a group still undecided,
+the reader compares the whole name with drawings of the candidates in that layout's font. In the keyboard layout a
+group of levels skips the drawings: two levels differ by a digit or two, too little for a drawing to tell apart. If
+there's no clear winner, it uses the letters already read.
 
-**Then the letters, within the group.** The reader cuts the name into shapes, as for numbers, and compares each with the stored
-letters. The game font makes this harder than digits:
+**Controller layout.** `GamepadGlyphs.h` holds the capitals and small capitals. The reader locates each
+centred line separately. It checks which rows hold the bottoms of the letters to narrow down the font
+size. For example, *Omen of the Hunt* reads as `OMEN OF THE HUNT`.
 
-- **Two sizes.** Long names use a smaller font, and the longest wrap onto two lines. The reader looks at a band a little
-  taller than the name box and reads each line in it.
-- **Touching letters.** A shape may hold up to four letters that touch; the reader tries every way to cut it.
-- **Small marks.** Apostrophes, hyphens, colons and accents are too small to be letters. Their position decides what
-  they are: high between two letters, or high at the end of a word (*Fenumus'*), is an apostrophe, flat and half-way down a hyphen, two stacked dots a colon, a mark
-  above a letter its accent (`Í`, `Ó`).
-- **Digits only in a level.** Item names have digits only in `(Level n)`, so digits are tried only after `LEVEL`.
-  Elsewhere a 1 would be mistaken for a T.
-- **Spaces.** A gap of about half a small letter is a space, when all but one of its columns are empty: the dim
-  edge of a letter doesn't count as gap. In the smallest sizes, words are as close as some letters, and only those
-  dim edges tell them apart.
+**Keyboard-and-mouse layout.** `KeyboardGlyphs.h` holds the mixed-case letters. A single line uses the
+full size. Two lines share a size, so the reader picks the size that best explains both lines together.
+The same example reads as `Omen of the Hunt`.
 
-Each letter is compared as a digit is: its bright pixels shrunk to 8×10 levels, the error the sum of the squared
-differences, plus the squared difference of the shape's width-to-height ratio from the stored letter's. Unlike digits,
-letters have no error limit: the reading goes on to fuzzy matching, which judges the whole name.
+**A box a little off, both layouts.** The glyphs sit at fixed heights in the band, and a box drawn by hand
+in Calibrate is rarely placed to the pixel: one pixel too high or low, and the letters no longer line up. So the
+reader first lines the band up sideways on the name field's own frame (up to 6 pixels either way), then reads it
+as if the box were 1 to 5 pixels higher and lower, and keeps the reading whose letters explain the screen best. The
+first reading that looks clear isn't enough: one pixel off, *Chaos Orb* on the controller layout read clearly as
+`GNAO5 QRB`. On the saved pictures moved so, every name reads as it does in place; before, the controller layout
+asked about 170 of its 180 gem levels. Further off than that, the reader gives up and the app asks, rather than
+guess a level.
 
-Again three cut-offs are tried, 110, 130 and 120, stopping as soon as a reading averages under 40. The reading with the
-fewest spaces and hyphens wins, then the one closest to the stored letters: a higher cut-off can break a letter in two
-(the H of `THIRD` as `I I`, or of `WEATHERED` as `I-I`, its crossbar left as a hyphen), never join two words. A real
-hyphen, as in `RAVEN-TOUCHED`, is there at every cut-off.
+### The three methods on one name
 
-The two figures below run these steps on the same name, *Omen of the Hunt*, one per layout, with the values the reader
-works with, taken from two saved pictures of the same pair (`answered-prayers-for-hunt.png` in
-`tests/fixtures/exchange/gamepad/`, `answered-prayers-for-hunt-no-stock.png` in `keyboard/`). The name suits a figure
-because only the letters can tell it apart: its picture is shared with other omens, so the item's picture leaves a
-group of names, and the letters choose among them.
+The three diagrams below follow one name through each method: the I Want side of `whittling-for-chaotic-effectiveness-no-stock.png`
+(`tests/fixtures/exchange/keyboard/`), *Omen of Whittling*, whose picture five omens share. Every picture in them
+and every number comes from the reader's own functions run on that saved picture (`docs/diagrams/reader_panels.ahk`),
+not typed by hand. In the keyboard layout, the letters of this name already spell an item of the list, so
+**F6** names it at the first step; the item picture and the drawings are run on the same side to show what they do
+when the letters don't settle a name. The controller layout uses the same three methods with its own font, its own
+picture boxes and its own drawings.
 
-**Controller layout.** The stored letters were taken from this font, so they fit closely: the letters of `OMEN` are
-within 2 to 23 of a stored letter, the first cut-off averages 24, and no other is tried. The reading,
-`OMEN OF THE HUNT`, matches one name of the group exactly.
+**Glyphs: reading the letters.** The band around the name box is cut out at its 1080p size and turned grey. Each
+pixel then counts as ink at up to three brightness cut-offs. The stored characters of the layout's font
+(`KeyboardGlyphs.h`) hold the same three levels for every column of every character, so a character can be slid
+along the band and scored where it stands: the bright pixels it explains count for it, the strokes it has and the
+screen hasn't (or the other way round) count against it. The best spelling is built column by column, and the whole
+reading is tried at several heights, the best score winning.
 
-![The reader's letter steps on the controller layout's "Omen of the Hunt": the name's band and the item's picture, the band's grey pixels and its line of text, the shapes at cut-off 110 with the letter each reads as, the first word's 8×10 grids beside the stored letters, the cut-off kept, and the name chosen within the picture's group of two](assets/reader/reading-letters-controller.png)
+![The glyph method on Omen of Whittling: the name box on the saved picture, the grey band around it, each pixel by the cut-offs it passes, and the characters read, each with its stored strokes and width](assets/diagrams/glyph-reading.gv.png)
 
-**Keyboard-and-mouse layout.** The same steps on this layout's font, Fontin, in mixed case, with its own stored letters
-(see [The keyboard-and-mouse layout](#the-keyboard-and-mouse-layout)): the letters of `Omen` are within 2 to 5 of a
-stored letter, and the reading, `OMEN OF THE UUNT`, is one letter from *Omen of the Hunt* (against 14 and 15 from the
-group's other omens), so the item is named. This picture is one of those the stored letters were cut from; the
-results on pictures they weren't cut from are in that section.
+**The item picture: narrowing the list.** The picture beside the name and every stored icon are shrunk to the same
+grid of 16×16 colours, and compared colour by colour. The icons closest to the picture form a *group*: every icon
+within 3 of the best. Most items have art of their own, and the group names them at once. Here the five omens share
+their art (recoloured), so the picture narrows 728 items to 5, and the name must be read to pick one. A tier badge
+(*II*, *III*) in the corner narrows a group of orbs further; omens have none.
 
-![The reader's letter steps on the keyboard-and-mouse layout's "Omen of the Hunt": the name's band and the item's picture, the band's grey pixels and its line of text, the shapes at cut-off 130 with the letters each reads as, the first word's 8×10 grids beside the stored letters, the three cut-offs compared, and the name chosen within the picture's group of three](assets/reader/reading-letters-keyboard.png)
+![Icon matching on Omen of Whittling: the item picture, its 16×16 grid, the closest stored icons with their errors, the five omens within 3 of the best forming the group, and the tier badge check](assets/diagrams/icon-matching.gv.png)
+
+**Whole-name drawings: picking among look-alikes.** Every item name is drawn ahead of time as the layout draws it
+(`KeyboardNames.png`, see [Item names for the screen reader](content.md#item-names-for-the-screen-reader)). Each
+name of the group is fitted onto the band near where the text starts, and scored by how alike the two are over the
+whole band, so text a name doesn't explain counts against it. The best name must lead the next by 0.02; here it leads
+by far more. Then the best name alone is laid over the screen: a stroke it draws where the screen is dark would mean
+a look-alike of an item the drawings don't know, and the name is refused.
+
+![The drawing method on Omen of Whittling: the band, the five omens' drawings with their scores, the best one placed over the screen in amber with no stray ink, and the name it gives](assets/diagrams/name-drawing.gv.png)
 
 ### Turning the letters into an item
 
@@ -269,10 +293,9 @@ offers, and **Competing Trades**, the bids, 5 rows each. So, in that layout:
   as no trades both ways only when the Market Ratio says *No Stock*.
 - **The bids are checked against the offers** (the best bid never above the best offer, nor 10 times below it), a
   check only this layout allows.
-- **Names are in capitals and small capitals**, the font the stored letters were taken from, so the letters fit
-  closely: *Omen of the Hunt* above reads letter for letter, at an average error of 24.
-- **A level is read from the letters.** An item with a level, spelled out exactly (`UNCUT SKILL GEM (LEVEL 13)`), is
-  named at once: all 94 such names in the saved pictures were.
+- **Names use capitals and small capitals.** The text is centred. A long name shrinks and can wrap onto two lines.
+- **A level is part of the name.** All 180 uncovered level names in the saved controller pictures matched
+  exactly, including the brackets and digits, as in `UNCUT SKILL GEM (LEVEL 13)`.
 - **Names are compared whole too,** with every name drawn as this layout shows it (`GamepadNames.png`): Fontin SmallCaps
   at 19.25 px, centred in the box; a longer name is drawn smaller, at a size set by how wide it is at full size (264.6
   px or less: full size; up to 272.8: 18.375 px; then 17.5, 16.5, 15.75 and 14.75 px), and the longest break onto two
@@ -280,8 +303,7 @@ offers, and **Competing Trades**, the bids, 5 rows each. So, in that layout:
   as in the other layout decide: the best name must lead the next by 0.02, and its drawing must not put ink where the
   screen shows none. On the saved pictures, every group of several names was named right by the drawings but one rune
   whose drawing doesn't match the game's, left to the letters, and levels are mostly left to the letters too (two
-  levels differ by a digit). The letters decide whatever the drawings leave, as before; the drawings add about 19 ms
-  to a side whose picture leaves several names (up to about 40 ms in a group of 20 levels).
+  levels differ by a digit). The drawings are skipped when the letters already identify the item.
 - **Any window shape, with Calibrate.** Its boxes are scaled from 1920×1080 for 16:9 sizes; for any other shape,
   **Calibrate** asks for this layout's 7 boxes, drawn in blue over the game, dimmed (see
   [Calibration](usage.md#calibration)).
@@ -304,14 +326,21 @@ Market Ratio, and it has no list of bids. So, in that layout:
   nobody offers the item, the Market Ratio says *No Stock* and no popup shows: that's stored as no trades for that
   direction.
 - **The popup's stock is written in darker digits**, so the reader tries lower cut-offs there.
-- **Names are compared whole.** The names are set in Fontin Regular, and the game's drawing of them was measured from
+- **The letters come before the icon.** `ReadLetters` in `Lib/Screen/Names.ahk` reads a band around the
+  name. On the right it includes ten more pixels at 1080p, since the favourite star can overlap the last letter.
+  `Names.c` ignores the covered pixels and brightens the dim edges. It compares columns at three brightness
+  cut-offs with individual characters stored in `KeyboardGlyphs.h`. One line uses the full size. For two lines it
+  tries all six sizes and keeps the best fit across both lines. At 1080p, both layouts use the frame beside
+  the name to correct a sideways offset of up to six pixels, then search up to five rows above and below the box centre.
+  This keeps a slightly misplaced box from making the reader treat the start of a line as hidden.
+  Moving the baseline corrects a vertical offset. Different character widths can still cause errors at other resolutions.
+- **Whole names as a fallback.** The names are set in Fontin Regular, and the game's drawing of them was measured from
   the saved pictures: 16.6 px in a 1080p window, with no extra spacing between letters. The game measures a line by
   adding up each letter's width rounded to a whole pixel, and places each letter at those whole-pixel steps, one by
   one: it doesn't kern (move pairs such as *Tw* or *Va* closer, as a text layout normally does) or join letters into
   ligatures. A longer name is drawn smaller, at a size set by how wide it is on one line at full size (251 px or less:
   full size; up to 266: 15.7 px; then 14.8, 13.92, 13.0 and, for the longest Zarokh key, 12.1 px). A line breaks before the word that would make it reach 168 px,
-  and the lines are 1.155 times the size apart at every size, the first line's baseline at the same row whatever the
-  size. Drawn so, every word of the saved names sits where the game puts it. The edges are smoothed as the game
+  and the lines are 1.155 times the size apart at every size, with the first line a pixel lower at the smallest size. Drawn so, every word of the saved names sits where the game puts it. The edges are smoothed as the game
   smooths them: each name is drawn 6 times wider and 4 times taller without any smoothing, then each block of pixels is
   averaged into one, and the share of a pixel the letter covers is brightened (raised to the power 0.6). Fewer samples
   up and down than across leave the faint rows above and below a line dark, as on screen, which keeps the two lines
@@ -330,19 +359,12 @@ Market Ratio, and it has no list of bids. So, in that layout:
   strokes, a pixel wide. With the check, none of those was taken, and every right name is still
   named. An item the saved pictures don't show could still slip through, so while the item list is older than the
   league (see [Item list and icons](content.md)), the drawings aren't used, and the letters decide.
-- **Letters when the drawings can't decide.** For an item newer than the drawings, or a group no drawing clearly
-  leads, the letters read the name, with stored letters of this font (`KeyLetterShapes`): cut from the saved pictures
-  of this layout, and drawn from Fontin for the letters those pictures have few of. A name they don't read clearly is
-  read again at twice the size, its lines told apart at one empty row: the smallest size's letters are under the 8
-  rows a letter needs, and its two lines only 1 row apart. Only then is the New item window asked.
-- **A level is read from its digits.** The picture names the item, and the digits of the name's second line,
-  `(Level 13)`, read on their own, give the level. The levels are drawn too, and a drawing of the right level fits
-  best on every saved side, but levels differ by a digit or two, so on the whole band it leads by too little to be
-  sure; the digits are read
-  against the font's ten digits (`KeyDigitShapes`, each taken from
-  one saved picture): on the 92 sides with a level saved, all 142 digits matched
-  their own shape, and so did those of the Spirit Gem levels 5 to 19 added after the shapes were taken. A digit that
-  matches none closely is left unread, and the level is asked.
+- **If no drawing wins**, the letters already read are compared with the candidate names. If the match is
+  unclear, the New item window asks which item was meant.
+- **If the start of a level is hidden**, the first line can still show where the digits should start on
+  the second line. The reader checks the strokes of each digit and the closing bracket at their expected
+  positions. It asks for confirmation if the number is incomplete. For example, covering the 1 in 13
+  leaves the 3 too far right to count as level 3. A whole-name drawing can't decide between levels.
 - **Any window shape, with Calibrate.** Its boxes are scaled from 1920×1080 for 16:9 sizes; for any other shape,
   **Calibrate** asks for this layout's 6 boxes, drawn in yellow over one picture of the game, taken while the mouse
   rests on the Market Ratio so the list of offers shows. The box of the I Want label, which tells the layout apart, is
@@ -359,7 +381,10 @@ The tests read 576 pictures of the Currency Exchange, cut from screenshots taken
 layout (`tests/fixtures/exchange/gamepad/`), and 433 with the keyboard-and-mouse layout
 (`tests/fixtures/exchange/keyboard/`). For each picture, they check every number the reader takes from it, that the
 empty rows read as empty, and both item names; the expected values are typed from the screenshots, never copied from a
-run of the reader. The tests of the item pictures need the item list and icons, built on the user's computer; the
+run of the reader. `Test_KeyboardLetters` also checks every keyboard name and level directly from the text, with no
+item picture or drawing. A further set of tests moves the name box a few pixels or covers part of a name, on the same
+pictures, to show how far the reading holds (`tests/RunScreenReaderRobustnessTests.ahk`); the CI runs it as a report
+beside the other tests. The tests of the item pictures need the item list and icons, built on the user's computer; the
 CI builds them before the tests. Every misreading found so far became a new letter or digit shape, a rule above, or both, with
 a picture that checks it (see [Development](development.md#unit-tests)).
 
@@ -378,4 +403,4 @@ a picture that checks it (see [Development](development.md#unit-tests)).
   look-alike.
 - **Windowed Fullscreen.** In exclusive fullscreen, the picture comes back black.
 - **The game's font and layout.** The glyph data matches the current font. After a game update changes the font or the
-  window's layout, `Lib/Screen/Constants.ahk` needs new glyph data, checked against new screenshots.
+  window's layout, the shapes in `Lib/Screen/Constants.ahk`, `Lib/Screen/GamepadGlyphs.h` and `Lib/Screen/KeyboardGlyphs.h` need checking against new screenshots.

@@ -39,10 +39,10 @@ files by explicit paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...`): t
 | `Api.ahk` | ~345 | GGG's exchange API, the league check, polite HTTP | `FetchRates`, `NewLeague`, `HttpGet`, `LoadApi`, `ClearApi` |
 | `History.ahk` | ~155 | the hourly history since the league started, on disk | `FillHistory` |
 | `Screen/Reader.ahk` | ~140 | **optional** screen reader, its entry: includes the other `Screen/` files, one read from key press to `StoreRead`, in either layout of the exchange (controller, keyboard and mouse) | the global `Reader` (`read`, `calibrate`, `showBoxes`) |
-| `Screen/Constants.ahk` | ~235 | the built-in boxes of both layouts, digit and letter shapes, name prints, the item-picture settings | globals (`RefBoxes`, `DigitShapes`, `LetterShapes`, `NamePrints`, ...) |
+| `Screen/Constants.ahk` | ~235 | the built-in boxes of both layouts, digit shapes, name prints, the item-picture settings, the letters' search radius | globals (`RefBoxes`, `DigitShapes`, `NamePrints`, `BaselineSearch`, ...) |
 | `Screen/Names.ahk` | ~435 | item names: name prints, the item's picture, whole names drawn in Fontin (keyboard-and-mouse layout, `KeyboardNames.png`), letter by letter, learned prints | `ReadName`, `NameByDrawing`, `NameFromLetters`, `NameInGroup` |
 | `Screen/Numbers.ahk` | ~210 | ratios and stock | `ReadRows`, `ReadNumbers` |
-| `Screen/Capture.ahk` | ~115 | where to read (`LoadBoxes`, `KeyLayoutBoxes`, `IconBox`), the picture of the game window | `CaptureGame` |
+| `Screen/Capture.ahk` | ~115 | where to read (`LoadBoxes`, `KeyboardLayoutBoxes`, `IconBox`), the picture of the game window | `CaptureGame` |
 | `Screen/IconMatch.ahk` | ~90 | the item's picture as an index of the item list: the group of items whose icon looks like it | `IconGroup` |
 | `Screen/Calibration.ahk` | ~195 | Show boxes (both layouts, blue and yellow) and Calibrate (either layout) | `ShowBoxes`, `Calibrate` |
 

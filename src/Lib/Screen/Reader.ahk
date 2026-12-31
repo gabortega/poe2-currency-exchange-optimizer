@@ -7,10 +7,10 @@
 ; Only looks at the screen, once per press of the hotkey. Results go to StoreRead in
 ; Core.ahk. The rest of the script reaches this folder only through "Reader" below.
 ;
-; Files: this one (one read, start to end), Constants.ahk (boxes, digit and letter shapes, name prints),
+; Files: this one (one read, start to end), Constants.ahk (boxes, digit shapes, name prints),
 ; Names.ahk (item names), Numbers.ahk (ratios, stock, gold), Capture.ahk (where to read, taking the picture),
 ; IconMatch.ahk (the item's picture, in the keyboard-and-mouse layout), Calibration.ahk (Show boxes, Calibrate).
-; Two layouts of the exchange: the controller one (DoRead) and the keyboard-and-mouse one (ReadKeyLayout).
+; Two layouts of the exchange: the controller one (DoRead) and the keyboard-and-mouse one (ReadKeyboardLayout).
 
 #Requires AutoHotkey v2.0
 
@@ -19,7 +19,8 @@
 ; them the reader is off, as without this folder, and the start text names the missing ones (ScreenDllMissing).
 global ScreenDllMissing := ""
 for dll in ["Pixels", "Names", "Numbers"]
-    if !DllCall("LoadLibrary", "str", (A_IsCompiled ? A_ScriptDir : A_LineFile "\..") "\" dll ".dll", "ptr")
+    if (!(screenModule := DllCall("LoadLibrary", "str", (A_IsCompiled ? A_ScriptDir : A_LineFile "\..") "\" dll ".dll", "ptr"))
+        || (dll = "Names" && !DllCall("GetProcAddress", "ptr", screenModule, "astr", "ReadGamepadLetters", "ptr")))
         ScreenDllMissing .= (ScreenDllMissing = "" ? "" : ", ") dll ".dll"
 global Reader := ScreenDllMissing != "" ? 0 : {read: ReadExchange, calibrate: Calibrate, showBoxes: ShowBoxes, prepare: PrepareReader}
 
@@ -30,15 +31,8 @@ global Reader := ScreenDllMissing != "" ? 0 : {read: ReadExchange, calibrate: Ca
 #Include "%A_LineFile%\..\IconMatch.ahk"
 #Include "%A_LineFile%\..\Calibration.ahk"
 
-; The shapes as lists of digits, compared one by one.
-for shape in LetterShapes
-    shape[2] := StrSplit(shape[2])
-for shape in KeyDigitShapes
-    shape[2] := StrSplit(shape[2])
-; And packed for Names.dll and Numbers.dll, once.
-global LetterPack := ShapePack(LetterShapes), DigitPack := DigitShapePack()
-global LetterTable := ShapeTablePack(LetterPack, LetterShapes.Length), DigitTable := ShapeTablePack(DigitPack, DigitPack.Size // 88, MaxShapeError)
-global KeyLetterPack := ShapePack(KeyLetterShapes), KeyLetterTable := ShapeTablePack(KeyLetterPack, KeyLetterShapes.Length)
+; Pack the numeric shapes for Numbers.dll once. Names.dll contains both letter tables.
+global DigitPack := DigitShapePack(), DigitTable := ShapeTablePack(DigitPack, DigitPack.Size // 88, MaxShapeError)
 
 LoadNamePrints()
 
@@ -50,7 +44,7 @@ LoadNamePrints()
 PrepareReader() {
     StartGdiPlus()
     try IconGrids()
-    try KeyNameDrawings(), PadNameDrawings()
+    try KeyboardNameDrawings(), PadNameDrawings()
 }
 
 ReadExchange() {
@@ -73,7 +67,7 @@ DoRead() {
         return
     }
     WinGetClientPos &cx, &cy, &cw, &ch, hwnd
-    boxes := LoadBoxes(cw, ch), keyBoxes := KeyLayoutBoxes(cw, ch)
+    boxes := LoadBoxes(cw, ch), keyBoxes := KeyboardLayoutBoxes(cw, ch)
     if (!boxes && !keyBoxes) {
         SetStatus("No calibration for " cw "x" ch ". Click Calibrate.")
         return
@@ -87,8 +81,8 @@ DoRead() {
     }
     try {
         ; The keyboard-and-mouse layout has its "I Want" label where the controller layout has no text.
-        if (keyBoxes && LooksLike(frame, keyBoxes["label"], KeyLabelPrint, ch / 1080))
-            return ReadKeyLayout(frame, keyBoxes, cw, ch)
+        if (keyBoxes && LooksLike(frame, keyBoxes["label"], KeyboardLabelPrint, ch / 1080))
+            return ReadKeyboardLayout(frame, keyBoxes, cw, ch)
         if !boxes {
             SetStatus("No calibration for " cw "x" ch ". Click Calibrate.")
             return
@@ -144,7 +138,7 @@ DoRead() {
 
 ; The keyboard-and-mouse layout: the direction shown, from the popup list that Market Ratio shows while the mouse is
 ; over it. No Competing Trades and no gold here: the other direction is read after swapping I Want and I Have.
-ReadKeyLayout(frame, boxes, cw, ch) {
+ReadKeyboardLayout(frame, boxes, cw, ch) {
     k := ch / 1080
     ; No item chosen: the box says "Click to Select" in dim text, which NamePrint doesn't count as text (an item's name
     ; always is: every one in 150 pictures), and Market Ratio "Select currency...".
@@ -156,7 +150,7 @@ ReadKeyLayout(frame, boxes, cw, ch) {
     }
     market := ReadRatio(frame, boxes["market"], k)
     noStock := !market && LooksLike(frame, boxes["market"], NoStockPrint, k)     ; nobody offers: no list to show
-    avail := noStock ? [] : ReadRows(frame, boxes["avail"], boxes["availStock"], k, KeyRowStep, KeyStockCuts)
+    avail := noStock ? [] : ReadRows(frame, boxes["avail"], boxes["availStock"], k, KeyboardRowStep, KeyboardStockCuts)
     if (!noStock && !HasFirst(avail)) {
         if market
             SetStatus("Hold the mouse over Market Ratio in the Currency Exchange, so its list of offers shows, then press "

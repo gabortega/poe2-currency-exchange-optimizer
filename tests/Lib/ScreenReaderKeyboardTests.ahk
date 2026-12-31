@@ -1,16 +1,16 @@
 ; ScreenReaderKeyboardTests.ahk  -  tests for src\Lib\Screen\ on saved pictures of the keyboard-and-mouse layout
 ; Not a program of its own: tests\RunCoreTests.ahk includes it. Each picture in tests\fixtures\exchange\keyboard is cut from a
-; 1920x1080 screenshot at KeyCropX, KeyCropY (both name fields with their pictures, Market Ratio and the popup list); the
+; 1920x1080 screenshot at KeyboardCropX, KeyboardCropY (both name fields with their pictures, Market Ratio and the popup list); the
 ; PNG files hold the picture only, no metadata. The expected values are what the screenshot shows.
 
 #Requires AutoHotkey v2.0
 
 #Include "%A_LineFile%\..\ScreenShared.ahk"
 
-; The keyboard-and-mouse layout (tests\fixtures\exchange\keyboard, cut at KeyCropX, KeyCropY): names as the game
+; The keyboard-and-mouse layout (tests\fixtures\exchange\keyboard, cut at KeyboardCropX, KeyboardCropY): names as the game
 ; writes them, Market Ratio, and the rows of the popup list that shows while the mouse is over Market Ratio. Without the
 ; popup (the "-no-list" pictures) the order fields are there instead, and no row may be read from them.
-global KeyScreens := [
+global KeyboardScreens := [
     {file: "chaos-for-divine", want: "Chaos Orb", have: "Divine Orb", market: "19.30:1"
         , avail: [["19.30:1", "579"], ["19.20:1", "864"], ["19.17:1", "230"], ["19.15:1", "13.022"], ["19.15:1", "785"]]},
     {file: "divine-for-chaos", want: "Divine Orb", have: "Chaos Orb", market: "1:19.35"
@@ -522,7 +522,7 @@ global KeyScreens := [
     {file: "skill-gem-18-for-17-no-stock-b", want: "Uncut Skill Gem (Level 18)", have: "Uncut Skill Gem (Level 17)", market: "", avail: [], noStock: true},
     {file: "skill-gem-19-for-20-no-stock-b", want: "Uncut Skill Gem (Level 19)", have: "Uncut Skill Gem (Level 20)", market: "", avail: [], noStock: true},
     {file: "skill-gem-20-for-19-no-stock-b", want: "Uncut Skill Gem (Level 20)", have: "Uncut Skill Gem (Level 19)", market: "", avail: [], noStock: true},
-    ; Reliquary keys: No Stock; read with the keyboard font's own letters (KeyLetterShapes), none built from these
+    ; Reliquary keys: No Stock; read with the keyboard font's own letters (KeyboardGlyphs.h), none built from these
     {file: "weathered-crisis-for-azmeri-key-no-stock", want: "Weathered Crisis Fragment", have: "Azmeri Reliquary Key", market: "", avail: [], noStock: true},
     {file: "azmeri-key-for-weathered-crisis-no-stock", want: "Azmeri Reliquary Key", have: "Weathered Crisis Fragment", market: "", avail: [], noStock: true},
     {file: "xesht-key-for-twilight-key-no-stock", want: "Xesht's Reliquary Key", have: "Twilight Reliquary Key", market: "", avail: [], noStock: true},
@@ -590,39 +590,177 @@ global KeyScreens := [
 ]
 
 ScreenReaderKeyboardTests := [["NameFromLetters in a group of items sharing a picture", Test_NameInGroup],
-    ["Keyboard and mouse: the letters pick in a group, or ask", Test_KeyNames],
-    ["The tier badge: II on a Greater orb, III on a Perfect one, none on the base orb", Test_KeyBadges],
+    ["Keyboard names with a box up to six columns off", Test_KeyboardSideways],
+    ["Keyboard levels with the start of the line or a digit covered", Test_CoveredLevel],
+    ["Keyboard names with a wider baseline search", Test_KeyboardBaselineRange],
+    ["Keyboard and mouse: each name and level from the letters alone", Test_KeyboardLetters],
+    ["Keyboard and mouse: the names with the box 1 to 3 px higher or lower, read as when aligned", Test_KeyboardShiftedLetters],
+    ["Keyboard and mouse: the letters pick in a group, or ask", Test_KeyboardNames],
+    ["The tier badge: II on a Greater orb, III on a Perfect one, none on the base orb", Test_KeyboardBadges],
     ["TierFilter: the badge narrows a group to its tier, and leaves other groups alone", Test_TierFilter],
-    ["Calibration: boxes calibrated for a window size win, other shapes need them", Test_KeyCalibration],
-    ["TextLines: a name's second line reaching the band's last row is a line too", Test_KeySecondLine],
+    ["Calibration: boxes calibrated for a window size win, other shapes need them", Test_KeyboardCalibration],
+    ["Keyboard: a name's second line reaching the band's last row is a line too", Test_KeyboardSecondLine],
     ["NameScore: a drawing on itself scores 1, on a flat band -2, at the offset it lies", Test_NameScore],
     ["NameFit: NameScore's score and the offset it was found at", Test_NameFit],
-    ["An item the drawings don't know: a look-alike passing the lead but drawing ink the screen lacks isn't taken", Test_KeyStrayRefuses],
-    ["An item list older than the league: the drawings step aside, the letters decide", Test_KeyItemsBehindLeague],
-    ["A name with an accent (Oisín's Oath) has its drawing under that very name", Test_KeyDrawingAccents],
+    ["An item the drawings don't know: a look-alike passing the lead but drawing ink the screen lacks isn't taken", Test_KeyboardStrayRefuses],
+    ["An item list older than the league: the drawings step aside, the letters decide", Test_KeyboardItemsBehindLeague],
+    ["A name with an accent (Oisín's Oath) has its drawing under that very name", Test_KeyboardDrawingAccents],
     ["Both pairs of drawings hold every item of the list, levels included; the controller's in Fontin SmallCaps", Test_GamepadNamesComplete],
-    ["Each word of a drawing sits where the game puts it: no kerning, long names smaller", Test_KeyWordPlaces],
-    ["Whole names drawn in Fontin: every group the picture leaves, named right", Test_KeyDrawings],
+    ["Every character of the item names has a glyph in KeyboardGlyphs.h", Test_KeyboardGlyphsComplete],
+    ["Each word of a drawing sits where the game puts it: no kerning, long names smaller", Test_KeyboardWordPlaces],
+    ["Whole names drawn in Fontin: every group the picture leaves, named right", Test_KeyboardDrawings],
     ["InkBox: the box around the pixels over the cut-off, x2 and y2 exclusive; none: x2 <= x1", Test_InkBox],
     ["GrayLevels: a drawing cropped, each pixel's blue through the grey table", Test_GrayLevels],
     ["StrayInk: the largest patch of drawing ink on dark band, 8 neighbours, the drawing where it is placed", Test_StrayInk]]
-for screen in KeyScreens
-    ScreenReaderKeyboardTests.Push([screen.file ": the layout, Market Ratio and the popup list", Test_KeyNumbers.Bind(screen)])
-for screen in KeyScreens
+for screen in KeyboardScreens
+    ScreenReaderKeyboardTests.Push([screen.file ": the layout, Market Ratio and the popup list", Test_KeyboardNumbers.Bind(screen)])
+for screen in KeyboardScreens
     if (screen.want != "Click to Select" || screen.have != "Click to Select")
-        ScreenReaderKeyboardTests.Push([screen.file ": item pictures and names", Test_IconKeyNames.Bind(screen)])
+        ScreenReaderKeyboardTests.Push([screen.file ": item pictures and names", Test_IconKeyboardNames.Bind(screen)])
 
 ; ================================================================ tests
 
-; Two-line names whose second line runs down to the last row of the band ReadLetters reads (the descender of the y of
-; Body, the p of Compartments): TextLines closed a line only after 3 empty rows, so that line was never closed and its
-; letters were lost ("LESSER ESSENCE OF THE" for Lesser Essence of the Body).
-Test_KeySecondLine() {
-    for screen in [["lesser-ice-for-lesser-body", "have"], ["reinforcements-for-secret-compartments-no-stock", "have"]] {
-        frame := LoadScreen(screen[1], KeyScreenFolder), box := KeyBoxAt(screen[2])
+Test_KeyboardSideways() {
+    frame := LoadScreen("chaos-for-divine", KeyboardScreenFolder)
+    try {
+        for side, expected in Map("want", "Chaos Orb", "have", "Divine Orb") {
+            base := KeyboardBoxAt(side)
+            for dx in [-6, -3, -2, 2, 3, 6] {
+                box := {x: base.x + dx, y: base.y, w: base.w, h: base.h}
+                Expect(ReadKeyboardLetters(frame, box, 1), expected, side " shifted " dx)
+            }
+        }
+    } finally
+        DllCall("DeleteObject", "ptr", frame)
+}
+
+Test_CoveredLevel() {
+    global Asked
+    UseContent()
+    box := KeyboardBoxAt("want"), icon := IconBox(box, IconOffsets["keyboard"], 1)
+    ; On this line the 1 occupies columns 53..56, the 3 columns 58..64. The closing parenthesis follows at 65.
+    for mask in [[0, 15], [0, 22], [0, 40], [0, 42], [0, 44], [0, 46], [0, 53], [0, 58]
+        , [53, 57], [58, 65], [53, 65], [65, 70], [0, 58, 5]] {
+        frame := LoadScreen("skill-gem-13-for-14", KeyboardScreenFolder)
+        try {
+            dc := DllCall("CreateCompatibleDC", "ptr", 0, "ptr")
+            old := DllCall("SelectObject", "ptr", dc, "ptr", frame, "ptr")
+            DllCall("PatBlt", "ptr", dc, "int", box.x + mask[1], "int", box.y + 15
+                , "int", mask[2] - mask[1], "int", 19, "uint", 0x42)   ; BLACKNESS
+            ; Hide the frame and move the box so the surviving 3 sits exactly where the 1 should start.
+            shifted := mask.Length = 3
+            if shifted
+                DllCall("PatBlt", "ptr", dc, "int", box.x - 2, "int", box.y - 11, "int", 10, "int", 50, "uint", 0x42)
+            DllCall("SelectObject", "ptr", dc, "ptr", old)
+            DllCall("DeleteDC", "ptr", dc)
+            area := shifted ? {x: box.x + mask[3], y: box.y, w: box.w, h: box.h} : box
+            seen := ReadLetters(frame, area, 1, true)
+            ; At 46 and 53 the l is lost, but both digits still start in their own columns. At 58 the 1 is gone.
+            expected := mask[2] <= 53 ? "13" : ""
+            Expect(LevelFromGlyphs(seen.text), expected, "verified digits with mask at " mask[1])
+            if !mask[1] {
+                suffix := mask[2] <= 44 ? "?l 13)" : "?13)"
+                Expect(seen.text, expected ? "Uncut Skill Gem " suffix : "", "covered columns " mask[2])
+            } else
+                ExpectFalse(RegExMatch(seen.text, "l \d+\)$"), "incomplete level " seen.text)
+            Asked := []
+            name := ReadName(frame, area, icon, "want", 1080, , , true)
+            Expect(name, expected ? "Uncut Skill Gem (Level 13)" : "", "resolved level")
+            Expect(Asked.Length, expected ? 0 : 1, "ask when the level is ambiguous")
+            if !mask[1]
+                Expect(seen.clear, false, "a partial line cannot name an unlisted item")
+        } finally
+            DllCall("DeleteObject", "ptr", frame)
+    }
+}
+
+Test_KeyboardBaselineRange() {
+    global BaselineSearch
+    saved := BaselineSearch, frame := LoadScreen("skill-gem-13-for-14", KeyboardScreenFolder)
+    try {
+        Expect(BaselineSearch, 5, "default baseline search")
+        for dy in [-5, 5]
+            Expect(ReadKeyboardLetters(frame, ShiftedBox(KeyboardBoxAt("want"), dy), 1), "Uncut Skill Gem (Level 13)")
+        BaselineSearch := 0
+        Expect(ReadKeyboardLetters(frame, KeyboardBoxAt("want"), 1), "Uncut Skill Gem (Level 13)")
+    } finally {
+        BaselineSearch := saved
+        DllCall("DeleteObject", "ptr", frame)
+    }
+}
+
+; No content, icon group or drawing is passed to the reader. Include the punctuation, case, accents and level digits.
+Test_KeyboardLetters() {
+    wrong := ""
+    for screen in KeyboardScreens {
+        frame := LoadScreen(screen.file, KeyboardScreenFolder)
+        try {
+            for side in ["want", "have"] {
+                expected := screen.%side% = "Click to Select" ? "" : screen.%side%
+                box := KeyboardBoxAt(side), seen := ReadKeyboardLetters(frame, box, 1)
+                if RegExMatch(expected, "\(Level (\d+)\)$", &level)
+                    Expect(LevelFromGlyphs(seen), level[1], screen.file " " side ": glyph digits")
+                if (seen !== expected)
+                    wrong .= "`n            " screen.file " " side ": expected " expected ", got " seen
+            }
+        } finally
+            DllCall("DeleteObject", "ptr", frame)
+    }
+    Expect(wrong, "", "keyboard names read wrongly")
+}
+
+; The same names and levels with the box 1 to 3 px higher and lower (SearchBaselines in Names.c): each read as when
+; aligned. Before the search a 1 px shift could lose the whole name.
+Test_KeyboardShiftedLetters() {
+    wrong := "", sides := 0
+    for screen in KeyboardScreens {
+        frame := LoadScreen(screen.file, KeyboardScreenFolder)
+        try {
+            for side in ["want", "have"] {
+                expected := screen.%side% = "Click to Select" ? "" : screen.%side%, sides++
+                for dy in [-3, -2, -1, 1, 2, 3]
+                    if ((seen := ReadKeyboardLetters(frame, ShiftedBox(KeyboardBoxAt(side), dy), 1)) !== expected)
+                        wrong .= "`n            " screen.file " " side " " dy ": expected " expected ", got " seen
+            }
+        } finally
+            DllCall("DeleteObject", "ptr", frame)
+    }
+    ExpectTrue(sides > 800, "the sides read (" sides ")")
+    Expect(wrong, "", "shifted names read wrongly")
+}
+
+; Independently check the two fixtures still have ink through the band's last row.
+FixtureLines(gray, w, h, gap := 3) {
+    lines := [], first := -1, last := -1
+    Loop h + gap + 1 {
+        y := A_Index - 1, bright := false
+        if (y < h)
+            Loop w
+                if (NumGet(gray, y * w + A_Index - 1, "uchar") > 110) {
+                    bright := true
+                    break
+                }
+        if bright {
+            first := first < 0 ? y : first, last := y
+        } else if (first >= 0 && y - last > gap) {
+            if (last - first >= 5)
+                lines.Push({y1: first, y2: last + 1})
+            first := -1
+        }
+    }
+    return lines.Length ? lines : [{y1: 0, y2: h}]
+}
+
+Test_KeyboardSecondLine() {
+    for screen in [["lesser-ice-for-lesser-body", "have", "Lesser Essence of the Body"]
+        , ["reinforcements-for-secret-compartments-no-stock", "have", "Omen of Secret Compartments"]] {
+        frame := LoadScreen(screen[1], KeyboardScreenFolder), box := KeyboardBoxAt(screen[2])
         try {
             band := {x: box.x, y: box.y - 6, w: box.w, h: box.h + 10}   ; as ReadLetters
-            lines := TextLines(GrayPixels(frame, band, band.w, band.h), band.w, band.h)
+            Expect(ReadKeyboardLetters(frame, box, 1), screen[3], screen[1] ": complete second line")
+            padded := {x: box.x, y: box.y - 2, w: box.w + 2, h: box.h + 4}
+            Expect(ReadKeyboardLetters(frame, padded, 1), screen[3], screen[1] ": padding at the right and both ends")
+            lines := FixtureLines(GrayPixels(frame, band, band.w, band.h), band.w, band.h)
             Expect(lines.Length, 2, screen[1] ": both lines")
             Expect(lines[2].y2, band.h, screen[1] ": the second to the band's last row")
         } finally
@@ -679,6 +817,14 @@ Test_NameFit() {
         , "the drawing and its offset")
 }
 
+; ReadKeyboardLetters (Names.c) reads only the characters KeyboardGlyphs.h has: a name with another one (a new league's
+; item) would be misread, its letter taken for a look-alike. Rebuild the table with Build-KeyNames.ahk glyphs.
+Test_KeyboardGlyphsComplete() {
+    missing := MissingGlyphs("KeyboardGlyphs", &glyphs, &names)
+    ExpectTrue(glyphs > 60 && names > 600, "the table and the item list read (" glyphs " glyphs, " names " names)")
+    Expect(missing, "", "characters without a glyph")
+}
+
 ; Build-KeyNames draws both pairs from one item list: every item of Items.jsonl, levels included (all characters written
 ; out: Fontin has the digits and brackets), has a drawing in KeyboardNames.txt; GamepadNames.txt names the same drawings,
 ; one each, in the same order; each header names its face, the controller layout's Fontin SmallCaps.
@@ -711,9 +857,9 @@ Test_GamepadNamesComplete() {
 
 ; Every name of the item list with a letter beyond ASCII (levels aside) has a drawing under that very name: Build-KeyNames
 ; reads Items.jsonl as UTF-8, so Oisín's Oath and Mórrigan's Insight keep their accents.
-Test_KeyDrawingAccents() {
+Test_KeyboardDrawingAccents() {
     UseContent()
-    drawings := KeyNameDrawings(), found := 0, missing := ""
+    drawings := KeyboardNameDrawings(), found := 0, missing := ""
     Loop Parse FileRead(A_LineFile "\..\..\..\src\Content\Items.jsonl", "UTF-8"), "`n", "`r"
         if (RegExMatch(A_LoopField, '"name"\s*:\s*"([^"]+)"', &m) && RegExMatch(m[1], "[^\x00-\x7F]") && !HasLevel(m[1]))
             found++, missing .= drawings.Has(m[1]) ? "" : " " m[1]
@@ -726,7 +872,7 @@ Test_KeyDrawingAccents() {
 ; at whole-pixel steps, without kerning (Twilight Reliquary Key), and draws a long name smaller (Temporalis at 15.7,
 ; Against the Darkness at 12.1, Isolation at 13.92). Drawn so, all 826 words after a line's first on the 598 named
 ; sides sit where they are drawn.
-Test_KeyWordPlaces() {
+Test_KeyboardWordPlaces() {
     UseContent()
     moved := ""
     Fit(bandPack, gray, w, h, offsets) {                ; NameFit with offsets [x1, y1, x2, y2], x2 and y2 exclusive
@@ -751,11 +897,11 @@ Test_KeyWordPlaces() {
         , ["zarokh-temporalis-for-sekhema-no-stock", "want", "Zarokh's Reliquary Key: Temporalis"]
         , ["zarokh-darkness-for-arbiter-key-no-stock", "want", "Zarokh's Reliquary Key: Against the Darkness"]
         , ["skittering-for-isolation-no-stock", "have", "Ancient Concentrated Liquid Isolation"]] {
-        frame := LoadScreen(side[1], KeyScreenFolder), box := KeyBoxAt(side[2])
+        frame := LoadScreen(side[1], KeyboardScreenFolder), box := KeyboardBoxAt(side[2])
         band := {x: box.x, y: box.y - 6, w: box.w, h: box.h + 10}, gray := GrayPixels(frame, band, band.w, band.h)
         DllCall("DeleteObject", "ptr", frame)
-        bandPack := PicturePack(gray, band.w, band.h), d := KeyNameDrawings()[side[3]][1], words := 0
-        whole := Fit(bandPack, d.gray, d.w, d.h, KeyNameOffsets)
+        bandPack := PicturePack(gray, band.w, band.h), d := KeyboardNameDrawings()[side[3]][1], words := 0
+        whole := Fit(bandPack, d.gray, d.w, d.h, KeyboardNameOffsets)
         RowInked(y) {
             Loop d.w
                 if (NumGet(d.gray, y * d.w + A_Index - 1, "uchar") > 40)
@@ -792,14 +938,14 @@ Test_KeyWordPlaces() {
 ; 9 and a level 1 for 11 (0.024 and 0.022). Each drawing puts ink where the screen has none (Guilt's u, 6's
 ; tail, the bracket one digit early: StrayInk 6 or more, a right name's 1 at most), so none is taken; with the right
 ; name in the group, it is.
-Test_KeyStrayRefuses() {
+Test_KeyboardStrayRefuses() {
     UseContent()
     for trial in [["ancient-diluted-greed-for-concentrated-fear-no-stock", "want", "Ancient Diluted Liquid Greed"]
         , ["skill-gem-9-for-10", "want", "Uncut Skill Gem (Level 9)"]
         , ["skill-gem-12-for-11", "have", "Uncut Skill Gem (Level 11)"]] {
-        frame := LoadScreen(trial[1], KeyScreenFolder)
+        frame := LoadScreen(trial[1], KeyboardScreenFolder)
         try {
-            box := KeyBoxAt(trial[2]), group := IconGroup(frame, IconBox(box, IconOffsets["keyboard"], 1)), others := []
+            box := KeyboardBoxAt(trial[2]), group := IconGroup(frame, IconBox(box, IconOffsets["keyboard"], 1)), others := []
             for name in group
                 if (name != trial[3])
                     others.Push(name)
@@ -814,13 +960,13 @@ Test_KeyStrayRefuses() {
 ; An item list older than the league the app saw start ([Content] LeagueSeen, RequireContent) may miss the league's
 ; items, and the drawings could name such an item's closest look-alike (119 of 156 sides on the lead alone): the letters decide until the
 ; list is built again (ItemsBehindLeague). Without a LeagueSeen, or with the list newer than it, the drawings name it.
-Test_KeyItemsBehindLeague() {
+Test_KeyboardItemsBehindLeague() {
     global IniPath, ItemsPath
     UseContent()
-    frame := LoadScreen("grounding-for-enhancement-no-stock", KeyScreenFolder), iniBefore := IniPath, itemsBefore := ItemsPath
+    frame := LoadScreen("grounding-for-enhancement-no-stock", KeyboardScreenFolder), iniBefore := IniPath, itemsBefore := ItemsPath
     IniPath := A_Temp "\PoE2-CX-Optimizer-tests-league.ini", ItemsPath := A_Temp "\PoE2-CX-Optimizer-tests-league.jsonl"
     try {
-        box := KeyBoxAt("have"), group := IconGroup(frame, IconBox(box, IconOffsets["keyboard"], 1))
+        box := KeyboardBoxAt("have"), group := IconGroup(frame, IconBox(box, IconOffsets["keyboard"], 1))
         FileOpen(ItemsPath, "w", "UTF-8-RAW").Close(), FileSetTime("20260101120000", ItemsPath)
         try FileDelete(IniPath)
         Expect(NameByDrawing(frame, box, group, 1), "Essence of Enhancement", "no league seen: the drawings name it")
@@ -838,18 +984,18 @@ Test_KeyItemsBehindLeague() {
 ; Every side of the saved pictures whose item picture leaves several names (a level's aside: its digits are read): the
 ; whole name compared with the group's names drawn in Fontin (NameByDrawing, KeyboardNames.png) names it right. A group with
 ; a name that has no drawing (an item newer than the drawings) is left to the letters.
-Test_KeyDrawings() {
+Test_KeyboardDrawings() {
     UseContent()
-    ExpectTrue(KeyNameDrawings().Count > 600, "the drawings loaded (" KeyNameDrawings().Count " names)")
+    ExpectTrue(KeyboardNameDrawings().Count > 600, "the drawings loaded (" KeyboardNameDrawings().Count " names)")
     checked := 0, missed := ""
-    for screen in KeyScreens {
-        frame := LoadScreen(screen.file, KeyScreenFolder)
+    for screen in KeyboardScreens {
+        frame := LoadScreen(screen.file, KeyboardScreenFolder)
         try
             for side in ["want", "have"] {
                 expected := screen.%side%
                 if (expected = "Click to Select" || HasLevel(expected))
                     continue
-                box := KeyBoxAt(side), group := IconGroup(frame, IconBox(box, IconOffsets["keyboard"], 1))
+                box := KeyboardBoxAt(side), group := IconGroup(frame, IconBox(box, IconOffsets["keyboard"], 1))
                 if (group.Length < 2)
                     continue
                 checked += 1
@@ -872,19 +1018,19 @@ Grown(box) => {x: box.x - 8, y: box.y - 6, w: box.w + 17, h: box.h + 12}
 
 ; Boxes calibrated for a window size (Key... under [<width>x<height>], as Calibrate saves them) are the layout's boxes
 ; there, whatever its shape; without them, a 16:9 window has the built-in ones scaled, any other shape none.
-Test_KeyCalibration() {
-    Expect(KeyLayoutBoxes(1600, 1200), 0, "4:3 without calibration: no boxes")
-    Expect(KeyLayoutBoxes(1920, 1080)["market"].x, KeyBoxes["market"][1], "16:9: the built-in boxes")
+Test_KeyboardCalibration() {
+    Expect(KeyboardLayoutBoxes(1600, 1200), 0, "4:3 without calibration: no boxes")
+    Expect(KeyboardLayoutBoxes(1920, 1080)["market"].x, KeyboardBoxes["market"][1], "16:9: the built-in boxes")
     had := FileExist(IniPath)
     try {
-        for name in KeyBoxes
+        for name in KeyboardBoxes
             IniWrite(A_Index "," (A_Index + 10) ",50,20", IniPath, "1600x1200", "Key" StrUpper(SubStr(name, 1, 1)) SubStr(name, 2))
-        boxes := KeyLayoutBoxes(1600, 1200)
+        boxes := KeyboardLayoutBoxes(1600, 1200)
         ExpectTrue(boxes, "4:3, calibrated: its boxes")
-        for name in KeyBoxes
+        for name in KeyboardBoxes
             Expect(boxes[name].x " " boxes[name].y, A_Index " " (A_Index + 10), name)
         IniDelete(IniPath, "1600x1200", "KeyMarket")
-        Expect(KeyLayoutBoxes(1600, 1200), 0, "one box missing: no boxes")
+        Expect(KeyboardLayoutBoxes(1600, 1200), 0, "one box missing: no boxes")
     } finally {
         if had
             IniDelete(IniPath, "1600x1200")
@@ -894,25 +1040,25 @@ Test_KeyCalibration() {
 }
 
 ; The layout told apart by its "I Want" label; Market Ratio, or "No Stock" in its place; each row of the popup list as
-; ReadRows reads it (ratio and stock), none from the order fields. With "No Stock", ReadKeyLayout reads no rows.
-Test_KeyNumbers(screen) {
-    frame := LoadScreen(screen.file, KeyScreenFolder)
+; ReadRows reads it (ratio and stock), none from the order fields. With "No Stock", ReadKeyboardLayout reads no rows.
+Test_KeyboardNumbers(screen) {
+    frame := LoadScreen(screen.file, KeyboardScreenFolder)
     try {
-        ExpectTrue(LooksLike(frame, KeyBoxAt("label"), KeyLabelPrint, 1), "the I Want label: this layout")
+        ExpectTrue(LooksLike(frame, KeyboardBoxAt("label"), KeyboardLabelPrint, 1), "the I Want label: this layout")
         ; Calibrate: a loose box drawn around the label is fitted to the label's own box; around a name, it is refused
-        label := KeyBoxAt("label"), fitted := FitKeyLabel(frame, Grown(label), 1)
+        label := KeyboardBoxAt("label"), fitted := FitKeyboardLabel(frame, Grown(label), 1)
         ExpectTrue(fitted && fitted.x = label.x && fitted.y = label.y && fitted.w = label.w && fitted.h = label.h
             , "a box drawn around the label fitted to it")
         if (screen.want != "Click to Select")
-            Expect(FitKeyLabel(frame, Grown(KeyBoxAt("want")), 1), 0, "a box drawn around the name: not the label")
+            Expect(FitKeyboardLabel(frame, Grown(KeyboardBoxAt("want")), 1), 0, "a box drawn around the name: not the label")
         for side in ["want", "have"]                ; "Click to Select" is dim: no bright text, no item chosen
-            Expect(!NamePrint(frame, KeyBoxAt(side), 1), screen.%side% = "Click to Select", side ": no item chosen")
-        Expect(ReadNumbers(frame, KeyBoxAt("market"), 1), screen.market, "Market Ratio")
+            Expect(!NamePrint(frame, KeyboardBoxAt(side), 1), screen.%side% = "Click to Select", side ": no item chosen")
+        Expect(ReadNumbers(frame, KeyboardBoxAt("market"), 1), screen.market, "Market Ratio")
         noStock := screen.HasOwnProp("noStock")
-        Expect(LooksLike(frame, KeyBoxAt("market"), NoStockPrint, 1), noStock, "No Stock")
+        Expect(LooksLike(frame, KeyboardBoxAt("market"), NoStockPrint, 1), noStock, "No Stock")
         if noStock
             return
-        rows := ReadRows(frame, KeyBoxAt("avail"), KeyBoxAt("availStock"), 1, KeyRowStep, KeyStockCuts)
+        rows := ReadRows(frame, KeyboardBoxAt("avail"), KeyboardBoxAt("availStock"), 1, KeyboardRowStep, KeyboardStockCuts)
         Expect(rows.Length, screen.avail.Length, "rows")
         for i, row in screen.avail {
             if (i > rows.Length)
@@ -950,55 +1096,43 @@ Test_NameInGroup() {
     KnownNames := [], Asked := []
 }
 
-; The letters really read from the keyboard-and-mouse pictures with that font's own shapes (KeyLetterTable), as ReadName
-; reads them: the Chaos Orb letter for letter (the controller's shapes read CHROS OFB); the Zarokh key, two lines in the
-; smallest font, its letters under the 8 rows a letter needs, reads too poorly to pick among the keys at 1080p, and is
-; named from the second reading, at twice the size, before anything is asked; so is Sandstorm Visage, whose two lines are
-; only 2 empty rows apart at that size (TextLines' gap, 1 for the second reading).
-Test_KeyNames() {
+; Check the old ambiguous reading still prompts. Both two-line keys now resolve on the first reading.
+Test_KeyboardNames() {
     global KnownNames := [], Asked := []
     print := {name: "", width: 0, grid: ""}, chaos := ["Chaos Orb", "Greater Chaos Orb", "Perfect Chaos Orb"]
     keys := ["Zarokh's Reliquary Key: Against the Darkness", "Zarokh's Reliquary Key: Temporalis"
         , "Zarokh's Reliquary Key: Blessed Bonds", "Zarokh's Reliquary Key: Sandstorm Visage"
         , "Zarokh's Reliquary Key: Sekhema's Resolve"]
     for screen in [["chaos-for-divine", "want"], ["divine-for-chaos", "have"]] {
-        frame := LoadScreen(screen[1], KeyScreenFolder)
+        frame := LoadScreen(screen[1], KeyboardScreenFolder)
         try
-            seen := ReadLetters(frame, KeyBoxAt(screen[2]), 1, KeyLetterTable)
+            seen := ReadLetters(frame, KeyboardBoxAt(screen[2]), 1, true)
         finally
             DllCall("DeleteObject", "ptr", frame)
-        Expect(seen.text, "CHAOS ORB", screen[1] ": the letters")
+        Expect(seen.text, "Chaos Orb", screen[1] ": the letters")
         Expect(NameFromLetters(seen, "I Want", print, 1080, chaos), "Chaos Orb", screen[1] ": " seen.text)
     }
     Expect(Asked.Length, 0, "nothing asked for the Chaos Orb")
-    frame := LoadScreen("divine-for-zarokh-key-no-list", KeyScreenFolder)
-    try
-        seen := ReadLetters(frame, KeyBoxAt("have"), 1, KeyLetterTable)
-    finally
-        DllCall("DeleteObject", "ptr", frame)
-    Expect(NameFromLetters(seen, "I Have", print, 1080, keys), "", "the key at 1080p alone: asked (" seen.text ")")
+    poor := {text: "CIP??K?G'GHLGGVVLV?KFR:", clear: false}  ; previous 1080p reading of Against the Darkness
+    Expect(NameFromLetters(poor, "I Have", print, 1080, keys), "", "unreadable key: asked")
     Expect(Asked.Length, 1, "asked once")
     Expect(Asked[1].names, keys, "offering the keys alone")
-    frame := LoadScreen("divine-for-zarokh-key-no-list", KeyScreenFolder), Asked := []
-    again := () => ReadLetters(frame, KeyBoxAt("have"), 1, KeyLetterTable, 2)
-    try
-        Expect(NameFromLetters(seen, "I Have", print, 1080, keys, again), keys[1], "the key, read again at twice the size")
-    finally
-        DllCall("DeleteObject", "ptr", frame)
-    Expect(Asked.Length, 0, "nothing asked")
-    frame := LoadScreen("divine-for-zarokh-sandstorm", KeyScreenFolder)
-    try {
-        seen := ReadLetters(frame, KeyBoxAt("have"), 1, KeyLetterTable)
-        again := () => ReadLetters(frame, KeyBoxAt("have"), 1, KeyLetterTable, 2)
-        Expect(NameFromLetters(seen, "I Have", print, 1080, keys, again), keys[4], "Sandstorm Visage, lines 2 rows apart")
-    } finally
-        DllCall("DeleteObject", "ptr", frame)
-    Expect(Asked.Length, 0, "nothing asked for it either")
+    Asked := []
+    for screen in [["divine-for-zarokh-key-no-list", keys[1]], ["divine-for-zarokh-sandstorm", keys[4]]] {
+        frame := LoadScreen(screen[1], KeyboardScreenFolder)
+        try
+            seen := ReadLetters(frame, KeyboardBoxAt("have"), 1, true)
+        finally
+            DllCall("DeleteObject", "ptr", frame)
+        Expect(seen.text, screen[2], screen[1] ": both lines at 1080p")
+        Expect(NameFromLetters(seen, "I Have", print, 1080, keys), screen[2], screen[1] ": named directly")
+        Expect(Asked.Length, 0, "nothing asked")
+    }
     KnownNames := [], Asked := []
 }
 
 ; The tiered and base orbs of the keyboard-and-mouse pictures (BadgeMisreads).
-Test_KeyBadges() => Expect(BadgeMisreads(KeyScreens, "keyboard"), "", "badges")
+Test_KeyboardBadges() => Expect(BadgeMisreads(KeyboardScreens, "keyboard"), "", "badges")
 
 ; Groups as IconGroup finds them (from the saved pictures): an orb with its tiers, which share its art; runes of one tier,
 ; which have their own art and no badge.
@@ -1016,24 +1150,24 @@ Test_TierFilter() {
 }
 
 ; The whole of ReadName with the real item list and icons (UseContent), with the names drawn in Fontin (NameByDrawing)
-; and its letters (KeyLetterTable): each name is in its picture's group (with the tier badge), then named right, never
+; and its letters (KeyboardGlyphs.h): each name is in its picture's group (with the tier badge), then named right, never
 ; asked about and never named wrongly; only a name without a drawing may be asked about, the right one among those
-; offered. A level is named from its digits (KeyLevel), never asked about.
-Test_IconKeyNames(screen) {
+; offered. A level is named from its digits, never asked about.
+Test_IconKeyboardNames(screen) {
     UseContent()
     global Asked := []
-    frame := LoadScreen(screen.file, KeyScreenFolder)
+    frame := LoadScreen(screen.file, KeyboardScreenFolder)
     try
         for side in [["want", screen.want], ["have", screen.have]] {
             if (side[2] = "Click to Select")
                 continue
-            box := KeyBoxAt(side[1]), icon := IconBox(box, IconOffsets["keyboard"], 1)
+            box := KeyboardBoxAt(side[1]), icon := IconBox(box, IconOffsets["keyboard"], 1)
             group := IconGroup(frame, icon)
             ExpectTrue(InGroup(side[2], group), side[1] ": " side[2] " among the picture's " group.Length " names")
             name := ReadName(frame, box, icon, side[1], 1080, , , true)
-            if HasLevel(side[2])                        ; read from its digits (KeyLevel), not asked (a user decision)
+            if HasLevel(side[2])                        ; a level is named without asking
                 ExpectTrue(name = side[2] && !Asked.Length, side[1] ": the level named " name ", expected " side[2])
-            else if (name = "" && !KeyNameDrawings().Has(side[2]))   ; no drawing of it (none today): asked
+            else if (name = "" && !KeyboardNameDrawings().Has(side[2]))   ; no drawing of it (none today): asked
                 ExpectTrue(Asked.Length && InGroup(side[2], Asked[-1].names), side[1] ": " side[2] " among the names offered")
             else
                 ExpectTrue(name = side[2], side[1] ": named " name ", expected " side[2])

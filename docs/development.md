@@ -118,9 +118,10 @@ and publishes beside them, on its own.
 | `content-tests.yml` | every push and pull request, beside C lint | Item list and icons (Windows) | Builds the item list and icons (PoE2DB, RePoE) as the tool's first start does, or takes that week's from the cache, and hands them on to the screen tests, the UI tests and the coverage |
 | `core-tests.yml` | every push and pull request, after C lint | Core tests (Windows) | Downloads AutoHotkey v2, checks that every script loads, checks that the tool loads with and without `Lib/Screen/` (no unset-variable warning, so no call into the missing file), builds the DLLs, runs the unit tests |
 | `screen-tests.yml` | every push and pull request, after C lint and the item list and icons, beside the core tests | Screen tests (Windows) | Two jobs side by side, one a layout, each builds the DLLs and runs that layout's screen tests |
+| `robustness-tests.yml` | every push and pull request, after the item list and icons, beside everything; nothing waits for it | Robustness report (Windows) | Runs the screen reader on the saved pictures with the name box shifted or part of a name covered, and writes a table of how each condition fared to the run's summary. A report, not a gate: it passes whenever the tests ran, and warns when a name or level was read wrongly |
 | `ui-tests.yml` | after both test stages, on pushes to `main` (merged pull requests included) and tags `v*` | UI tests (Windows) | Takes the item list and icons `content-tests.yml` built in the same run, builds the DLLs, then runs the UI tests. Only there, because they ask GGG for the league list |
-| `build.yml` | last: after the UI tests on `main` and tags `v*`, after the two test stages on pull requests | Compile to .exe (Windows) | Compiles `PoE2-CX-Optimizer.exe` with Ahk2Exe, builds the DLLs beside it, and uploads the folder as the `PoE2-CX-Optimizer` artifact |
-| `build-no-screen-capture.yml` | the same, at the same time | Compile to .exe, without screen capture (Windows) | Removes `Lib/Screen/`, compiles `PoE2-CX-Optimizer-no-screen-capture.exe`, puts `Match.dll` alone beside it (and fails if any of the screen reader's DLLs is there), and uploads the folder as the `PoE2-CX-Optimizer-no-screen-capture` artifact |
+| `build.yml` | last: after the UI tests on `main` and tags `v*`, after the two test stages on pull requests | Compile to .exe (Windows) | Runs `Build-EXE.cmd`: compiles `PoE2-CX-Optimizer.exe` with Ahk2Exe, builds the DLLs beside it; uploads the folder as the `PoE2-CX-Optimizer` artifact |
+| `build-no-screen-capture.yml` | the same, at the same time | Compile to .exe, without screen capture (Windows) | Runs `Build-EXE.cmd no-screen-capture`: compiles `PoE2-CX-Optimizer-no-screen-capture.exe` from a copy of `src/` without `Lib/Screen/`, puts `Match.dll` alone beside it (and fails if any of the screen reader's DLLs is there); uploads the folder as the `PoE2-CX-Optimizer-no-screen-capture` artifact |
 | `build.yml`, `build-no-screen-capture.yml` | tags `v*` | Publish the release (Linux) | Each zips its folder and attaches it to the GitHub release named after the tag, creating the release when it does not exist yet |
 | `docs.yml` | every push and pull request, in parallel with the rest | Lint and build the site (Linux) | Runs the Python linters on the Python scripts (the diagrams, `lint/clang_tidy.py`), generates the diagrams, builds this site with `--strict` |
 | `docs.yml` | pushes to `main` | Publish on GitHub Pages (Linux) | Publishes the site at <https://gabortega.github.io/poe2-currency-exchange-optimizer/> |
@@ -150,7 +151,7 @@ PoE2-CX-Optimizer/
   PoE2-CX-Optimizer.exe        ← the tool, with every Lib file compiled in
   Match.dll                    ← the name matching, which the tool needs to start
   Pixels.dll, Names.dll, Numbers.dll   ← the screen reader's compiled code
-  Content/                     App.ico, Build-Content.exe
+  Content/                     App.ico, Build-Content.exe, Build-KeyNames.exe, the name drawings
   LICENSE
 
 PoE2-CX-Optimizer-no-screen-capture/
@@ -160,8 +161,18 @@ PoE2-CX-Optimizer-no-screen-capture/
   LICENSE
 ```
 
-The compiled tool starts `Content/Build-Content.exe` where the script version starts `Content/Build-Content.ahk`. To
-publish a release, push a tag that starts with `v`:
+The compiled tool starts `Content/Build-Content.exe` where the script version starts `Content/Build-Content.ahk`.
+`Build-EXE.cmd` at the repository's root makes either folder, on CI and locally alike (it needs AutoHotkey v2 with its
+compiler, and the C build tools for the DLLs); without a folder given, it writes to `build/` (left out of git):
+
+```bat
+Build-EXE.cmd
+Build-EXE.cmd no-screen-capture
+```
+
+It writes only the tool's own files, so a folder the tool already runs from keeps its saved data.
+
+To publish a release, push a tag that starts with `v`:
 
 ```bash
 git tag v1.0.0

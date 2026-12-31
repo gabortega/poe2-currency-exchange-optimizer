@@ -24,20 +24,20 @@ LoadBoxes(cw, ch) {
 }
 
 ; The keyboard-and-mouse layout's boxes for this window size: calibrated ones (Key... in the .ini, as Calibrate saves
-; them) win; otherwise KeyBoxes scaled, or 0 unless it is 16:9.
-KeyLayoutBoxes(cw, ch) {
+; them) win; otherwise KeyboardBoxes scaled, or 0 unless it is 16:9.
+KeyboardLayoutBoxes(cw, ch) {
     boxes := Map()
-    for name in KeyBoxes {
+    for name in KeyboardBoxes {
         parts := StrSplit(IniRead(IniPath, cw "x" ch, "Key" name, ""), ",")
         if (parts.Length = 4)
             boxes[name] := {x: Integer(parts[1]), y: Integer(parts[2]), w: Integer(parts[3]), h: Integer(parts[4])}
     }
-    if (boxes.Count = KeyBoxes.Count)
+    if (boxes.Count = KeyboardBoxes.Count)
         return boxes
     if (Abs(cw / ch - 16 / 9) > 0.01)
         return 0
     k := ch / 1080, boxes := Map()
-    for name, b in KeyBoxes
+    for name, b in KeyboardBoxes
         boxes[name] := {x: Round(b[1] * k), y: Round(b[2] * k), w: Round(b[3] * k), h: Round(b[4] * k)}
     return boxes
 }

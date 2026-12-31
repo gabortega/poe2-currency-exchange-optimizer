@@ -14,7 +14,7 @@ ShowBoxes() {
         return
     }
     WinGetClientPos &cx, &cy, &cw, &ch, hwnd
-    layouts := [["gamepad", LoadBoxes(cw, ch), RowStep], ["keyboard", KeyLayoutBoxes(cw, ch), KeyRowStep]]
+    layouts := [["gamepad", LoadBoxes(cw, ch), RowStep], ["keyboard", KeyboardLayoutBoxes(cw, ch), KeyboardRowStep]]
     if (!layouts[1][2] && !layouts[2][2]) {
         SetStatus("No positions for " cw "x" ch " yet. Click Calibrate.")
         return
@@ -112,7 +112,7 @@ Calibrate() {
             SetStatus("Calibration cancelled.")
             return
         }
-        if (layout = "keyboard" && !(picked["label"] := FitKeyLabel(frame, picked["label"], ch / 1080))) {
+        if (layout = "keyboard" && !(picked["label"] := FitKeyboardLabel(frame, picked["label"], ch / 1080))) {
             SetStatus("The I Want label wasn't found in its box. Click Calibrate again, with the box around the label alone.")
             return
         }
@@ -151,10 +151,10 @@ AskLayout() {
     }
 }
 
-; The "I Want" label's box as KeyBoxes has it, around the label found in a box drawn around it: the text as NamePrint
-; finds it (cut-off 110, shapes 6 rows tall or more), placed KeyLabelText from the box's corner, so the label's print
-; reads as it was measured. 0 when the text found isn't the label (LooksLike with KeyLabelPrint).
-FitKeyLabel(frame, drawn, k) {
+; The "I Want" label's box as KeyboardBoxes has it, around the label found in a box drawn around it: the text as
+; NamePrint finds it (cut-off 110, shapes 6 rows tall or more), placed KeyboardLabelText from the box's corner, so the
+; label's print reads as it was measured. 0 when the text found isn't the label (LooksLike with KeyboardLabelPrint).
+FitKeyboardLabel(frame, drawn, k) {
     w := Max(1, Round(drawn.w / k)), h := Max(1, Round(drawn.h / k))
     gray := GrayPixels(frame, drawn, w, h), left := w, top := h
     for p in FindShapes(gray, w, h, 110)
@@ -162,10 +162,10 @@ FitKeyLabel(frame, drawn, k) {
             left := Min(left, p.x1), top := Min(top, p.y1)
     if (left = w)
         return 0
-    size := KeyBoxes["label"]
-    box := {x: drawn.x + Round((left - KeyLabelText[1]) * k), y: drawn.y + Round((top - KeyLabelText[2]) * k)
+    size := KeyboardBoxes["label"]
+    box := {x: drawn.x + Round((left - KeyboardLabelText[1]) * k), y: drawn.y + Round((top - KeyboardLabelText[2]) * k)
         , w: Round(size[3] * k), h: Round(size[4] * k)}
-    return LooksLike(frame, box, KeyLabelPrint, k) ? box : 0
+    return LooksLike(frame, box, KeyboardLabelPrint, k) ? box : 0
 }
 
 ; Waits for a drag, drawn in color, and returns it relative to the game window. Esc returns 0.

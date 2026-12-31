@@ -56,6 +56,15 @@ CI builds them the same way (`content-tests.yml`, `Build-Content.ahk auto`), cac
 
 ## `Build-KeyNames.ahk`
 
+- Developer mode on Windows, from the repository root, with the usual content and DLLs present:
+  `"C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" src\Content\Build-KeyNames.ahk glyphs "path\to\fontin_pc.zip"`.
+  `SaveGlyphs` writes only `src/Lib/Screen/KeyboardGlyphs.h` (Fontin Regular, the six `KeyboardSizes`) and
+  `GamepadGlyphs.h` (Fontin SmallCaps, the six `GamepadSizes`), both committed. `Draw` and `GlyphColumns` pack each
+  character at each size with its rounded advance and three 17-row bit planes per column.
+  Keep the sizes, cut-offs and baseline positions in sync with `Names.c`. Rebuild with `Build-DLLs.cmd`
+  and run both screen suites. The normal league update doesn't regenerate this header: after one,
+  `Test_KeyboardGlyphsComplete` and `Test_GamepadGlyphsComplete` name any character of `Items.jsonl` the tables lack.
+
 **Role:** draws every item name of `Items.jsonl`, levels included (728, every character in both faces;
 `Test_GamepadNamesComplete`), as the keyboard-and-mouse layout shows it, into `KeyboardNames.png` and
 `KeyboardNames.txt`, and as the controller layout shows it, into `GamepadNames.png` and `GamepadNames.txt`. Both pairs are here in `Content`, beside the item
@@ -90,8 +99,8 @@ the user (`docs/content.md`). Compiled by `build.yml` to `Content\Build-KeyNames
   and line breaks: the bands by width don't overlap, and each size lies in the best-fitting run of every name of its
   band. 13.92, not 13.9: Hedgewitch Assandra's Rune of Wisdom's advances change at 13.91, and it fits from there; at
   13.92 its width is 252, so no limit on the width at each size (the earlier rule, over 251 shrink 0.9 more) holds. Two-line baselines are round(size x 1.155) apart at every size (the 263 sides
-  of two lines). Every word after a line's first, on the 598 named sides, sits where it is drawn (`Test_KeyWordPlaces`);
-  the right name leads every group of several by 0.082 at least (`Test_KeyDrawings`).
+  of two lines). Every word after a line's first, on the 598 named sides, sits where it is drawn (`Test_KeyboardWordPlaces`);
+  the right name leads every group of several by 0.082 at least (`Test_KeyboardDrawings`).
 - **`GamepadLayouts`** (controller): Fontin SmallCaps, every line centred. The size follows from the one-line width at
   full size, 19.25 (fractional advances): up to 264.6, 19.25; up to 272.8, 18.375; 288.4, 17.5; 299.8, 16.5; 322.4,
   15.75; 347.2, 14.75; wider, 14.75 broken where a line would pass 263 (the long Zarokh's keys). The sizes come from the
@@ -108,9 +117,9 @@ the user (`docs/content.md`). Compiled by `build.yml` to `Content\Build-KeyNames
 - **`SaveDrawings`:** shelf-packed rows 1024 px wide, saved by GDI+ as a 24-bit PNG (no alpha); the index in UTF-8,
   its header naming the layout and the face.
 - **`ItemNames`:** reads `Items.jsonl` with `FileRead(path, "UTF-8")`, so accented names keep their accents
-  (`Test_KeyDrawingAccents`).
+  (`Test_KeyboardDrawingAccents`).
 - **Tests:** the UI suite (`Test_KeyNamesNoItems`, `Test_KeyNamesNoFont`, `Test_KeyNamesNoPixels`), the screen suite
-  (`Test_InkBox`, `Test_GrayLevels`, `Test_KeyDrawingAccents` and `Test_GamepadNamesComplete` on the committed pairs),
+  (`Test_InkBox`, `Test_GrayLevels`, `Test_KeyboardDrawingAccents` and `Test_GamepadNamesComplete` on the committed pairs),
   with no font and no network. A real drawing needs Fontin, which no runner has.
 - **Credit:** Fontin is "a font by Jos Buivenga (exljbris) -> www.exljbris.com", in both indexes' headers, README.md
   and `docs/index.md`, as the EULA asks.

@@ -379,7 +379,7 @@ HasLevel(name) => RegExMatch(name, "\d") > 0
 ; The matching is in Match.dll (FuzzyMatch, Match.c); here the names are only prepared (NameForms).
 FuzzyMatcher(text, list, threshold, &unclear := false) {
     unclear := false
-    if (Trim(text) = "")
+    if (AlphaNumeric(text) = "")                    ; nothing read, or only marks ("'"): no first word to compare
         return ""
     seen := NameRecord(Trim(text), StrLower(Trim(text)), StrLower(AlphaNumeric(text))), names := Buffer(8 * Max(1, list.Length))
     for i, name in list

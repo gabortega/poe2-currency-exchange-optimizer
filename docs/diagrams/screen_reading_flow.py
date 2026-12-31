@@ -1,6 +1,6 @@
 """Draw one press of F6: from the key to a stored pair, or to a message and nothing stored.
 
-Follows DoRead and ReadKeyLayout in src/Lib/Screen/Reader.ahk.
+Follows DoRead and ReadKeyboardLayout in src/Lib/Screen/Reader.ahk.
 
 Run from the repository root:
     python docs/diagrams/screen_reading_flow.py

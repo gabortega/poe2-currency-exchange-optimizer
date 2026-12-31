@@ -1,7 +1,7 @@
 # Compiles the app without screen capture into PoE2-CX-Optimizer-no-screen-capture.exe with Ahk2Exe, and uploads the
 # folder to run it from as the PoE2-CX-Optimizer-no-screen-capture artifact. A tag such as v1.0.0 also publishes it as
-# a zip on the GitHub release. Nothing of the screen reader goes in: Lib\Screen is removed before the build
-# (Lib\Screen\Reader.ahk is an optional #Include "*i ..."), and none of its DLLs is in the folder.
+# a zip on the GitHub release. Nothing of the screen reader goes in: Build-EXE.cmd compiles from a copy of src without
+# Lib\Screen (Lib\Screen\Reader.ahk is an optional #Include "*i ..."), and none of its DLLs is in the folder.
 # Beside build.yml (the package with screen capture), at the same time, under the same conditions (ci.yml). The caller
 # grants contents: write for the release job.
 name: Build without screen capture
@@ -41,42 +41,14 @@ jobs:
           }
           "AHK_DIR=$dir" >> $env:GITHUB_ENV
 
-      # Ahk2Exe is a windowed program: /silent sends its messages to standard output instead of a dialog, and
-      # Start-Process -Wait waits for it. The folder layout is the one the app expects next to its exe.
+      # Build-EXE.cmd no-screen-capture, as locally: the two exes compiled from a copy of src without Lib\Screen, with
+      # Ahk2Exe on the AutoHotkey above (AHK_DIR), Match.dll alone; it fails if a screen reader's DLL got in.
       - name: Compile
         timeout-minutes: 5
         run: |
           $out = Join-Path $env:RUNNER_TEMP "PoE2-CX-Optimizer-no-screen-capture"
-          New-Item -ItemType Directory -Force "$out\Content" | Out-Null
-          # Match.dll beside the exe, which the app needs to start (MSVC, which the runner has; only KERNEL32.dll needed
-          # at run time). The script builds every DLL: they go to a folder of their own, and only Match.dll is taken.
-          $dlls = Join-Path $env:RUNNER_TEMP "dlls"
-          New-Item -ItemType Directory -Force $dlls | Out-Null
-          cmd /c ".\Build-DLLs.cmd" "$dlls"
-          if ($LASTEXITCODE) { throw "Build-DLLs.cmd failed (exit code $LASTEXITCODE)" }
-          Copy-Item "$dlls\Match.dll" "$out\"
-          Remove-Item -Recurse "src\Lib\Screen"     # the screen reader: neither its code nor its DLLs
-          $log = Join-Path $env:RUNNER_TEMP "ahk2exe.log"
-          $jobs = @(
-            @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer-no-screen-capture.exe"),
-            @("src\Content\Build-Content.ahk", "$out\Content\Build-Content.exe")
-          )
-          foreach ($job in $jobs) {
-            $arguments = @("/in", $job[0], "/out", $job[1], "/base", "$env:AHK_DIR\AutoHotkey64.exe",
-                           "/icon", "src\Content\App.ico", "/silent", "verbose")
-            $process = Start-Process "$env:AHK_DIR\Compiler\Ahk2Exe.exe" -ArgumentList $arguments -Wait -PassThru `
-              -NoNewWindow -RedirectStandardOutput $log
-            Get-Content $log -ErrorAction SilentlyContinue | Out-Host
-            if ($process.ExitCode -or !(Test-Path $job[1])) {
-              throw "Ahk2Exe failed on $($job[0]) (exit code $($process.ExitCode))"
-            }
-            "$($job[1]): $((Get-Item $job[1]).Length) bytes"
-          }
-          Copy-Item "src\Content\App.ico" "$out\Content\"
-          Copy-Item "LICENSE" "$out\"
-          foreach ($dll in "Pixels.dll", "Names.dll", "Numbers.dll") {
-            if (Get-ChildItem -Recurse $out -Filter $dll) { throw "$dll in the package without screen capture" }
-          }
+          cmd /c ".\Build-EXE.cmd" no-screen-capture "$out"
+          if ($LASTEXITCODE) { throw "Build-EXE.cmd failed (exit code $LASTEXITCODE)" }
           Get-ChildItem -Recurse $out | Select-Object FullName, Length | Format-Table -AutoSize | Out-Host
 
       - uses: actions/upload-artifact@v7

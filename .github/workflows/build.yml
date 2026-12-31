@@ -43,39 +43,14 @@ jobs:
           }
           "AHK_DIR=$dir" >> $env:GITHUB_ENV
 
-      # Ahk2Exe is a windowed program: /silent sends its messages to standard output instead of a dialog, and
-      # Start-Process -Wait waits for it. The folder layout is the one the app expects next to its exe.
+      # Build-EXE.cmd, as locally: the DLLs (Build-DLLs.cmd), the three exes with Ahk2Exe on the AutoHotkey above
+      # (AHK_DIR), and the package's other files, in the folder layout the app expects next to its exe.
       - name: Compile
         timeout-minutes: 5
         run: |
           $out = Join-Path $env:RUNNER_TEMP "PoE2-CX-Optimizer"
-          New-Item -ItemType Directory -Force "$out\Content" | Out-Null
-          # The DLLs beside the exe (MSVC, which the runner has; only KERNEL32.dll needed at run time): Match.dll, which
-          # the app needs to start, and the screen reader's Pixels.dll, Names.dll and Numbers.dll.
-          cmd /c ".\Build-DLLs.cmd" "$out"
-          if ($LASTEXITCODE) { throw "Build-DLLs.cmd failed (exit code $LASTEXITCODE)" }
-          $log = Join-Path $env:RUNNER_TEMP "ahk2exe.log"
-          $jobs = @(
-            @("src\PoE2-CX-Optimizer.ahk", "$out\PoE2-CX-Optimizer.exe"),
-            @("src\Content\Build-Content.ahk", "$out\Content\Build-Content.exe"),
-            @("src\Content\Build-KeyNames.ahk", "$out\Content\Build-KeyNames.exe")
-          )
-          foreach ($job in $jobs) {
-            $arguments = @("/in", $job[0], "/out", $job[1], "/base", "$env:AHK_DIR\AutoHotkey64.exe",
-                           "/icon", "src\Content\App.ico", "/silent", "verbose")
-            $process = Start-Process "$env:AHK_DIR\Compiler\Ahk2Exe.exe" -ArgumentList $arguments -Wait -PassThru `
-              -NoNewWindow -RedirectStandardOutput $log
-            Get-Content $log -ErrorAction SilentlyContinue | Out-Host
-            if ($process.ExitCode -or !(Test-Path $job[1])) {
-              throw "Ahk2Exe failed on $($job[0]) (exit code $($process.ExitCode))"
-            }
-            "$($job[1]): $((Get-Item $job[1]).Length) bytes"
-          }
-          Copy-Item "src\Content\App.ico" "$out\Content\"
-          # The item names drawn as each layout shows them, in Content as in src (NameDrawings)
-          Copy-Item "src\Content\KeyboardNames.png", "src\Content\KeyboardNames.txt", "src\Content\GamepadNames.png", `
-            "src\Content\GamepadNames.txt" "$out\Content\"
-          Copy-Item "LICENSE" "$out\"
+          cmd /c ".\Build-EXE.cmd" "$out"
+          if ($LASTEXITCODE) { throw "Build-EXE.cmd failed (exit code $LASTEXITCODE)" }
           Get-ChildItem -Recurse $out | Select-Object FullName, Length | Format-Table -AutoSize | Out-Host
 
       - uses: actions/upload-artifact@v7

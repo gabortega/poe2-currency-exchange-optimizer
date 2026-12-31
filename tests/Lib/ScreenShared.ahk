@@ -34,8 +34,8 @@ AskName(side, suggestion, warning := "", names := 0) {
 
 global CropX := 140, CropY := 250                 ; where the pictures (606x658, item icons included) were cut from the 1920x1080 screenshots
 global ScreenFolder := RegExReplace(A_LineFile, "\\[^\\]*$") "\..\fixtures\exchange\gamepad"   ; controller layout
-global KeyCropX := 260, KeyCropY := 180           ; the keyboard-and-mouse pictures (740x200)
-global KeyScreenFolder := RegExReplace(A_LineFile, "\\[^\\]*$") "\..\fixtures\exchange\keyboard"
+global KeyboardCropX := 260, KeyboardCropY := 180           ; the keyboard-and-mouse pictures (740x200)
+global KeyboardScreenFolder := RegExReplace(A_LineFile, "\\[^\\]*$") "\..\fixtures\exchange\keyboard"
 
 ; ================================================================ helpers
 
@@ -62,10 +62,10 @@ BoxAt(name, n := 1) {
     return {x: row.x - CropX, y: row.y - CropY, w: row.w, h: row.h}
 }
 
-; The same for the keyboard-and-mouse layout (KeyBoxes).
-KeyBoxAt(name) {
-    b := KeyBoxes[name]
-    return {x: b[1] - KeyCropX, y: b[2] - KeyCropY, w: b[3], h: b[4]}
+; The same for the keyboard-and-mouse layout (KeyboardBoxes).
+KeyboardBoxAt(name) {
+    b := KeyboardBoxes[name]
+    return {x: b[1] - KeyboardCropX, y: b[2] - KeyboardCropY, w: b[3], h: b[4]}
 }
 
 ; The text of a box as ReadNumbers reads it: digits, dots and colons, or "" if unsure.
@@ -77,6 +77,29 @@ UseContent() {
     global IconFolder := RegExReplace(A_LineFile, "\\[^\\]*$") "\..\..\src\Content\Icon"
     if !ItemIds.Count
         LoadItems()
+}
+
+; A box moved up (dy < 0) or down by whole pixels, as a hand-drawn calibration box may sit (BaselineSearch).
+ShiftedBox(box, dy) => {x: box.x, y: box.y + dy, w: box.w, h: box.h}
+
+; The characters of the item list's names that a glyph table of Names.c (table: KeyboardGlyphs or GamepadGlyphs, written
+; by Build-KeyNames.ahk glyphs) has no glyph for, each with the first name using it: a new league's new character, which
+; the letters would read as its nearest look-alike. Also the counts of glyphs and names read, so an empty read can't pass.
+MissingGlyphs(table, &glyphCount, &nameCount) {
+    UseContent()
+    glyphs := Map(), missing := Map(), report := "", nameCount := 0
+    Loop Parse FileRead(A_LineFile "\..\..\..\src\Lib\Screen\" table ".h", "UTF-8"), "`n", "`r"
+        if RegExMatch(A_LoopField, "^\s*\{(\d+), \d+, \{", &m)     ; {letter, width, {columns}}, every size alike
+            glyphs[Chr(m[1])] := true
+    glyphCount := glyphs.Count
+    Loop Parse FileRead(ItemsPath, "UTF-8"), "`n", "`r"
+        if RegExMatch(A_LoopField, '"name"\s*:\s*"((?:[^"\\]|\\.)+)"', &m) {
+            nameCount++, name := StrReplace(m[1], '\"', '"')
+            Loop Parse name
+                if !glyphs.Has(A_LoopField) && !missing.Has(A_LoopField)
+                    missing[A_LoopField] := name, report .= Format(' "{}" U+{:04X} ({})', A_LoopField, Ord(A_LoopField), name)
+        }
+    return report
 }
 
 ; Names compared as the letter reader gives them: capitals, letters and digits only.
@@ -102,13 +125,13 @@ ExpectedStrokes(name) {
 BadgeMisreads(list, layout) {
     wrong := ""
     for screen in list {
-        frame := layout = "gamepad" ? LoadScreen(screen.file) : LoadScreen(screen.file, KeyScreenFolder)
+        frame := layout = "gamepad" ? LoadScreen(screen.file) : LoadScreen(screen.file, KeyboardScreenFolder)
         try
             for side in ["want", "have"] {
                 expected := ExpectedStrokes(screen.%side%)
                 if (expected < 0)
                     continue
-                icon := IconBox(layout = "gamepad" ? BoxAt(side) : KeyBoxAt(side), IconOffsets[layout], 1)
+                icon := IconBox(layout = "gamepad" ? BoxAt(side) : KeyboardBoxAt(side), IconOffsets[layout], 1)
                 if ((got := BadgeStrokes(frame, icon.badge, 1)) != expected)
                     wrong .= "`n            " screen.file " " side ": " screen.%side% " expected " expected ", got " got
             }

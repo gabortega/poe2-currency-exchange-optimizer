@@ -12,7 +12,7 @@
 
 #Include "%A_ScriptDir%\Lib\Assert.ahk"
 #Include "%A_ScriptDir%\Lib\ScreenReaderGamepadTests.ahk"
-#Include "%A_ScriptDir%\Lib\ScreenReaderKeyboardTests.ahk"   ; KeyScreens, which a test of both layouts reads
+#Include "%A_ScriptDir%\Lib\ScreenReaderKeyboardTests.ahk"   ; KeyboardScreens, which a test of both layouts reads
 
 if !FileExist(A_ScriptDir "\..\src\Lib\Match.dll") {
     FileAppend("No src\Lib\Match.dll, the item-name matching: run Build-DLLs.cmd at the repository's root.`n", "*")

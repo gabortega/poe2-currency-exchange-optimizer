@@ -3,13 +3,16 @@
 # Each stage is a reusable workflow of its own (c-lint.yml, content-tests.yml, core-tests.yml, screen-tests.yml,
 # ui-tests.yml, build.yml and build-no-screen-capture.yml) and runs only when the stages before it passed. docs.yml
 # runs beside it, on its own.
-# Coverage (coverage.yml) runs beside the UI tests, where they run; nothing waits for it but the badge.
+# Coverage (coverage.yml) runs beside the UI tests, where they run; nothing waits for it but the badge. The robustness
+# report (robustness-tests.yml) runs beside everything once the item list and icons are ready; nothing waits for it.
 #   C lint         every push and pull request, and by hand: clang-tidy on the DLLs' C sources
 #   Content        the same, at the same time: builds the item list and icons (PoE2DB, RePoE), or takes this week's
 #                  from the cache, and hands them on as the run's content artifact
 #   Core tests     every push and pull request, and by hand: load checks, Routing and Core
 #   Screen tests   the same, at the same time (also after Content): the screen reader's tests in two jobs side by
 #                  side, one a layout
+#   Robustness     every push and pull request, after Content: the screen reader with shifted or covered names, a
+#                  report in the run's summary; it passes whenever the suite ran, and holds nothing up
 #   UI tests       main and v* tags only (a merged pull request is a push to main): the app asks GGG for the leagues
 #   Coverage       main and v* tags, beside the UI tests (it runs them too): the share of functions the tests run;
 #                  on a push to main, coverage-badge draws README.md's badge and pushes it to the badges branch
@@ -44,6 +47,11 @@ jobs:
     name: Screen tests
     needs: [c-lint, content]                         # content runs beside c-lint: both test stages start together
     uses: ./.github/workflows/screen-tests.yml
+
+  robustness:
+    name: Robustness report
+    needs: content                                   # the item list and icons; no job needs this one
+    uses: ./.github/workflows/robustness-tests.yml
 
   ui-tests:
     name: UI tests

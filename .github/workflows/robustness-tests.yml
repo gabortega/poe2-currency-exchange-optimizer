@@ -1,0 +1,99 @@
+# The screen reader's robustness report on Windows: tests\RunScreenReaderRobustnessTests.ahk, the saved pictures with
+# the name box shifted or part of a name covered, in both layouts (tests\Lib\ScreenReaderRobustnessTests.ahk). A report,
+# not a gate: its "glyphs alone" tests fail where the glyph reader doesn't reach yet (6 px up or down, 7 px sideways on
+# 31 December), so the job passes whenever the suite ran, writes a table of every condition to the run's summary, and
+# keeps the whole output as the robustness-report artifact. A "never wrong" failure (a wrong name or level read) is
+# flagged with a warning. It fails only when the suite can't run (a load error, a DLL or the item list missing).
+# In ci.yml: every push and pull request, once content-tests.yml has the item list and icons; nothing waits for it.
+name: Robustness report
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  robustness:
+    name: Screen reader robustness report
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get AutoHotkey v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "ahk"
+          # From AutoHotkey's GitHub releases: autohotkey.com answers runners with a Cloudflare challenge page.
+          # "Latest" is the newest stable v2; pre-releases (v2.1 alphas) are skipped.
+          gh release download --repo AutoHotkey/AutoHotkey --pattern "AutoHotkey_*.zip" --output "$dir.zip"
+          Expand-Archive "$dir.zip" -DestinationPath $dir
+          $exe = Join-Path $dir "AutoHotkey64.exe"
+          if (!(Test-Path $exe)) { throw "AutoHotkey64.exe not found in the download" }
+          "AHK=$exe" >> $env:GITHUB_ENV
+          (Get-Item $exe).VersionInfo.ProductVersion
+
+      - name: Get the item list and icons
+        uses: actions/download-artifact@v8
+        with:
+          name: content
+          path: src/Content
+
+      - name: Build the DLLs
+        timeout-minutes: 5
+        run: |
+          cmd /c ".\Build-DLLs.cmd"
+          if ($LASTEXITCODE) { throw "Build-DLLs.cmd failed (exit code $LASTEXITCODE)" }
+
+      # As in screen-tests.yml: a warning would open a dialog and hang the job; StdOut keeps it on the console.
+      - name: Check that the robustness tests load without warnings
+        timeout-minutes: 2
+        run: |
+          Set-Content "tests\WarnCheck.ahk" "#Warn VarUnset, StdOut`n#Include `"%A_ScriptDir%\RunScreenReaderRobustnessTests.ahk`"" -Encoding utf8
+          $output = & $env:AHK /ErrorStdOut /validate "tests\WarnCheck.ahk" 2>&1 | Out-String
+          $output | Out-Host
+          Remove-Item "tests\WarnCheck.ahk"
+          if ($LASTEXITCODE -or $output -match "Warning|Error") { throw "The robustness tests load with warnings" }
+
+      # Locally about 5.5 minutes. Exit 0 or 1 (all passed, or some failed) is a report; anything else, the suite
+      # didn't run. The table: each condition's tests, a failure with the number of sides it lists.
+      - name: Run the robustness tests and report
+        timeout-minutes: 35
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "robustness.txt"
+          & $env:AHK /ErrorStdOut tests\RunScreenReaderRobustnessTests.ahk 2>&1 | Tee-Object -FilePath $log | Out-Host
+          $code = $LASTEXITCODE
+          if ($code -ne 0 -and $code -ne 1) { throw "The robustness tests didn't run (exit code $code)" }
+          $lines = Get-Content $log
+          $rows = [ordered]@{}; $kinds = [System.Collections.Generic.List[string]]::new()
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -notmatch '^\s+(ok|FAIL)\s+ScreenReader robustness > (.+): ([^:]+)$') { continue }
+            $result, $condition, $kind = $Matches[1], $Matches[2], $Matches[3]
+            if (!$kinds.Contains($kind)) { $kinds.Add($kind) }
+            $cell = "ok"
+            if ($result -eq "FAIL") {
+              $cell = if ($i + 1 -lt $lines.Count -and $lines[$i + 1] -match 'got "(\d+) sides') { "FAIL, $($Matches[1]) sides" } else { "FAIL" }
+              if ($kind -eq "never wrong") { "::warning title=Robustness::$condition, never wrong: a wrong name or level was read" }
+            }
+            if (!$rows.Contains($condition)) { $rows[$condition] = @{} }
+            $rows[$condition][$kind] = $cell
+          }
+          $summary = @("## Screen reader robustness", "", "$(($lines | Select-String 'passed,').Line) (exit code $code).",
+            "`"glyphs alone`" fails where the glyph reader doesn't reach yet; `"never wrong`" must pass.", "",
+            "| Condition | $($kinds -join ' | ') |", "|---|$(($kinds | ForEach-Object { '---' }) -join '|')|")
+          foreach ($condition in $rows.Keys) {
+            $summary += "| $condition | $(($kinds | ForEach-Object { if ($rows[$condition][$_]) { $rows[$condition][$_] } else { '' } }) -join ' | ') |"
+          }
+          $summary -join "`n" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: robustness-report
+          path: ${{ runner.temp }}/robustness.txt
+          if-no-files-found: warn

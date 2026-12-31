@@ -8,9 +8,11 @@
 Three runners: **`RunCoreTests.ahk`** runs the unit tests of `Routing.ahk` and `Core.ahk` (name matching; CI, every push);
 **`RunScreenReaderGamepadTests.ahk`** and **`RunScreenReaderKeyboardTests.ahk`** the screen reader's tests, one layout each (`Screen/`, on saved pictures, with the item list and icons; CI,
 every push, beside the unit tests); **`RunUITests.ahk`** runs the UI tests, which start the real app and drive its windows (locally before every commit, and on
-CI on `main` and release tags only; see "UI tests" below). The runners are in `tests/`; the test
+CI on `main` and release tags only; see "UI tests" below). One more, optional: **`RunScreenReaderRobustnessTests.ahk`**,
+the screen reader on the saved pictures with the box shifted or part of a name covered: by hand, and on CI as a report
+that nothing waits for (`robustness-tests.yml`); not in the coverage. The runners are in `tests/`; the test
 files (`RoutingTests.ahk`, `CoreTests.ahk`, `ScreenReaderGamepadTests.ahk`, `ScreenReaderKeyboardTests.ahk`,
-`UITests.ahk`), `ScreenShared.ahk` and `Assert.ahk` in `tests/Lib/`, and they include
+`ScreenReaderRobustnessTests.ahk`, `UITests.ahk`), `ScreenShared.ahk` and `Assert.ahk` in `tests/Lib/`, and they include
 the code under test by paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...`).
 
 ## General
@@ -27,10 +29,10 @@ the code under test by paths from themselves (`%A_LineFile%\..\..\..\src\Lib\...
   tests need AutoHotkey, so they run on Windows only; nothing is skipped.
 - No mocks: `Routing.ahk` works on globals, so each test sets them (`Reset`) and builds real rates.
 
-Last run: `RunCoreTests.ahk` 34 passed (26 Routing, 8 Core);
-`RunScreenReaderGamepadTests.ahk` 1159 passed, 1 failed (576 pictures; `Test_Names`, 27 sides: see
-`issues/letters-30-december.md`), in 45 s; `RunScreenReaderKeyboardTests.ahk` 882 passed (433 pictures), in 18 s; the UI runner: 21 passed,
-in 201 s.
+Last run (30 December): `RunCoreTests.ahk` 34 passed (26 Routing, 8 Core);
+`RunScreenReaderGamepadTests.ahk` 1162 passed (576 pictures), in 64 s; `RunScreenReaderKeyboardTests.ahk` 887 passed
+(433 pictures), in 67 s; the UI runner: 21 passed; the optional `RunScreenReaderRobustnessTests.ahk` 60 passed, 26
+failed (its "glyphs alone" tests, expected), in 321 s.
 
 ## Test Files
 
@@ -46,11 +48,23 @@ to the Map.
 ### `RunScreenReaderGamepadTests.ahk` and `RunScreenReaderKeyboardTests.ahk` (~30 lines each)
 
 The screen reader's runners, one layout each: `Lib/Assert.ahk` and the layout's test file (the controller runner
-`Lib/ScreenReaderKeyboardTests.ahk` too, for `KeyScreens`, which a test of both layouts reads), then
+`Lib/ScreenReaderKeyboardTests.ahk` too, for `KeyboardScreens`, which a test of both layouts reads), then
 `RunTests(Map("ScreenReader gamepad", ...))` or `RunTests(Map("ScreenReader keyboard", ...))`. Exit 2 without a DLL
 or `src/Content/Items.jsonl`. The controller's in 45 s, the keyboard's in 18 s. On CI:
 `.github/workflows/screen-tests.yml`, beside `core-tests.yml`: the two runners side by side, with the item list and icons
 `content-tests.yml` built beside the C lint.
+
+### `RunScreenReaderRobustnessTests.ahk` (~30 lines, optional)
+
+As the keyboard runner, with `Lib/ScreenReaderRobustnessTests.ahk` (which includes both layouts' test files for their
+pictures): `RunTests(Map("ScreenReader robustness", ...))`, about 5 minutes. For work on the glyph reader; not in the
+coverage (`tests/coverage/measure_coverage.py` lists its runners without it). Its "glyphs alone" tests are expected to
+fail until the reader covers their condition (4 of them on 31 December: 6 px up or down, 7 px sideways); its "never
+wrong" tests (54) must pass. **On CI** (`.github/workflows/robustness-tests.yml`, a user decision): a report, not a
+gate. Every push and pull request, once `content-tests.yml` has the item list and icons; no job waits for it. It passes
+whenever the suite ran (exit 0 or 1), writes a table of every condition to the run's summary, flags a "never wrong"
+failure with a warning, and keeps the output as the `robustness-report` artifact; it fails only when the suite can't
+run.
 
 ### `RunUITests.ahk` (~20 lines)
 

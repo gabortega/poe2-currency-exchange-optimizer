@@ -1,4 +1,4 @@
-"""Draw how the reader finds one item name: name picture, item picture, whole name, letters, then New item.
+"""Draw how the reader finds one item name: direct glyph reading and the shared fallback.
 
 Follows ReadName, NameByDrawing and NameFromLetters in src/Lib/Screen/Names.ahk.
 
@@ -22,26 +22,27 @@ def main() -> None:
     graph.attr("edge", color="#555555", fontname="Helvetica", fontsize="9")
 
     graph.node("print", "Name picture\nseen before?")
+    graph.node("direct", "Letters and digits\nin the layout’s font")
     graph.node("icon", "Item picture\nagainst every icon")
     graph.node("badge", "Tier badge\nII or III narrows the group")
     graph.node("drawings", "Whole name against the\ngroup's names drawn\nas the layout shows them")
-    graph.node("letters", "Letters\n(keyboard layout: a level's digits first)")
     graph.node("matcher", "Fuzzy matching\nwithin the group, or all items")
     graph.node("named", "Item named", **OUTCOME)
     graph.node("asked", "New item window\nthe answer's picture is kept", **OUTCOME)
     graph.node("unread", "Side unread\nnothing stored", **OUTCOME)
 
     graph.edge("print", "named", label="yes")
-    graph.edge("print", "icon", label="no")
+    graph.edge("print", "direct", label="no")
+    graph.edge("direct", "named", label="keyboard, exact item")
+    graph.edge("direct", "icon", label="controller or\nunresolved name")
+    graph.edge("direct", "unread", label="Item Not Set", style="dashed")
     graph.edge("icon", "badge", label="a group of\nlook-alikes")
-    graph.edge("badge", "named", label="one item")
+    graph.edge("badge", "named", label="one item or exact name\nor keyboard level")
     graph.edge("badge", "drawings", label="several")
-    graph.edge("badge", "letters", label="none\n(no icon for it)")
+    graph.edge("badge", "matcher", label="none\n(no icon for it)")
     graph.edge("drawings", "named", label="one clearly\nmost alike")
-    graph.edge("drawings", "letters", label="no clear lead, or\na name not drawn")
+    graph.edge("drawings", "matcher", label="no clear lead, or\na name not drawn")
     graph.edge("icon", "unread", label="no icon close:\npicture covered", style="dashed")
-    graph.edge("letters", "unread", label="Item Not Set", style="dashed")
-    graph.edge("letters", "matcher")
     graph.edge("matcher", "named", label="clearly one item")
     graph.edge("matcher", "asked", label="a level, one letter\nfrom another, unclear")
 

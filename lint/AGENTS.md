@@ -92,7 +92,7 @@ and `Glyph.h`, which they share.
   exports are declared in a header per file (`Match.h`, `Pixels.h`, `Names.h`, `Numbers.h`); related arguments travel
   in structs (`Picture`, `Box`, `Grid`, `ShapeTable` in `Glyph.h`; `Text`, `WorkCount` in `Match.h`; `IconSizes`,
   `IconSet` in `Pixels.h`), so no two neighbouring parameters can be swapped by mistake; numbers are named constants;
-  `SplitPart` fills a table level by level rather than recursing; `Shapes`' flood fill is split into helpers.
+  `Shapes`' flood fill is split into helpers.
 - **clang-tidy comes from pip and runs through Python**, like the Python linters: `lint/clang_tidy.py` finds it in
   the same environment. It reads MSVC's headers (the code uses `wcscpy_s` and `memcpy_s`), so the script takes the
   environment `vcvars64.bat` sets (Visual Studio found with vswhere, as `Build-DLLs.cmd` finds it): Windows only, with

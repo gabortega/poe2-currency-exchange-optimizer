@@ -908,6 +908,7 @@ global Screens := [
 ]
 
 ScreenReaderGamepadTests := [["Item names, letter by letter, on all pictures", Test_Names],
+    ["Item names with the box 1 to 3 px higher or lower: read as when aligned", Test_ShiftedNames],
     ["Spaces and apostrophes between letters: a dim letter edge, small fonts, a word's last apostrophe", Test_NameGaps],
     ["NameFromLetters asks for a level or a name one letter from another", Test_NameFromLetters],
     ["ReadName: Item Not Set is no item, neither learned nor asked about", Test_ItemNotSet],
@@ -915,7 +916,8 @@ ScreenReaderGamepadTests := [["Item names, letter by letter, on all pictures", T
     ["The tier badge: II on a Greater orb, III on a Perfect one, none on the base orb", Test_Badges],
     ["Icon grids saved to a file and loaded back: the same grids; another stamp or a damaged file is ignored", Test_IconGridFile],
     ["IconGroup's coarse step changes no group: the same as comparing every full grid, in both layouts", Test_CoarseSameGroups],
-    ["Whole names drawn in Fontin SmallCaps: every group the picture leaves, named right or left to the letters", Test_PadDrawings]]
+    ["Whole names drawn in Fontin SmallCaps: every group the picture leaves, named right or left to the letters", Test_PadDrawings],
+    ["Every character of the item names has a glyph in GamepadGlyphs.h", Test_GamepadGlyphsComplete]]
 for screen in Screens
     ScreenReaderGamepadTests.Push([screen.file ": numbers and both lists", Test_Numbers.Bind(screen)])
 for screen in Screens
@@ -968,11 +970,29 @@ Test_Names() {
     Expect(wrong, "", "names read wrongly")
 }
 
-; Where ReadLine puts a space or an apostrophe (the controller pictures of 30 December): a gap in a word under the cut-off
-; but not dark (the H of HESTRA, its right edge dim: 5 wide, 3 empty), one 4 wide at 9 rows (the I of WILLPOWER), words
-; 4 apart in the smallest font (FEAR, whose letters are checked by Test_Names: here the spaces only), a space after an
-; apostrophe (ZAROKH'S); an apostrophe after a word's last letter (FENUMUS'), never a T's broken crossbar (TACATI'S
-; AFFLICTION); and the split H of THIRD at a higher cut-off losing to the whole one.
+; The same names with the box 1 to 3 px higher and lower (SearchBaselines in Names.c): each read as when aligned. The
+; glyphs sit at fixed baselines, so before the search a 1 px shift left no reading (and 170 of 180 levels asked).
+Test_ShiftedNames() {
+    wrong := "", sides := 0
+    for screen in Screens {
+        frame := LoadScreen(screen.file)
+        try {
+            for side in [["want", screen.want], ["have", screen.have]] {
+                if Covered(screen, side[1])
+                    continue
+                sides++
+                for dy in [-3, -2, -1, 1, 2, 3]
+                    if ((seen := ReadLetters(frame, ShiftedBox(BoxAt(side[1]), dy), 1).text) !== side[2])
+                        wrong .= "`n            " screen.file " " side[1] " " dy ": expected " side[2] ", got " seen
+            }
+        } finally
+            DllCall("DeleteObject", "ptr", frame)
+    }
+    ExpectTrue(sides > 1000, "the uncovered sides read (" sides ")")
+    Expect(wrong, "", "shifted names read wrongly")
+}
+
+; Word boundaries and punctuation on small capitals, including a dim H and a trailing apostrophe.
 Test_NameGaps() {
     for side in [["thane-leld-spring-for-lady-hestra-winter-no-stock", "have", "LADY HESTRA'S RUNE OF WINTER"]
         , ["greatwolf-willpower-for-craiceann-recovery-no-stock", "want", "THE GREATWOLF'S RUNE OF WILLPOWER"]
@@ -983,7 +1003,9 @@ Test_NameGaps() {
         , ["ancient-despair-for-ancient-concentrated-fear-no-stock", "have", "x x x x"]] {
         frame := LoadScreen(side[1])
         try {
-            seen := ReadLetters(frame, BoxAt(side[2]), 1).text
+            box := BoxAt(side[2]), seen := ReadLetters(frame, box, 1).text
+            padded := {x: box.x - 1, y: box.y - 2, w: box.w + 2, h: box.h + 4}
+            Expect(ReadLetters(frame, padded, 1).text, seen, side[1] ": padding around the calibrated centre")
             Expect(InStr(side[3], "x") ? RegExReplace(seen, "[A-Z0-9]+", "x") : seen, side[3], side[1] " " side[2])
         } finally
             DllCall("DeleteObject", "ptr", frame)
@@ -1014,7 +1036,7 @@ Test_NameFromLetters() {
     KnownNames := [], Asked := []
 }
 
-; F6 before an item is chosen: "ITEM NOT SET" reads clearly (average error 77 against the 130 a new item needs), so
+; F6 before an item is chosen: "ITEM NOT SET" reads clearly, so
 ; without the check it became an unlisted item, learned for the session and offered in Create Rate. ReadName itself runs
 ; here: the .ini of these tests doesn't exist, so only the built-in name prints are known.
 Test_ItemNotSet() {
@@ -1040,7 +1062,7 @@ Test_Badges() => Expect(BadgeMisreads(Screens, "gamepad"), "", "badges")
 
 ; With the real item list and icons (UseContent): each name is in its picture's group (IconGroup, with the tier badge),
 ; and NameFromLetters, given the letters read and that group, names it without asking, a level too when the letters
-; spell the name exactly (a user decision: they read all 94 levels right). "Item Not Set" is left out: its empty slot
+; spell the name exactly (a user decision: they read all 180 levels right). "Item Not Set" is left out: its empty slot
 ; looks like a dark icon.
 Test_IconNames(screen) {
     UseContent()
@@ -1079,6 +1101,14 @@ Covered(screen, side) {
             if (name = side)
                 return true
     return false
+}
+
+; ReadGamepadLetters (Names.c) reads only the characters GamepadGlyphs.h has (small capitals for the lower case): a
+; name with another one (a new league's item) would be misread. Rebuild the table with Build-KeyNames.ahk glyphs.
+Test_GamepadGlyphsComplete() {
+    missing := MissingGlyphs("GamepadGlyphs", &glyphs, &names)
+    ExpectTrue(glyphs > 60 && names > 600, "the table and the item list read (" glyphs " glyphs, " names " names)")
+    Expect(missing, "", "characters without a glyph")
 }
 
 ; Every side of the controller pictures whose item picture leaves several names (levels aside: the letters read them; not
@@ -1148,13 +1178,13 @@ Test_CoarseSameGroups() {
     UseContent()
     differ := ""
     for layout in ["gamepad", "keyboard"]
-        for i, screen in (layout = "gamepad" ? Screens : KeyScreens) {
+        for i, screen in (layout = "gamepad" ? Screens : KeyboardScreens) {
             if Mod(i, 10)
                 continue
-            frame := layout = "gamepad" ? LoadScreen(screen.file) : LoadScreen(screen.file, KeyScreenFolder)
+            frame := layout = "gamepad" ? LoadScreen(screen.file) : LoadScreen(screen.file, KeyboardScreenFolder)
             try
                 for side in ["want", "have"] {
-                    box := IconBox(layout = "gamepad" ? BoxAt(side) : KeyBoxAt(side), IconOffsets[layout], 1)
+                    box := IconBox(layout = "gamepad" ? BoxAt(side) : KeyboardBoxAt(side), IconOffsets[layout], 1)
                     if (Joined(IconGroup(frame, box)) !== Joined(FullGridGroup(frame, box)))
                         differ .= "`n            " screen.file " " side
                 }

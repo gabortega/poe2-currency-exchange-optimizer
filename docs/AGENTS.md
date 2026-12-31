@@ -18,14 +18,19 @@ poe2-currency-exchange-optimizer/
     ├── assets/
     │   ├── diagrams/                  ← Generated diagram PNGs (committed to repo)
     │   │   ├── fuzzy-matching.gv.png
+    │   │   ├── glyph-reading.gv.png
+    │   │   ├── icon-matching.gv.png
+    │   │   ├── name-drawing.gv.png
     │   │   ├── name-reading.gv.png
     │   │   ├── rate-flow.gv.png
     │   │   └── screen-reading-flow.gv.png
     │   ├── reader/                    ← The reader's steps on a saved picture of each layout (screen-reader.md), drawn
     │   │                                 from the values its own functions give: reading-numbers-{controller,keyboard}.png
     │   │                                 (GrayPixels, FindShapes, ShrinkShape, MatchDigit, MatchPair; divine-for-exalted),
-    │   │                                 reading-letters-{controller,keyboard}.png (ReadLetters, TextLines, LetterParts,
-    │   │                                 ReadPart, IconGroup, NameInGroup, ReadName; answered-prayers-for-hunt[-no-stock])
+    │   │                                 reading-letters-{controller,keyboard}.png are historical examples of the old
+    │   │                                 reader, no longer used on the page; method-*.png and method-values.json, the
+    │   │                                 pictures and values of the three method diagrams (reader_panels.ahk; the JSON
+    │   │                                 is in exclude_docs)
     │   └── screenshots/               ← Taken by hand: app windows main-window, edit-rates (README.md, usage.md),
     │                                     create-rate, new-item (usage.md); the in-game exchange, cropped to its window
     │                                     (usage.md, the same pair in both): currency-exchange.jpg, controller layout;
@@ -42,9 +47,13 @@ poe2-currency-exchange-optimizer/
     ├── diagrams/                      ← Graphviz Python scripts (one per diagram), not published
     │   ├── generate_all.py            ← Runner: regenerates all diagrams at once
     │   ├── fuzzy_matching.py          ← Letters read to an item, or a question: FuzzyMatcher (screen-reader.md)
+    │   ├── glyph_reading.py           ← The glyph method on one saved name: band, cut-offs, characters (screen-reader.md)
+    │   ├── icon_matching.py           ← The item picture to a group: grid, closest icons, badge (screen-reader.md)
+    │   ├── name_drawing.py            ← The drawings pick in the group: scores, lead, stray ink (screen-reader.md)
     │   ├── name_reading.py            ← One item name: ReadName, NameByDrawing, NameFromLetters (screen-reader.md)
     │   ├── rate_flow.py               ← Sources to the route table and details (routes.md)
-    │   └── screen_reading_flow.py     ← One press of F6: DoRead, ReadKeyLayout (screen-reader.md)
+    │   ├── reader_panels.ahk          ← Windows: the three method diagrams' pictures and values, by the reader's code
+    │   └── screen_reading_flow.py     ← One press of F6: DoRead, ReadKeyboardLayout (screen-reader.md)
     └── AGENTS.md                      ← THIS FILE, not published
 ```
 
@@ -67,7 +76,7 @@ Update this table when pages are added, removed, or significantly changed.
 | `content.md` | 80 | Item list and icons: sources (PoE2DB, RePoE), when they are built, the item names drawn for the screen reader (`Build-KeyNames`, the Fontin download), safety, the `Items.jsonl` format (JSON Lines) |
 | `configuration.md` | 77 | The `[Settings]` section of the `.ini` (every setting, defaults, bad values), the rest of the file, the files the tool writes (CSV history) |
 | `development.md` | 194 | Unit tests (Routing, Core, ScreenReader), exit codes, UI tests (locally and on `main`), coverage (function level, the badge), load check, CI and linters, the compiled version and tags, building this site |
-| `screen-reader.md` | 351 | How F6 reads the exchange (`src/Lib/Screen/`), with four figures of the steps (numbers and letters, one per layout, `assets/reader/`) and three diagrams (one press, one name, fuzzy matching): why not OCR, the steps from key press to rates, numbers, names (name picture, item picture, letters), fuzzy matching (edit distance, similarity, the two passes, unclear, its speed), whole names drawn as each layout shows them (Fontin Regular, Fontin SmallCaps) and the New item window, the checks on a reading, layout-neutral; then one section per layout, alike (the controller layout, the keyboard-and-mouse layout), gold costs (from PoE2DB, never read), how it is tested, limits |
+| `screen-reader.md` | 406 | How F6 reads the exchange (`src/Lib/Screen/`), with two figures of the number steps (one per layout, `assets/reader/`) and six diagrams (one press, one name, fuzzy matching, and the three methods on one saved name: glyphs, item picture, drawings): why not OCR, the steps from key press to rates, numbers, names (name picture, item picture, letters), fuzzy matching (edit distance, similarity, the two passes, unclear, its speed), whole names drawn as each layout shows them (Fontin Regular, Fontin SmallCaps) and the New item window, the checks on a reading, layout-neutral; then one section per layout, alike (the controller layout, the keyboard-and-mouse layout), gold costs (from PoE2DB, never read), how it is tested, limits |
 
 ## Navigation Order
 
@@ -117,7 +126,14 @@ Diagram scripts live in `docs/diagrams/`. Each diagram has its own separate Pyth
 - Output PNGs are committed to the repo and referenced by documentation pages via relative Markdown image links
   (e.g. `![Data Flow](assets/diagrams/data-flow.gv.png)`).
 - Use `format='png'` and a consistent DPI/style across all scripts (match `rate_flow.py`: left to right, 150 DPI,
-  Helvetica, rounded boxes in indigo, outcomes in amber).
+  Helvetica, rounded boxes in indigo, outcomes in amber). The three method diagrams (`glyph_reading.py`,
+  `icon_matching.py`, `name_drawing.py`) run top to bottom instead: their pictures are wide.
+- **Pictures from the reader's code.** A diagram that shows the reader's steps takes its pictures and numbers from a
+  run of the reader itself, never from a hand-made image or a typed value: `reader_panels.ahk` (Windows, with the
+  DLLs, the item list and icons, as the screen tests) writes `assets/reader/method-*.png` and `method-values.json`,
+  which the three method diagrams read. Run it again, then `generate_all.py`, whenever the reader, its constants or
+  its example picture change. It isn't a `.py`, so `generate_all.py` doesn't run it, and CI's Linux docs job doesn't
+  need Windows.
 - The diagram scripts are Python code: `ruff`, `deadcode`, `pyrefly` and `pylint` apply (see `lint/AGENTS.md`).
 - **Do not hand-edit generated PNGs** — always regenerate from the script.
 - **Do not put diagram logic inside `generate_all.py`** — it is strictly a runner.
